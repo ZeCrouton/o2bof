@@ -6,7 +6,7 @@ export const ARTICLES = {
   four: { nom: 'Pierre de lave', prix: 120, effet: 'La cuisson parfaite dure 40 % plus longtemps.' },
   enseigne: { nom: 'Guirlande lumineuse', prix: 150, effet: '2 € de pourboire en plus par pizza parfaite.' },
 };
-export const CAMION = { prix: 800, note: 4.5, avis: 10 };
+export const CAMION = { prix: 1200, note: 4.5, avis: 10 };
 
 export function acheter(etat, id) {
   const a = Object.hasOwn(ARTICLES, id) && ARTICLES[id];
@@ -19,7 +19,7 @@ export function conditionsCamion(etat) {
   return [
     { texte: 'Note Glouglou de 4,5', ok: m !== null && m >= CAMION.note },
     { texte: '10 avis reçus', ok: etat.avis.length >= CAMION.avis },
-    { texte: '800 € en caisse', ok: etat.argent >= CAMION.prix },
+    { texte: '1 200 € en caisse', ok: etat.argent >= CAMION.prix },
   ];
 }
 export function acheterCamion(etat) {

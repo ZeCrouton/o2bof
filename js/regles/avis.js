@@ -20,8 +20,11 @@ function motif(c) {
   return c.sale ? 'sale' : 'super';
 }
 
-export const composerAvis = (criteres, alea, client = pioche(CLIENTS, alea)) =>
-  ({ client, note: noter(criteres), texte: pioche(TEXTES[motif(criteres)], alea) });
+// deja : textes récents à éviter tant qu'il en reste d'autres.
+export function composerAvis(criteres, alea, client = pioche(CLIENTS, alea), deja = []) {
+  const tous = TEXTES[motif(criteres)], neufs = tous.filter((t) => !deja.includes(t));
+  return { client, note: noter(criteres), texte: pioche(neufs.length ? neufs : tous, alea) };
+}
 
 export function moyenne(avis) {
   const d = avis.slice(-30);

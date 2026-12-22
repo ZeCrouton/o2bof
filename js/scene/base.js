@@ -1,0 +1,105 @@
+// Moteur : rendu, lumière, caméra et briques de construction des modèles.
+import * as THREE from '../../vendor/three.module.min.js';
+import { RoundedBoxGeometry } from '../../vendor/RoundedBoxGeometry.js';
+export { THREE };
+
+export const scene = new THREE.Scene();
+export const camera = new THREE.PerspectiveCamera(60, 1, .1, 300);
+let rendu;
+const calme = matchMedia('(prefers-reduced-motion: reduce)');
+
+const mats = {};
+export const mat = (c) => mats[c] ??= new THREE.MeshLambertMaterial({ color: c });
+const geos = {};
+const geo = (cle, f) => geos[cle] ??= f();
+export function piece(g, c, x = 0, y = 0, z = 0, p = scene) {
+  const m = new THREE.Mesh(g, typeof c === 'string' ? mat(c) : c);
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; p.add(m); return m;
+}
+export const boite = (l, h, d, c, x, y, z, p, r = .12) => { r = Math.min(r, l / 2, h / 2, d / 2); return piece(geo(`b${l},${h},${d},${r}`, () => new RoundedBoxGeometry(l, h, d, 2, r)), c, x, y, z, p); };
+export const boule = (r, c, x, y, z, p) => { const m = piece(geo('s', () => new THREE.SphereGeometry(1, 20, 14)), c, x, y, z, p); m.scale.setScalar(r); return m; };
+export const cylindre = (a, b, h, c, x, y, z, p, n = 24) => piece(geo(`c${a},${b},${h},${n}`, () => new THREE.CylinderGeometry(a, b, h, n)), c, x, y, z, p);
+export const gelule = (r, l, c, x, y, z, p) => piece(geo(`g${r},${l}`, () => new THREE.CapsuleGeometry(r, l, 5, 14)), c, x, y, z, p);
+export const tore = (r, t, c, x, y, z, p, arc = Math.PI * 2) => piece(geo(`t${r},${t},${arc}`, () => new THREE.TorusGeometry(r, t, 10, 36, arc)), c, x, y, z, p);
+export const groupe = (x = 0, y = 0, z = 0, p = scene) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
+
+// Fond un groupe immobile en un seul maillage coloré : un seul appel de dessin.
+const matFondu = new THREE.MeshLambertMaterial({ vertexColors: true });
+export function fondre(g) {
+  const P = [], N = [], C = [], v = new THREE.Vector3(), nm = new THREE.Matrix3(), garder = [];
+  const parent = g.parent; if (parent) parent.remove(g);
+  const pos = g.position.clone(), rot = g.rotation.clone(), ech = g.scale.clone();
+  g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
+  const visite = (o) => {
+    if (o.userData.libre) { garder.push(o); return; }
+    if (o.isMesh) {
+      const q = o.geometry.index ? (o.geometry.userData.plat ??= o.geometry.toNonIndexed()) : o.geometry;
+      const a = q.attributes.position, b = q.attributes.normal, c = o.material.color; nm.getNormalMatrix(o.matrixWorld);
+      for (let i = 0; i < a.count; i++) {
+        v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); P.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(b, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); C.push(c.r, c.g, c.b);
+      }
+    }
+    o.children.forEach(visite);
+  };
+  visite(g);
+  for (const o of garder) { o.updateWorldMatrix(true, false); o.matrixWorld.decompose(o.position, o.quaternion, o.scale); }
+  g.clear();
+  const f = new THREE.BufferGeometry();
+  f.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); f.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); f.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  const m = new THREE.Mesh(f, matFondu); m.castShadow = m.receiveShadow = true; m.userData.fondu = true; g.add(m, ...garder);
+  g.position.copy(pos); g.rotation.copy(rot); g.scale.copy(ech); if (parent) parent.add(g);
+  return g;
+}
+export function detruire(g) { g.traverse((o) => { if (o.userData.fondu) o.geometry.dispose(); }); g.removeFromParent(); }
+
+// Caméra : une position et un regard par moment du jeu. bas : part de l'écran cachée par le panneau.
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const VUES = {
+  menu: [V(3.2, 4.2, 12), V(-.2, 2.1, -.5), .04],
+  place: [V(.7, 6.2, 13), V(-.25, 1.5, 0), .2],
+  four: [V(4.1, 3.1, 4.4), V(3.75, 1.35, -.6), .2],
+  table: [V(-4, 5.7, 5.9), V(-4, 1.2, 1.9), .06],
+  garniture: [V(-4, 4.9, 5.2), V(-4, 1.3, 1.95), .33],
+};
+let but = VUES.menu, decalage = .1;
+const regard = but[1].clone(); camera.position.copy(but[0]);
+export function vue(nom) { but = VUES[nom]; }
+
+export const dimensions = { l: 1, h: 1, paysage: false };
+export function taille() {
+  const l = innerWidth, h = innerHeight; Object.assign(dimensions, { l, h, paysage: l > h && h < 600 });
+  rendu.setSize(l, h); camera.aspect = l / h;
+  camera.fov = Math.min(72, Math.max(38, 2 * Math.atan(Math.tan(20 * Math.PI / 180) / (l / h)) * 180 / Math.PI));
+  camera.updateProjectionMatrix();
+}
+export function init(el) {
+  rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  rendu.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+  rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
+  el.append(rendu.domElement);
+  scene.fog = new THREE.Fog('#cfeefb', 38, 120);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9ab07a, 1.9));
+  const s = new THREE.DirectionalLight(0xfff3dc, 2.4); s.position.set(7, 15, 11); s.castShadow = true;
+  s.shadow.mapSize.setScalar(1024); Object.assign(s.shadow.camera, { left: -11, right: 11, top: 11, bottom: -9, near: 1, far: 45 }); s.shadow.normalBias = .05;
+  scene.add(s);
+  addEventListener('resize', taille); taille();
+  return rendu.domElement;
+}
+export function boucle(f) {
+  let avant = performance.now();
+  rendu.setAnimationLoop((t) => {
+    const dt = Math.max(0, Math.min(.05, (t - avant) / 1000)); avant = t;
+    f(dt, t / 1000);
+    const k = calme.matches ? 1 : 1 - Math.exp(-5 * dt), { l, h, paysage } = dimensions;
+    camera.position.lerp(but[0], k); regard.lerp(but[1], k); camera.lookAt(regard); decalage += (but[2] - decalage) * k;
+    if (paysage) camera.setViewOffset(l, h, 170, 0, l, h); else camera.setViewOffset(l, h, 0, h * decalage * .5, l, h);
+    rendu.render(scene, camera);
+  });
+}
+const rayon = new THREE.Raycaster(), plan = new THREE.Plane(), pt = new THREE.Vector2();
+// Point touché sur un plan horizontal à la hauteur y.
+export function viser(px, py, y, cible = new THREE.Vector3()) {
+  pt.set(px / dimensions.l * 2 - 1, 1 - py / dimensions.h * 2); rayon.setFromCamera(pt, camera);
+  return rayon.ray.intersectPlane(plan.set(new THREE.Vector3(0, 1, 0), -y), cible);
+}

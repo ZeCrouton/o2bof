@@ -1,0 +1,84 @@
+// Table de travail, pizzas et four : ce que le joueur manipule.
+import { THREE, scene, piece, boite, boule, cylindre, tore, groupe, fondre } from './base.js';
+const Y = 1.34, TX = -4, TZ = 2.1; // dessus de la table
+export const HAUT = Y;
+let pate, cercle, dechirure, eponge, taches = [], flammes = [], fumee = [], places = [], feu = .4, chantier, bouche;
+
+export function construireAteliers() {
+  const t = groupe(TX, 0, TZ);
+  boite(3.3, .24, 2.5, '#c98d4e', 0, 1.2, 0, t); for (let i = -1; i <= 1; i++) boite(3.2, .02, .03, '#b0763c', 0, 1.325, i * .6, t, .01);
+  for (const x of [-1.4, 1.4]) for (const z of [-1, 1]) cylindre(.1, .1, 1.2, '#8a5a3b', x, .6, z, t, 10);
+  [['#d23a28', -1.35, -.95], ['#fff6ea', -.75, -1.02], ['#3f8f2f', .75, -1.02], ['#f0a0a0', 1.35, -.95]].forEach(([c, x, z]) => { cylindre(.24, .18, .22, '#7ec8e3', x, 1.44, z, t); boule(.21, c, x, 1.54, z, t).scale.y = .1; });
+  for (const [x, z, r] of [[-1.3, .85, .1], [1.25, .6, .13], [1.4, 1, .08]]) boule(r, '#fff6e4', x, 1.34, z, t).scale.y = r * .3;
+  fondre(t);
+  pate = groupe(TX, Y, TZ + .1); cylindre(.62, .66, .14, '#f7dca4', 0, .06, 0, pate, 40); const b = tore(.6, .075, '#efcf8c', 0, .12, 0, pate); b.rotation.x = Math.PI / 2;
+  dechirure = boule(.16, '#c98d4e', .12, .14, .1, pate); dechirure.scale.set(.2, .02, .1);
+  cercle = tore(1, .025, new THREE.MeshBasicMaterial({ color: '#d9f23c' }), TX, Y + .03, TZ + .1, scene); cercle.rotation.x = Math.PI / 2; cercle.castShadow = false;
+  chantier = groupe(TX, Y, TZ + .1);
+  eponge = groupe(TX, Y + .15, TZ); boite(.6, .2, .4, '#ffd45c', 0, 0, 0, eponge, .06); boite(.6, .08, .4, '#4fa35d', 0, -.12, 0, eponge, .03);
+
+  const f = groupe(3.75, 0, -1.7); f.rotation.y = .04;
+  boite(3, 1.2, 2.5, '#9a9aae', 0, .6, 0, f, .2); for (let i = 0; i < 9; i++) boite(.72, .3, .06, i % 2 ? '#8a8a9e' : '#acacc0', -1.05 + (i % 3) * 1.05, .28 + Math.floor(i / 3) * .36, 1.24, f, .05);
+  piece(new THREE.SphereGeometry(1.42, 32, 18, 0, Math.PI * 2, 0, Math.PI / 2), '#c8603c', 0, 1.2, -.1, f);
+  for (let i = 0; i < 9; i++) { const a = Math.PI * (i + .5) / 9; const br = boite(.32, .22, .22, i % 2 ? '#f1dfba' : '#e0c48f', Math.cos(a) * 1.02, 1.2 + Math.sin(a) * .98, 1.24, f, .05); br.rotation.z = a - Math.PI / 2; }
+  cylindre(.25, .3, 1.3, '#7a4030', 0, 2.8, -.4, f); cylindre(.36, .3, .14, '#5a3024', 0, 3.45, -.4, f);
+  boite(2.1, .1, 1, '#f1dfba', 0, 1.16, 1.6, f, .05); for (let i = 0; i < 5; i++) { const w = cylindre(.12, .12, .8, i % 2 ? '#8a5a3b' : '#a06a44', 1.95 + (i % 3) * .22, .16 + Math.floor(i / 3) * .2, .7, f, 10); w.rotation.x = Math.PI / 2; }
+  bouche = piece(new THREE.CircleGeometry(.93, 32, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#2a1208' }), 0, 1.21, 1.32, f); bouche.userData.libre = true; bouche.castShadow = false;
+  fondre(f);
+  for (let i = 0; i < 6; i++) { const m = piece(new THREE.ConeGeometry(.15, .6, 8), new THREE.MeshBasicMaterial({ color: ['#ff7a1f', '#ffc93a', '#ff5a1f'][i % 3] }), -.68 + i * .27, 1.2, 1.36 + (i % 2) * .03, f); m.geometry.translate(0, .3, 0); m.castShadow = false; flammes.push(m); }
+  fumee = [0, 1, 2, 3, 4].map(() => { const m = boule(.22, new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .7 }), 0, 3.6, -.4, f); m.castShadow = false; return m; });
+  places = [groupe(-.62, 1.22, 1.72, f), groupe(.05, 1.22, 1.95, f), groupe(.7, 1.22, 1.72, f)];
+  montrer('rien');
+}
+
+export function montrer(quoi) {
+  pate.visible = cercle.visible = quoi === 'pate'; chantier.visible = quoi === 'garniture'; eponge.visible = quoi === 'nettoyage';
+  if (quoi !== 'nettoyage') { taches.forEach((x) => x.m.removeFromParent()); taches = []; }
+}
+export function reglerPate(ratio) { const r = ratio / .67; pate.scale.set(r, Math.max(.45, 1.5 - ratio), r); dechirure.visible = ratio > 1.12; cercle.material.color.set(ratio > 1.12 ? '#e8343f' : ratio >= .9 ? '#5fae2e' : '#fff6ea'); }
+
+// --- Pizzas ---
+const semis = (n, r0, g, f) => { for (let i = 0; i < n; i++) { const a = i * 2.4 + n, r = r0 * Math.sqrt((i + .6) / n); f(Math.cos(a) * r, Math.sin(a) * r, i); } };
+const GARNIR = {
+  tomate: (g) => cylindre(.84, .84, .05, '#d23a28', 0, .1, 0, g, 36),
+  mozza: (g) => semis(8, .68, g, (x, z) => cylindre(.16, .16, .04, '#fff3d0', x, .15, z, g, 12)),
+  basilic: (g) => semis(6, .62, g, (x, z, i) => { const b = boule(.1, '#3f9a34', x, .19, z, g); b.scale.set(.13, .03, .07); b.rotation.y = i; }),
+  jambon: (g) => semis(8, .66, g, (x, z, i) => { boite(.2, .035, .2, '#f29a9a', x, .175, z, g, .015).rotation.y = i; }),
+  champignon: (g) => semis(7, .6, g, (x, z, i) => { cylindre(.11, .11, .035, '#e8d6bd', x + .06, .195, z, g, 12); boite(.06, .035, .12, '#cbb294', x + .06, .195, z + .12, g, .015); }),
+  olive: (g) => semis(7, .64, g, (x, z) => { const o = tore(.065, .035, '#2e3326', x, .2, z - .05, g); o.rotation.x = Math.PI / 2; }),
+  chevre: (g) => semis(5, .58, g, (x, z) => cylindre(.17, .17, .06, '#fffaf0', x, .18, z, g, 14)),
+  bleu: (g) => semis(9, .7, g, (x, z, i) => { boite(.12, .07, .12, i % 2 ? '#8aa6c9' : '#e6e9ee', x, .19, z + .05, g, .03).rotation.y = i; }),
+  emmental: (g) => semis(7, .66, g, (x, z, i) => { boite(.24, .03, .12, '#ffd45c', x, .2, z, g, .012).rotation.y = i * 1.3; }),
+};
+const CRU = new THREE.Color('#f3d9a4'), DORE = new THREE.Color('#e0a04a'), NOIR = new THREE.Color('#24140c');
+function base(p) { const m = new THREE.MeshLambertMaterial({ color: CRU }); cylindre(1, 1.02, .1, m, 0, .05, 0, p, 40); const b = tore(.93, .085, m, 0, .11, 0, p); b.rotation.x = Math.PI / 2; p.userData.pate = m; }
+let chutes = [];
+export function pizzaNeuve() { chantier.clear(); chutes = []; base(chantier); chantier.scale.setScalar(1); }
+export function garnir(id) { const g = groupe(0, 1.1, 0, chantier); g.name = id; GARNIR[id](g); chutes.push(g); }
+export function degarnir(id) { const g = chantier.getObjectByName(id); if (g) { chutes = chutes.filter((x) => x !== g); g.removeFromParent(); } }
+export function auFour(place, ingredients) {
+  const g = places[place]; g.clear(); if (g.userData.pate) g.userData.pate.dispose(); g.userData.pate = null; if (!ingredients) return;
+  base(g); ingredients.forEach((i) => GARNIR[i](g)); g.scale.setScalar(.34);
+}
+export function teinter(place, u) { const m = places[place].userData.pate; if (m) u < 1 ? m.color.lerpColors(CRU, DORE, u) : m.color.lerpColors(DORE, NOIR, Math.min(1, u - 1)); }
+
+// --- Ménage ---
+export function salir(n = 9) {
+  montrer('nettoyage'); const c = ['#a5281b', '#7a3a1a', '#fff3dc', '#4a6a28'];
+  for (let i = 0; i < n; i++) { const x = TX - 1.2 + (i % 3) * 1.2 + (Math.random() - .5) * .5, z = TZ - .6 + Math.floor(i / 3) * .72 + (Math.random() - .5) * .3, m = groupe(x, Y - .01, z);
+    for (let k = 0; k < 3; k++) boule(.2, c[i % 4], (Math.random() - .5) * .3, 0, (Math.random() - .5) * .24, m).scale.set(.13 + Math.random() * .12, .022, .1 + Math.random() * .1); m.children.forEach((o) => { o.castShadow = false; }); taches.push({ m, x, z, reste: 1 }); }
+}
+export function frotter(x, z, force) {
+  x = Math.max(TX - 1.6, Math.min(TX + 1.6, x)); z = Math.max(TZ - 1.2, Math.min(TZ + 1.2, z)); eponge.position.set(x, Y + .15, z);
+  let fini = 0; for (const t of taches) { if (t.reste > 0 && Math.hypot(t.x - x, t.z - z) < .5) { t.reste -= force; t.m.scale.setScalar(Math.max(.001, .35 + .65 * t.reste)); if (t.reste <= 0) { t.m.visible = false; fini++; } } }
+  return fini;
+}
+export const proprete = () => taches.length ? taches.filter((t) => t.reste <= 0).length / taches.length : 1;
+
+export const reglerFeu = (x) => { feu = x; };
+export function animer(dt, s) {
+  flammes.forEach((f, i) => { const k = feu * (1.25 + Math.sin(s * 11 + i * 2) * .3); f.scale.set(.6 + feu * .6, Math.max(.02, k), .6); f.visible = feu > .03; });
+  bouche.material.color.setRGB(.03 + feu * .3, .012 + feu * .06, .008);
+  fumee.forEach((f, i) => { const u = (s * .3 + i / 5) % 1; f.position.set(Math.sin(u * 5) * .2, 3.6 + u * 2, -.4); f.scale.setScalar((.15 + u * .22) * (.6 + feu)); f.material.opacity = .65 * (1 - u) * Math.min(1, feu * 2); });
+  chutes = chutes.filter((g) => { g.position.y = Math.max(0, g.position.y - dt * 6); return g.position.y > 0; });
+}

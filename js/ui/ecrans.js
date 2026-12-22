@@ -1,0 +1,31 @@
+// Morceaux d'interface en HTML. Aucune règle du jeu ici.
+import { RECETTES } from '../regles/service.js';
+import { REPONSES } from '../regles/textes.js';
+export const $ = (s) => document.querySelector(s);
+export const euros = (x) => `${(Math.round(x * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: x % 1 ? 2 : 0 })} €`;
+export const etoiles = (n) => `<span class="et" role="img" aria-label="${n} étoiles sur 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+export const noteFr = (m) => m === null ? '–' : m.toFixed(1).replace('.', ',');
+
+const svg = (d) => `<svg viewBox="0 0 40 40" aria-hidden="true">${d}</svg>`;
+export const INGREDIENTS = {
+  tomate: ['Tomate', svg('<circle cx="20" cy="22" r="14" fill="#e8343f"/><path d="M20 12l-7-4 5 1 2-5 2 5 5-1z" fill="#3f8f2f"/><ellipse cx="14" cy="18" rx="3" ry="4" fill="#ff7a7a"/>')],
+  mozza: ['Mozza', svg('<circle cx="20" cy="20" r="14" fill="#fff" stroke="#d9d2ea" stroke-width="2"/><ellipse cx="15" cy="15" rx="4" ry="3" fill="#f1edfa"/>')],
+  basilic: ['Basilic', svg('<path d="M20 36C6 28 8 10 20 4c12 6 14 24 0 32z" fill="#3f9a34"/><path d="M20 8v26M20 18l-6-4M20 18l6-4M20 26l-6-4M20 26l6-4" stroke="#2a6e24" stroke-width="2" fill="none"/>')],
+  jambon: ['Jambon', svg('<path d="M6 20C6 9 20 5 29 10s7 20-3 23S6 32 6 20z" fill="#f29a9a" stroke="#fff" stroke-width="3"/><circle cx="24" cy="19" r="4" fill="#fff"/>')],
+  champignon: ['Champi', svg('<path d="M4 21C4 10 12 6 20 6s16 4 16 15z" fill="#c9a77f"/><rect x="14" y="20" width="12" height="15" rx="5" fill="#f3e6d2"/>')],
+  olive: ['Olive', svg('<ellipse cx="20" cy="20" rx="14" ry="12" fill="#39402c"/><circle cx="24" cy="18" r="5" fill="#e8343f"/>')],
+  chevre: ['Chèvre', svg('<path d="M5 15h30v12c0 4-30 4-30 0z" fill="#efe9da"/><ellipse cx="20" cy="15" rx="15" ry="6" fill="#fffdf6" stroke="#e2dac6"/>')],
+  bleu: ['Bleu', svg('<path d="M4 28L30 8l6 6v16H4z" fill="#eef1f5" stroke="#c5cfdd"/><g fill="#5f86bd"><circle cx="16" cy="25" r="2.5"/><circle cx="25" cy="18" r="3"/><circle cx="29" cy="26" r="2"/></g>')],
+  emmental: ['Emmental', svg('<path d="M4 28L30 8l6 6v16H4z" fill="#ffd45c"/><g fill="#e0a92e"><circle cx="16" cy="26" r="3"/><circle cx="26" cy="18" r="3.5"/><circle cx="30" cy="27" r="2"/></g>')],
+};
+export const TEL = svg('<path d="M9 4l7 1 2 9-5 3c2 5 5 8 10 10l3-5 9 2 1 7c0 3-3 5-6 5C16 35 5 24 4 10c0-3 2-6 5-6z" fill="currentColor"/>');
+
+let minuterie;
+export function toast(texte, sorte = '') { const t = $('#toast'); t.textContent = texte; t.className = sorte; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(minuterie); minuterie = setTimeout(() => { t.hidden = true; }, 1700); }
+export function voile(html) { const v = $('#voile'); v.innerHTML = html ? `<div class="feuille">${html}</div>` : ''; v.hidden = !html; if (html) v.querySelector('.feuille').scrollTop = 0; }
+
+export const ticket = (c) => `<button class="ticket" data-ticket="${c.id}">
+  <span class="qui">${c.canal === 'telephone' ? TEL : ''}${c.client}</span><b>${RECETTES[c.recette].nom}</b><span class="jauge"><i data-patience="${c.id}"></i></span></button>`;
+
+export const avisHtml = (a, i) => `<li class="avis" data-avis="${i}"><div class="ligne"><b>${a.client}</b>${etoiles(a.note)}</div><p>« ${a.texte} »</p>${
+  a.reponse ? `<p class="reaction">${a.reaction}</p>` : a.note < 5 ? `<div class="reponses">${['poli', 'geste', 'piquant'].map((r) => `<button data-reponse="${r}" data-i="${i}"><small>${{ poli: 'Poli', geste: 'Pizza offerte, 8 €', piquant: 'Piquant' }[r]}</small>${REPONSES[r][i % REPONSES[r].length]}</button>`).join('')}</div>` : ''}</li>`;

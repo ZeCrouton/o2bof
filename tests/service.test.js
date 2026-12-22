@@ -9,7 +9,7 @@ const bonne = (s, c) => S.RECETTES[c.recette].ingredients;
 
 test('intervalle : 25 s au début, 10 s au pic', () => {
   assert.equal(S.intervalle(0, 1), 25); assert.equal(S.intervalle(.65, 1), 10); assert.ok(S.intervalle(1, 1) > 10);
-  assert.ok(S.intervalle(0, 6) < 25); assert.equal(S.intervalle(.65, 50), 6);
+  assert.ok(S.intervalle(0, 6) < 25); assert.equal(S.intervalle(.65, 50), 4.5);
 });
 test('jamais plus de 4 commandes, 5 avec le camion', () => {
   for (const [vehicule, max] of [['roulotte', 4], ['camion', 5]]) {
@@ -65,4 +65,9 @@ test('améliorations : patience, pourboire, prix du camion', () => {
   const c1 = neuf({ ameliorations: ['parasol'] }); passer(c1, 3); assert.equal(c1.commandes[0].patience, 72);
   const s = neuf({ ameliorations: ['enseigne'], vehicule: 'camion' }); passer(s, 3); const c = s.commandes[0]; S.enfourner(s, c.id, bonne(s, c)); passer(s, 9);
   assert.equal(S.sortir(s, 0).vente, Math.round(S.RECETTES[c.recette].prix * 1.2) + 4);
+});
+test('pas de texte en double le même jour tant qu’il en reste', () => {
+  const s = S.creerService(etatNeuf(), { pates: 99, chaleur: 1 }); s.etat.jour = 9;
+  while (!s.fini) { S.avancer(s, .05); for (const c of s.commandes) if (!c.auFour) S.enfourner(s, c.id, bonne(s, c)); s.four.forEach((p, i) => p && p.temps > 8 && S.sortir(s, i)); }
+  const sup = s.avis.filter((a) => a.note === 5).map((a) => a.texte); assert.ok(sup.length > 8); assert.equal(new Set(sup.slice(0, 15)).size, Math.min(15, sup.length));
 });

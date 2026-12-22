@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>O2bof</title>
+<meta name="description" content="De la petite roulotte au camion : prépare, cuis et sers les meilleures pizzas de la place.">
+<meta name="theme-color" content="#2f86e0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="stylesheet" href="css/polices.css">
+<link rel="stylesheet" href="css/jeu.css">
+</head>
+<body data-phase="menu">
+<div id="jeu"></div>
+<h1 id="logo" aria-label="O2bof"><span>O</span><span>2</span><span>b</span><span>o</span><span>f</span></h1>
+<header id="hud"><b class="puce" id="argent"></b><div id="horloge" hidden><i></i></div><b class="puce" id="note"></b><button id="pause" aria-label="Pause et réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="barres" d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/><g class="roue"><circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.2 4.2l2.9 2.9M16.9 16.9l2.9 2.9M4.2 19.8l2.9-2.9M16.9 7.1l2.9-2.9" stroke="currentColor" stroke-width="3.4"/></g></svg></button></header>
+<div id="tickets"></div>
+<div id="toast" role="status" hidden></div>
+<section id="panneau"></section>
+<div id="voile" hidden></div>
+<script type="module" src="js/jeu.js"></script>
+</body>
+</html>
