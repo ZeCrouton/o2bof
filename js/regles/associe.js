@@ -1,5 +1,5 @@
 // L'associé : un poste à la fois, des progrès, et quelques gaffes.
-import { PARFAITE, limite } from './cuisson.js';
+import { PARFAITE, CRAMEE } from './cuisson.js';
 export const POSTES = ['four', 'pate', 'telephone'];
 export const niveau = (xp) => xp >= 8 ? 3 : xp >= 3 ? 2 : 1;
 const GAFFE = [.2, .12, .06], PETRIR = [9, 7, 5], CALME = [.9, .85, .8], STOCK = 8, TRAJET = 1.5;
@@ -29,7 +29,7 @@ export function travailler(s, dt, outils) {
   if (enPoste(s, 'four')) {
     for (const [place, p] of s.four.entries()) {
       if (!p) continue;
-      if (p.vise === undefined) { p.gaffe = gaffe(); p.vise = !p.gaffe ? PARFAITE + .3 + s.alea() * .9 : s.alea() < .5 ? PARFAITE - 1.2 : limite(s.etat.ameliorations) + .7; }
+      if (p.vise === undefined) { p.gaffe = gaffe(); p.vise = !p.gaffe ? PARFAITE + .3 + s.alea() * .9 : s.alea() < .5 ? PARFAITE - 1.2 : CRAMEE + .7; }
       if (p.temps >= p.vise) { const resultat = outils.sortir(s, place); a.delai = .6; s.evenements.push({ type: 'sortie', place, client: p.id, gaffe: p.gaffe, resultat }); return; }
     }
   } else if (enPoste(s, 'pate')) {

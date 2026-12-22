@@ -40,7 +40,8 @@ test('client parti pendant la cuisson : pizza perdue, sans vente', () => {
   const s = neuf(); passer(s, 3); const c = s.commandes[0]; passer(s, 40); S.enfourner(s, c.id, bonne(s, c)); passer(s, 8);
   const r = S.sortir(s, 0); assert.equal(r.vente, 0); assert.equal(r.perdue, true); assert.equal(s.ventes, 0);
 });
-test('places au four : 2 puis 3', () => { assert.equal(neuf().four.length, 2); assert.equal(neuf({ vehicule: 'camion' }).four.length, 3); });
+test('places au four : 2 puis 3', () => { assert.equal(neuf().four.length, 2); assert.equal(neuf({ vehicule: 'camion' }).four.length, 3);
+  assert.equal(neuf({ ameliorations: ['grandfour'] }).four.length, 3); assert.equal(neuf({ vehicule: 'camion', ameliorations: ['grandfour'] }).four.length, 4); });
 test('un grand saut de temps est borné', () => { const s = neuf(); S.avancer(s, 600); assert.ok(s.t <= .1); S.avancer(s, -5); S.avancer(s, NaN); assert.ok(s.t <= .1 && s.t >= 0); });
 test('plus de pâte : refaire prend 8 s et rend 3', () => {
   const s = neuf({}, { pates: 0 }); passer(s, 3); const c = s.commandes[0];
@@ -75,4 +76,11 @@ test('la réputation attire la foule', () => {
   const avec = (note) => S.affluence(Array(10).fill({ note }));
   assert.equal(S.affluence([]), 1); assert.ok(Math.abs(avec(5) - .7) < 1e-9); assert.ok(avec(3) > 1.9); assert.equal(avec(1), 2.4); assert.ok(avec(4) < avec(3));
   assert.equal(neuf({ avis: Array(10).fill({ note: 5 }) }).max, 5); assert.equal(neuf().max, 4);
+});
+test('grand four : 2 € de plus par pizza', () => {
+  const vendre = (ameliorations) => { const s = neuf({ ameliorations }); passer(s, 3); const c = s.commandes[0]; S.enfourner(s, c.id, bonne(s, c)); passer(s, 8); return S.sortir(s, 0).vente; };
+  assert.equal(vendre(['grandfour']), vendre([]) + 2);
+});
+test('impatience : nulle au début, monte dans le dernier tiers, 1 à la fin', () => {
+  const c = (r) => S.impatience({ attente: r * 45, patience: 45 }); assert.equal(c(.2), 0); assert.equal(c(.6), 0); assert.ok(c(.8) > .3 && c(.8) < .7); assert.equal(c(1), 1);
 });

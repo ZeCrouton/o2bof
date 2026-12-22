@@ -53,3 +53,10 @@ export function client(nom, p) {
   if (o.echarpe) { boite(.13, 1, .05, '#2f86e0', -.1, 1, .43, g, .02).rotation.z = .5; boite(.1, 1, .05, '#e8343f', .03, 1, .44, g, .02).rotation.z = .5; }
   return fondre(g);
 }
+
+// Point d'exclamation au-dessus d'un client à bout.
+export function alerte(p) {
+  const g = groupe(0, 2.95, 0, p); boule(.3, '#241a4d', 0, 0, 0, g).scale.set(.42, .42, .16); boule(.3, '#ffd23f', 0, 0, .06, g).scale.set(.35, .35, .15);
+  boite(.12, .3, .06, '#e8343f', 0, .08, .2, g, .03); boule(.075, '#e8343f', 0, -.18, .19, g);
+  return fondre(g);
+}

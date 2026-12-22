@@ -11,7 +11,7 @@ test('sauvegarde impossible : pas de plantage', () => {
   assert.equal(sauver(undefined, etatNeuf()), false);
 });
 test('aller-retour', () => {
-  const b = boite(), e = { ...etatNeuf(), argent: 123.5, jour: 7, ameliorations: ['four'], sale: true };
+  const b = boite(), e = { ...etatNeuf(), argent: 123.5, jour: 7, ameliorations: ['grandfour'], sale: true };
   assert.equal(sauver(b, e), true); assert.deepEqual(charger(b), e);
 });
 test('champs abîmés réparés', () => {

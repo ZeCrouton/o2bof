@@ -2,7 +2,7 @@
 import { THREE, scene, piece, boite, boule, cylindre, tore, groupe, fondre } from './base.js';
 const Y = 1.34, TX = -4, TZ = 2.1; // dessus de la table
 export const HAUT = Y;
-let pate, cercle, dechirure, eponge, taches = [], flammes = [], fumee = [], places = [], feu = .4, chantier, bouche;
+let pate, cercle, dechirure, eponge, taches = [], flammes = [], fumee = [], places = [], feu = .4, chantier, bouche, four, robot;
 
 export function construireAteliers() {
   const t = groupe(TX, 0, TZ);
@@ -17,7 +17,7 @@ export function construireAteliers() {
   chantier = groupe(TX, Y, TZ + .1);
   eponge = groupe(TX, Y + .15, TZ); boite(.6, .2, .4, '#ffd45c', 0, 0, 0, eponge, .06); boite(.6, .08, .4, '#4fa35d', 0, -.12, 0, eponge, .03);
 
-  const f = groupe(3.75, 0, -1.7); f.rotation.y = .04;
+  const f = four = groupe(3.75, 0, -1.7); f.rotation.y = .04;
   boite(3, 1.2, 2.5, '#9a9aae', 0, .6, 0, f, .2); for (let i = 0; i < 9; i++) boite(.72, .3, .06, i % 2 ? '#8a8a9e' : '#acacc0', -1.05 + (i % 3) * 1.05, .28 + Math.floor(i / 3) * .36, 1.24, f, .05);
   piece(new THREE.SphereGeometry(1.42, 32, 18, 0, Math.PI * 2, 0, Math.PI / 2), '#c8603c', 0, 1.2, -.1, f);
   for (let i = 0; i < 9; i++) { const a = Math.PI * (i + .5) / 9; const br = boite(.32, .22, .22, i % 2 ? '#f1dfba' : '#e0c48f', Math.cos(a) * 1.02, 1.2 + Math.sin(a) * .98, 1.24, f, .05); br.rotation.z = a - Math.PI / 2; }
@@ -27,7 +27,8 @@ export function construireAteliers() {
   fondre(f);
   for (let i = 0; i < 6; i++) { const m = piece(new THREE.ConeGeometry(.15, .6, 8), new THREE.MeshBasicMaterial({ color: ['#ff7a1f', '#ffc93a', '#ff5a1f'][i % 3] }), -.68 + i * .27, 1.2, 1.36 + (i % 2) * .03, f); m.geometry.translate(0, .3, 0); m.castShadow = false; flammes.push(m); }
   fumee = [0, 1, 2, 3, 4].map(() => { const m = boule(.22, new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .7 }), 0, 3.6, -.4, f); m.castShadow = false; return m; });
-  places = [groupe(-.62, 1.22, 1.72, f), groupe(.05, 1.22, 1.95, f), groupe(.7, 1.22, 1.72, f)];
+  places = [groupe(-.62, 1.22, 1.72, f), groupe(.05, 1.22, 2.05, f), groupe(.7, 1.22, 1.72, f), groupe(.04, 1.22, 1.36, f)];
+  robot = groupe(TX, 0, TZ + 1.75); const r = groupe(0, 0, 0, robot); cylindre(.42, .46, .24, '#eef0f8', 0, .2, 0, r); cylindre(.3, .34, .08, '#2f9ae8', 0, .35, 0, r); for (const q of [-1, 1]) { boule(.075, '#241a4d', q * .13, .24, .42, r); boule(.03, '#ffffff', q * .13 + .02, .27, .48, r); } cylindre(.025, .025, .3, '#241a4d', 0, .52, -.1, r, 8); boule(.07, '#d9f23c', 0, .7, -.1, r); cylindre(.5, .5, .05, '#7ec8e3', 0, .05, 0, r); fondre(r);
   montrer('rien');
 }
 
@@ -75,8 +76,12 @@ export function frotter(x, z, force) {
 }
 export const proprete = () => taches.length ? taches.filter((t) => t.reste <= 0).length / taches.length : 1;
 
+// Ce que la boutique change dans l'atelier.
+export function equiper(ameliorations) { robot.visible = ameliorations.includes('robot'); four.scale.setScalar(ameliorations.includes('grandfour') ? 1.16 : 1); }
+
 export const reglerFeu = (x) => { feu = x; };
 export function animer(dt, s) {
+  if (robot.visible) { const x = TX + .5 + Math.sin(s * .55) * 1.7, v = Math.cos(s * .55); robot.position.set(x, 0, TZ + 1.8 + Math.sin(s * 1.7) * .16); robot.rotation.y += (Math.max(-1, Math.min(1, v * 3)) * 1.25 - robot.rotation.y) * Math.min(1, dt * 5); }
   flammes.forEach((f, i) => { const k = feu * (1.25 + Math.sin(s * 11 + i * 2) * .3); f.scale.set(.6 + feu * .6, Math.max(.02, k), .6); f.visible = feu > .03; });
   bouche.material.color.setRGB(.03 + feu * .3, .012 + feu * .06, .008);
   fumee.forEach((f, i) => { const u = (s * .3 + i / 5) % 1; f.position.set(Math.sin(u * 5) * .2, 3.6 + u * 2, -.4); f.scale.setScalar((.15 + u * .22) * (.6 + feu)); f.material.opacity = .65 * (1 - u) * Math.min(1, feu * 2); });

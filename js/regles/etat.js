@@ -12,6 +12,8 @@ function lireAssocie(a) {
   return { poste: ['four', 'pate', 'telephone'].includes(a.poste) ? a.poste : 'four', xp: { four: xp('four'), pate: xp('pate'), telephone: xp('telephone') } };
 }
 
+// Articles retirés de la boutique : remplacés sans rien repayer.
+const ECHANGES = { balai: 'robot', four: 'grandfour' };
 // Texte vers état. Rend null si ce n'est pas une partie lisible.
 function analyser(texte) {
   try {
@@ -22,7 +24,7 @@ function analyser(texte) {
       argent: nombre(e.argent, 0, 0),
       jour: Math.floor(nombre(e.jour, 1, 1)),
       vehicule: e.vehicule === 'camion' ? 'camion' : n.vehicule,
-      ameliorations: liste(e.ameliorations, (x) => typeof x === 'string'),
+      ameliorations: [...new Set(liste(e.ameliorations, (x) => typeof x === 'string').map((x) => ECHANGES[x] ?? x))],
       avis: liste(e.avis, (a) => a && Number.isFinite(a.note) && typeof a.texte === 'string').map((a) => ({ ...a, note: Math.max(1, Math.min(5, Math.round(a.note))) })),
       sale: e.sale === true,
       son: e.son !== false,

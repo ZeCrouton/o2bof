@@ -1,7 +1,7 @@
 import * as M from './scene/base.js';
 import { construireDecor, poserVehicule } from './scene/decor.js';
 import * as A from './scene/ateliers.js';
-import { pizzaiolo, associe as creerAssocie, client as creerClient } from './scene/persos.js';
+import { pizzaiolo, associe as creerAssocie, client as creerClient, alerte } from './scene/persos.js';
 import { charger, sauver, etatNeuf, exporter, importer, mettreDeCote, ancienne } from './regles/etat.js';
 import * as S from './regles/service.js';
 import { moyenne, repondre, GESTE } from './regles/avis.js';
@@ -9,7 +9,7 @@ import { niveau, doitArriver, engager, changerPoste } from './regles/associe.js'
 import { PHRASES } from './regles/textes.js';
 import { ARTICLES, acheter, conditionsCamion, acheterCamion } from './regles/boutique.js';
 import { phaseSuivante, cloturer, resultatPate, figerJournee, lireJournee, oublierJournee } from './regles/journee.js';
-import { PARFAITE, limite, etatCuisson } from './regles/cuisson.js';
+import { PARFAITE, CRAMEE, etatCuisson } from './regles/cuisson.js';
 import { $, euros, etoiles, noteFr, INGREDIENTS, TEL, toast, voile, ticket, avisHtml, POSTES, pastilles } from './ui/ecrans.js';
 import { surveiller, appliquer, retour } from './ui/maj.js';
 import { VERSION } from './version.js';
@@ -31,7 +31,8 @@ function photo() {
 }
 
 const toile = M.init($('#jeu')), decor = construireDecor();
-A.construireAteliers(); poserVehicule(etat);
+A.construireAteliers(); installer();
+function installer() { poserVehicule(etat); A.equiper(etat.ameliorations); }
 const chef = pizzaiolo(); chef.position.set(-4, 0, .25);
 const second = creerAssocie(); second.visible = false;
 const panneau = $('#panneau');
@@ -77,7 +78,7 @@ function commencer(p) {
   verrou(); attentes = []; finGeste(); finGeste = () => {}; tic = () => {}; phase = p; document.body.dataset.phase = p; document.body.classList.toggle('en-jeu', JOURNEE.includes(p)); voile(''); $('#tickets').innerHTML = ''; panneau.innerHTML = ''; $('#horloge').hidden = p !== 'service';
   ({ menu, four, pate, service: ouvrir, nettoyage, bilan: soir, boutique })[p](); hud(); if (p === 'boutique') oublierJournee(coffre); else photo();
 }
-const suite = () => commencer(phaseSuivante(phase));
+function suite() { const p = phaseSuivante(phase, etat.ameliorations); if (phase === 'service' && p === 'bilan') propre = 1; commencer(p); }
 const consigne = (titre, texte, reste = '') => { panneau.innerHTML = `<div class="carte"><h2>${titre}</h2><p id="aide">${texte}</p>${reste}</div>`; };
 const jauge = (id, debut, fin) => `<div class="cadran"><span class="zone" style="left:${debut}%;width:${fin - debut}%"></span><i id="${id}"></i></div>`;
 
@@ -125,30 +126,30 @@ function pate() {
 }
 
 // --- 3. Le service ---
-const gens = new Map(); let choisi = null, garniture = [], prevenu = false, departs = 0, sonne = 0, montree = 0;
+const gens = new Map(); let choisi = null, garniture = [], prevenu = false, departs = 0, sonne = 0;
 function vider() { for (const c of gens.values()) { c.g.removeFromParent(); c.g.children[0].geometry.dispose(); } gens.clear(); }
-const file = (i) => [-1.5 + (i % 3) * 1.25, 0, .55 + Math.floor(i / 3) * 1.5];
+const file = (i) => [-1.5 + (i % 3) * 1.25 + (i > 2 ? .62 : 0), 0, .55 + Math.floor(i / 3) * 1.5];
 function accueillir(id, nom) { const g = creerClient(nom); g.position.set(7, 0, 3); const c = { g, id, but: file(-id - 1), etat: 'la', t: 0 }; gens.set(id, c); return c; }
 function congedier(id, content) { const c = gens.get(id); if (!c) return; c.etat = content ? 'content' : 'fache'; c.t = 0; c.but = [content ? 8 : -8, 0, 4.5]; }
 
 function ouvrir() {
   service = reprise ?? S.creerService(etat, matin); choisi = null; garniture = []; prevenu = service.t > S.DUREE * .55; departs = service.partis; A.montrer('rien'); A.reglerFeu(matin.chaleur * .85); M.vue('place');
-  for (let i = 0; i < 3; i++) A.auFour(i, service.four[i]?.ingredients ?? null);
+  for (let i = 0; i < 4; i++) A.auFour(i, service.four[i]?.ingredients ?? null);
   if (!reprise) toast(etat.sale ? 'La table est encore sale d’hier…' : 'C’est ouvert !', etat.sale ? 'mal' : '');
   tic = (dt) => {
     S.avancer(service, dt); const s = service; if ((photoDans -= dt) <= 0) { photoDans = 3; photo(); } ecouter(); if (etat.associe && (bavard -= dt) <= 0) dire(s.commandes.length >= 4 ? 'rush' : etat.associe.poste);
     for (const c of s.commandes) if (c.canal === 'comptoir' && !gens.has(c.id)) { accueillir(c.id, c.client); son.client(); }
-    let rang = 0; for (const c of s.commandes) { const g = gens.get(c.id); if (g) g.but = file(rang++); }
+    let rang = 0; for (const c of s.commandes) { const g = gens.get(c.id); if (g) { g.but = file(rang++); g.agite = S.impatience(c); } }
     for (const [id, g] of gens) if (g.etat === 'la' && !s.commandes.some((c) => c.id === id)) congedier(id, false);
     if (s.partis > departs) { departs = s.partis; toast('Un client est parti…', 'mal'); son.rate(); }
     if (choisi && !s.commandes.some((c) => c.id === choisi)) reposer();
     if (s.appel) { if ((sonne -= dt) <= 0) { sonne = 1.4; son.sonnerie(); } } else sonne = 0;
     if (s.t > S.DUREE * .55 && !prevenu) { prevenu = true; toast('C’est le coup de feu !', 'mal'); }
-    s.four.forEach((p, i) => p && A.teinter(i, p.temps < PARFAITE ? p.temps / PARFAITE : p.temps <= limite(etat.ameliorations) ? 1 : 1 + (p.temps - limite(etat.ameliorations)) / 3));
-    uiService(); if (s.fini) { toast('Fin du service !', 'bien'); apres(1.2, suite); tic = () => {}; }
+    s.four.forEach((p, i) => p && A.teinter(i, p.temps < PARFAITE ? p.temps / PARFAITE : p.temps <= CRAMEE ? 1 : 1 + (p.temps - CRAMEE) / 3));
+    uiService(); if (s.fini) { toast(etat.ameliorations.includes('robot') ? 'Fin du service ! Le robot nettoie.' : 'Fin du service !', 'bien'); apres(1.2, suite); tic = () => {}; }
   };
 }
-function reposer() { choisi = null; garniture = []; montree = 0; A.montrer('rien'); M.vue('place'); }
+function reposer() { choisi = null; garniture = []; A.montrer('rien'); M.vue('place'); }
 // Chaque morceau ne change que s'il le doit : un appui en cours n'est jamais avalé par une mise à jour.
 const morceaux = new Map();
 function morceau(sel, html) { const e = $(sel); if (e && (morceaux.get(sel) !== html || !e.firstChild)) { morceaux.set(sel, html); e.innerHTML = html; } }
@@ -161,27 +162,27 @@ function uiTickets(s) {
 }
 function uiService() {
   const s = service;
-  if (!$('#fours')) { morceaux.clear(); panneau.innerHTML = `<div class="fours" id="fours">${s.four.map((_, i) => `<div id="place-${i}"></div>`).join('')}</div><div class="ligne patons"><b id="patons"></b><button data-a="petrir" id="petrir"></button>${s.associe ? `<div class="postes" role="group" aria-label="Poste de l’associé">${Object.entries(POSTES).map(([id, p]) => `<button data-poste="${id}" aria-label="Associé : ${p[0]}">${p[1]}<small>${p[0]}</small></button>`).join('')}</div>` : ''}</div><div id="bas"></div>`; }
+  if (!$('#fours')) { morceaux.clear(); panneau.innerHTML = `<p id="four-plein" role="status" hidden>Four plein : sors une pizza !</p><div class="fours" id="fours">${s.four.map((_, i) => `<div id="place-${i}"></div>`).join('')}</div><div class="ligne patons"><b id="patons"></b><button data-a="petrir" id="petrir"></button>${s.associe ? `<div class="postes" role="group" aria-label="Poste de l’associé">${Object.entries(POSTES).map(([id, p]) => `<button data-poste="${id}" aria-label="Associé : ${p[0]}">${p[1]}<small>${p[0]}</small></button>`).join('')}</div>` : ''}</div><div id="bas"></div>`; }
   uiTickets(s);
-  s.four.forEach((p, i) => morceau(`#place-${i}`, p ? `<button class="place pleine" data-sortir="${i}" data-pizza="${p.id}"><b id="mot-${i}">Ça cuit…</b>${jauge(`four-${i}`, 100 * PARFAITE / 16, 100 * limite(etat.ameliorations) / 16)}</button>` : '<div class="place">Four libre</div>'));
+  const plein = !s.four.includes(null); $('#fours').classList.toggle('plein', plein); $('#four-plein').hidden = !plein;
+  s.four.forEach((p, i) => morceau(`#place-${i}`, p ? `<button class="place pleine" data-sortir="${i}" data-pizza="${p.id}"><b id="mot-${i}">Ça cuit…</b>${jauge(`four-${i}`, 100 * PARFAITE / 16, 100 * CRAMEE / 16)}</button>` : '<div class="place">Four libre</div>'));
   $('#patons').textContent = `${s.pates} pâton${s.pates > 1 ? 's' : ''}`; $('#petrir').disabled = s.petrin > 0; morceau('#petrir', s.petrin > 0 ? (s.associe ? '…' : 'Pétrissage…') : s.associe ? 'Pétrir' : 'Refaire de la pâte');
   if (s.associe) for (const b of panneau.querySelectorAll('[data-poste]')) b.setAttribute('aria-pressed', b.dataset.poste === etat.associe.poste);
   const c = s.commandes.find((x) => x.id === choisi);
   if (c) {
-    const r = S.RECETTES[c.recette], aide = etat.jour <= 1 || montree === c.id, dispo = [...new Set(S.carte(etat).flatMap((x) => S.RECETTES[x].ingredients))], plein = !s.four.includes(null);
-    morceau('#bas', `<div class="carte" data-pour="${c.id}"><div class="ligne"><h2>${r.nom}</h2><button class="lien" data-a="recette">Voir la recette</button></div><p id="aide"></p>
+    const r = S.RECETTES[c.recette], dispo = [...new Set(S.carte(etat).flatMap((x) => S.RECETTES[x].ingredients))];
+    morceau('#bas', `<div class="carte" data-pour="${c.id}"><h2>${r.nom}</h2><p id="aide">${r.ingredients.map((i) => INGREDIENTS[i][0]).join(', ')}</p>
       <div class="garnitures${dispo.length > 6 ? ' serre' : ''}">${dispo.map((i) => `<button data-ing="${i}">${INGREDIENTS[i][1]}<span>${INGREDIENTS[i][0]}</span></button>`).join('')}</div>
       <div class="duo"><button data-a="reposer">Retour</button><button class="action" data-a="enfourner"></button></div></div>`);
-    $('.lien').hidden = aide; $('#aide').textContent = aide ? r.ingredients.map((i) => INGREDIENTS[i][0]).join(', ') : 'Tu te souviens de la recette ?';
     for (const b of panneau.querySelectorAll('[data-ing]')) b.setAttribute('aria-pressed', garniture.includes(b.dataset.ing));
-    const go = panneau.querySelector('[data-a=enfourner]'), mot = !s.pates ? 'Plus de pâte' : plein ? 'Four plein' : 'Au four !'; go.disabled = !garniture.length || plein || !s.pates; if (go.textContent !== mot) go.textContent = mot;
+    const go = panneau.querySelector('[data-a=enfourner]'), mot = !s.pates ? 'Plus de pâte' : plein ? 'Four plein !' : 'Au four !'; go.disabled = !garniture.length || !s.pates; go.classList.toggle('bloque', plein && !!s.pates); if (go.textContent !== mot) go.textContent = mot;
   } else morceau('#bas', `<div class="carte fine"><p>${s.commandes.some((x) => !x.auFour) ? 'Touche une commande en haut pour la préparer.' : s.commandes.length ? (s.associe && etat.associe.poste === 'four' ? 'Ton associé surveille le four.' : 'Surveille le four : sors la pizza dans le vert.') : 'Pas de client pour l’instant…'}</p></div>`);
-  for (const c of s.commandes) { const j = document.querySelector(`[data-patience="${c.id}"]`), r = 1 - c.attente / c.patience; if (j) { j.style.width = `${r * 100}%`; j.style.background = r < .3 ? 'var(--rouge)' : r < .6 ? '#f0a020' : '#5fae2e'; } }
+  for (const c of s.commandes) { const j = document.querySelector(`[data-patience="${c.id}"]`), r = 1 - c.attente / c.patience; if (j) { j.style.width = `${r * 100}%`; j.style.background = r < .3 ? 'var(--rouge)' : r < .6 ? '#f0a020' : '#5fae2e'; j.closest('.ticket').classList.toggle('presse', S.impatience(c) > .15); } }
   if (s.appel) $('#j-appel').style.width = `${s.appel.reste * 10}%`;
-  s.four.forEach((p, i) => { if (!p) return; $(`#four-${i}`).style.left = `${Math.min(98, p.temps / 16 * 100)}%`; const e = etatCuisson(p.temps, etat.ameliorations), m = $(`#mot-${i}`), mot = { crue: 'Ça cuit…', parfaite: 'Sortir !', cramee: 'Ça brûle !' }[e]; if (m.textContent !== mot) { m.textContent = mot; m.parentElement.dataset.cuisson = e; } });
+  s.four.forEach((p, i) => { if (!p) return; $(`#four-${i}`).style.left = `${Math.min(98, p.temps / 16 * 100)}%`; const e = etatCuisson(p.temps), m = $(`#mot-${i}`), mot = { crue: 'Ça cuit…', parfaite: 'Sortir !', cramee: 'Ça brûle !' }[e]; if (m.textContent !== mot) { m.textContent = mot; m.parentElement.dataset.cuisson = e; } });
   $('#horloge i').style.width = `${Math.min(100, s.t / S.DUREE * 100)}%`; hud();
 }
-function choisir(id) { if (id === choisi) return; choisi = id; garniture = []; montree = 0; M.vue('garniture'); A.montrer('garniture'); A.pizzaNeuve(); son.touche(); }
+function choisir(id) { if (id === choisi) return; choisi = id; garniture = []; M.vue('garniture'); A.montrer('garniture'); A.pizzaNeuve(); son.touche(); }
 function ingredient(i) { if (garniture.includes(i)) { garniture = garniture.filter((x) => x !== i); A.degarnir(i); son.touche(); } else { garniture.push(i); A.garnir(i); son.pose(); } }
 function sortirPizza(i) {
   const p = service.four[i], r = S.sortir(service, i); if (r) montrerSortie(i, p.id, r);
@@ -196,11 +197,11 @@ function montrerSortie(i, idClient, r) {
 // --- 4. Le ménage ---
 let propre = 1;
 function nettoyage() {
-  M.vue('table'); vider(); A.salir(9); let gomme = 0; const force = etat.ameliorations.includes('balai') ? 2 : 1;
+  M.vue('table'); vider(); A.salir(9); let gomme = 0;
   consigne('Un coup d’éponge', 'Frotte les taches. Une table sale coûte une étoile demain.', `<div class="jauge verte"><i id="j-propre"></i></div><button class="large" data-a="assez">Ça ira comme ça</button>`);
   const terminer = () => { finGeste(); finGeste = () => {}; propre = A.proprete(); toast(propre >= .8 ? 'Ça brille !' : 'Hum… ça colle encore.', propre >= .8 ? 'bien' : 'mal'); actions.assez = () => {}; apres(1, suite); };
   actions.assez = terminer;
-  const passer = (x, y, d = 0) => { const p = M.viser(x, y, A.HAUT); if (!p) return; if (A.frotter(p.x, p.z, d / Math.min(M.dimensions.l, 480) * 1.5 * force)) son.pose(); if ((gomme += d) > 80) { gomme = 0; son.frotte(); } $('#j-propre').style.width = `${A.proprete() * 100}%`; if (A.proprete() === 1) terminer(); };
+  const passer = (x, y, d = 0) => { const p = M.viser(x, y, A.HAUT); if (!p) return; if (A.frotter(p.x, p.z, d / Math.min(M.dimensions.l, 480) * 1.5)) son.pose(); if ((gomme += d) > 80) { gomme = 0; son.frotte(); } $('#j-propre').style.width = `${A.proprete() * 100}%`; if (A.proprete() === 1) terminer(); };
   finGeste = suivre(toile, { debut: passer, bouge: passer });
 }
 
@@ -231,7 +232,7 @@ function continuer() {
   vider(); matin = j.matin; service = j.service; reprise = j.phase === 'bilan' ? j.soir : j.phase === 'service' ? j.service : null;
   commencer(j.phase); reprise = null; if (j.phase !== 'bilan') mettreEnPause('On reprend ?');
 }
-function changerPartie(nouvelle) { mettreDeCote(coffre, etat); oublierJournee(coffre); etat = { ...nouvelle, son: etat.son }; garder(); poserVehicule(etat); commencer('menu'); }
+function changerPartie(nouvelle) { mettreDeCote(coffre, etat); oublierJournee(coffre); etat = { ...nouvelle, son: etat.son }; garder(); installer(); commencer('menu'); }
 function sauvegardes(message = '') {
   const vieille = ancienne(coffre);
   voile(`<h2>Sauvegarde</h2><p>Ta partie est gardée sur cet appareil à chaque instant. Pour changer de téléphone ou réinstaller, garde ce code dans un message ou une note.</p>
@@ -249,9 +250,11 @@ const actions = {
   restaurer: () => { const n = importer($('#colle').value); if (!n) { $('#retour').textContent = 'Ce code n’est pas valide. Vérifie qu’il est complet.'; return; } changerPartie(n); toast(`Partie restaurée : jour ${n.jour}`, 'bien'); },
   retrouver: () => { const n = ancienne(coffre); if (n) { changerPartie(n); toast(`Partie retrouvée : jour ${n.jour}`, 'bien'); } }, son: () => { etat.son = !etat.son; activer(etat.son); garder(); reglages(); },
   effacer: (b) => { if (!sur) { sur = 1; verrou(800); b.textContent = 'Nouvelle partie ? Touche encore pour confirmer'; b.classList.add('danger'); return; } sur = 0; changerPartie(etatNeuf()); },
-  decrocher: () => { if (S.decrocher(service)) son.touche(); }, petrir: () => { if (S.refairePate(service)) son.pose(); }, recette: () => { montree = choisi; }, reposer: () => { reposer(); son.touche(); },
-  enfourner: () => { const g = [...garniture], i = S.enfourner(service, choisi, g); if (i >= 0) { A.auFour(i, g); son.four(); reposer(); } },
-  camion: () => { if (acheterCamion(etat)) { garder(); poserVehicule(etat); son.super(); son.caisse(); toast('Le camion est à toi !', 'bien'); verrou(); boutique(); hud(); } },
+  decrocher: () => { if (S.decrocher(service)) son.touche(); }, petrir: () => { if (S.refairePate(service)) son.pose(); }, reposer: () => { reposer(); son.touche(); },
+  enfourner: () => {
+    if (!service.four.includes(null)) { son.rate(); const f = $('#fours'); f.classList.remove('secoue'); void f.offsetWidth; f.classList.add('secoue'); return toast('Four plein ! Sors d’abord une pizza.', 'mal'); }
+    const g = [...garniture], i = S.enfourner(service, choisi, g); if (i >= 0) { A.auFour(i, g); son.four(); reposer(); } },
+  camion: () => { if (acheterCamion(etat)) { garder(); installer(); son.super(); son.caisse(); toast('Le camion est à toi !', 'bien'); verrou(); boutique(); hud(); } },
 };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; reveiller(); const d = b.dataset;
@@ -259,7 +262,7 @@ document.addEventListener('click', (e) => {
   if (d.a !== 'effacer') sur = 0;
   if (d.a) { if (!['souffler', 'enfourner', 'etaler'].includes(d.a)) son.touche(); actions[d.a]?.(b); }
   else if (d.ticket) choisir(+d.ticket); else if (d.ing) ingredient(d.ing); else if (d.sortir) sortirPizza(+d.sortir); else if (d.poste) { if (changerPoste(service, d.poste)) { son.touche(); garder(); dire('poste'); } }
-  else if (d.acheter) { if (acheter(etat, d.acheter)) { garder(); poserVehicule(etat); son.caisse(); verrou(); boutique(); hud(); } }
+  else if (d.acheter) { if (acheter(etat, d.acheter)) { garder(); installer(); son.caisse(); verrou(); boutique(); hud(); } }
   else if (d.reponse) { const a = duJour[+d.i]; if (d.reponse === 'geste' && etat.argent < GESTE) return toast('Pas assez en caisse.', 'mal'); const r = repondre(a, d.reponse, Math.random); if (r) { etat.argent = Math.max(0, etat.argent + r.argent); garder(); r.effet === 'pire' ? son.rate() : r.effet === 'mieux' ? son.super() : son.bof(); verrou(); afficherSoir(...dernierSoir); } }
 });
 $('#pause').onclick = () => { if (JOURNEE.includes(phase)) mettreEnPause(); else if (phase === 'menu') reglages(); };
@@ -272,6 +275,13 @@ addEventListener('pointerup', () => navigator.storage?.persist?.().catch(() => {
 // --- Boucle ---
 const apres = (sec, f) => { const p = phase; attentes.push({ sec, f: () => { if (phase === p) f(); } }); };
 let temps = 0;
+// Le client trépigne, agite les bras, se tourne vers nous, et une alerte grossit au-dessus de lui.
+function impatient(c, dt, s) {
+  const g = c.g, k = c.agite, v = 7 + k * 9, t = s * v + c.id;
+  g.position.y = Math.abs(Math.sin(t)) * (.06 + k * .2); g.rotation.y += (.35 + Math.sin(s * 3 + c.id) * .5 - g.rotation.y) * Math.min(1, dt * 6); g.rotation.z = Math.sin(t) * (.04 + k * .1);
+  g.userData.bras.forEach((b, i) => { const q = i ? 1 : -1; b.rotation.x = -.5 - k * 2 + Math.sin(t * 1.3 + i * Math.PI) * (.4 + k * .5); b.rotation.z = q * (.35 + k * .35); });
+  c.colere ??= alerte(g); c.colere.visible = true; c.colere.scale.setScalar((.55 + k * .6) * (1 + Math.sin(s * 12) * .12));
+}
 M.boucle((dt) => {
   if (pause) return; temps += dt; const s = temps;
   const prets = attentes.filter((a) => (a.sec -= dt) <= 0); attentes = attentes.filter((a) => a.sec > 0); prets.forEach((a) => a.f());
@@ -280,9 +290,11 @@ M.boucle((dt) => {
   chef.position.y = Math.abs(Math.sin(s * 2.2)) * .04; chef.userData.bras.forEach((b, i) => { const q = i ? 1 : -1; b.rotation.x = travaille ? -.95 + Math.sin(s * 6 + i * 2) * .16 : -.15 + Math.sin(s * 2 + i) * .08; b.rotation.z = q * (travaille ? .12 : .32); });
   for (const [id, c] of gens) {
     c.t += dt; const g = c.g, dx = c.but[0] - g.position.x, dz = c.but[2] - g.position.z, d = Math.hypot(dx, dz), parti = c.etat !== 'la';
+    if (parti || !c.agite) { if (c.colere) c.colere.visible = false; g.rotation.z = 0; }
     if (parti && c.etat === 'content' && c.t < .7) { g.position.y = Math.abs(Math.sin(c.t * 9)) * .5; g.rotation.y += dt * 9; continue; }
     if (d > .05) { const v = Math.min(d, dt * (parti ? 4 : 3.4)); g.position.x += dx / d * v; g.position.z += dz / d * v; g.position.y = Math.abs(Math.sin(s * 11 + id)) * .1; g.rotation.y = Math.atan2(dx, dz); g.userData.bras.forEach((b, i) => { b.rotation.x = Math.sin(s * 11 + i * Math.PI) * .7; }); }
     else if (parti) { M.scene.remove(g); g.children[0].geometry.dispose(); gens.delete(id); }
+    else if (c.agite > 0) impatient(c, dt, s);
     else { g.position.y = Math.abs(Math.sin(s * 2 + id * 1.7)) * .05; const but = 1.55 + Math.sin(s * .7 + id * 2.3) * .75; g.rotation.y += (but - g.rotation.y) * Math.min(1, dt * 6); g.userData.bras.forEach((b) => { b.rotation.x *= .9; }); }
   }
 });

@@ -34,7 +34,7 @@ export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.
   const camion = etat.vehicule === 'camion';
   return {
     t: 0, etat, alea, pates, chaleur, sale: etat.sale, max: (camion ? 5 : 4) + (moyenne(etat.avis) >= 4.5 ? 1 : 0), foule: affluence(etat.avis) * (etat.associe ? .85 : 1), associe: equiper(etat), evenements: [],
-    commandes: [], venus: [], four: Array(camion ? 3 : 2).fill(null), avis: [], appel: null, petrin: 0,
+    commandes: [], venus: [], four: Array((camion ? 3 : 2) + (etat.ameliorations.includes('grandfour') ? 1 : 0)).fill(null), avis: [], appel: null, petrin: 0,
     recette: 0, ventes: 0, partis: 0, enfournees: 0, id: 0, fini: false,
     prochaine: 2, prochainAppel: etat.jour >= 2 ? 40 + 10 * alea() : Infinity,
   };
@@ -87,6 +87,9 @@ export function avancer(s, dt) {
   if (!ouvert && !s.commandes.length && !s.appel) { s.four.fill(null); s.fini = true; }
 }
 
+// De 0 (tranquille) à 1 (sur le point de partir), dans le dernier tiers de la patience.
+export const impatience = (c) => Math.max(0, Math.min(1, (c.attente / c.patience - .64) / .36));
+
 export function decrocher(s) {
   if (!s.appel) return null;
   s.appel = null;
@@ -112,13 +115,13 @@ export function sortir(s, place) {
   const p = s.four[place];
   if (!p) return null;
   s.four[place] = null;
-  const cuisson = etatCuisson(p.temps, s.etat.ameliorations), c = s.commandes.find((x) => x.id === p.id);
+  const cuisson = etatCuisson(p.temps), c = s.commandes.find((x) => x.id === p.id);
   if (!c) return { cuisson, perdue: true, vente: 0, erreurs: 0, avis: null };
   const attendus = RECETTES[p.recette].ingredients, mis = new Set(p.ingredients);
   const erreurs = attendus.filter((i) => !mis.has(i)).length + [...mis].filter((i) => !attendus.includes(i)).length;
   const avis = composerAvis({ attenteRatio: c.attente / c.patience, cuisson, erreurs, sale: s.sale, associe: !!s.associe }, s.alea, c.client, recents(s));
   const prix = Math.round(RECETTES[p.recette].prix * (s.etat.vehicule === 'camion' ? 1.2 : 1));
-  const vente = prix + pateFraiche(s) + (avis.note === 5 ? 2 + (s.etat.ameliorations.includes('enseigne') ? 2 : 0) : 0);
+  const vente = prix + pateFraiche(s) + (s.etat.ameliorations.includes('grandfour') ? 2 : 0) + (avis.note === 5 ? 2 + (s.etat.ameliorations.includes('enseigne') ? 2 : 0) : 0);
   s.commandes.splice(s.commandes.indexOf(c), 1);
   s.avis.push(avis); s.ventes++; s.recette += vente;
   return { cuisson, perdue: false, vente, erreurs, avis, id: c.id };

@@ -67,6 +67,5 @@ export function poserVehicule(etat) {
   if (a.includes('enseigne')) { const n = 13, l = 5; for (let i = 0; i < n; i++) boule(.1, ['#ffc93a', '#ff6a5a', '#8fdcf5', '#d9f23c'][i % 4], -l / 2 + i * l / (n - 1), 4.02 - Math.sin((i % 4) / 4 * Math.PI) * .16, 1.2, g); }
   if (a.includes('fromages')) { cylindre(.32, .32, .22, '#ffd45c', 1.9, camion ? 2.1 : 2.3, 1.25, g); cylindre(.24, .24, .18, '#fff6ea', 1.9, camion ? 2.3 : 2.5, 1.25, g); }
   if (a.includes('parasol')) { const p = groupe(3.1, 0, 4, g); cylindre(.05, .05, 2.8, '#fff6ea', 0, 1.4, 0, p, 10); for (let i = 0; i < 8; i++) { const m = piece(new THREE.ConeGeometry(1.15, .5, 2, 1, true, i * Math.PI / 4, Math.PI / 4), i % 2 ? '#fff6ea' : '#ffb02e', 0, 2.85, 0, p); } boule(.08, '#ffb02e', 0, 3.14, 0, p); }
-  if (a.includes('balai')) { const b = groupe(-3.1, 0, 1.6, g); b.rotation.z = .16; cylindre(.05, .05, 2, '#c98d4e', 0, 1.3, 0, b, 8); boite(.6, .35, .2, '#ffc93a', 0, .25, 0, b, .06); }
   fondre(g);
 }

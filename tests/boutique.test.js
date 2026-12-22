@@ -2,8 +2,8 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { ARTICLES, CAMION, acheter, conditionsCamion, acheterCamion } from '../js/regles/boutique.js';
 import { etatNeuf } from '../js/regles/etat.js';
 test('achat, refus, double achat', () => {
-  const e = { ...etatNeuf(), argent: 219 }; assert.equal(acheter(e, 'four'), false); assert.equal(e.argent, 219);
-  e.argent = 400; assert.equal(acheter(e, 'four'), true); assert.equal(e.argent, 180); assert.equal(acheter(e, 'four'), false); assert.equal(e.argent, 180); assert.equal(acheter(e, 'yacht'), false);
+  const e = { ...etatNeuf(), argent: 259 }; assert.equal(acheter(e, 'grandfour'), false); assert.equal(e.argent, 259);
+  e.argent = 400; assert.equal(acheter(e, 'grandfour'), true); assert.equal(e.argent, 140); assert.equal(acheter(e, 'grandfour'), false); assert.equal(e.argent, 140); assert.equal(acheter(e, 'yacht'), false);
   assert.equal(Object.keys(ARTICLES).length, 5);
 });
 test('camion : trois seuils', () => {

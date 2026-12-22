@@ -14,7 +14,7 @@ test('sauvegarde d’une version future : mise à l’abri, pas écrasée', () =
   const futur = '{"v":9,"argent":5000}', b = boite({ [CLE]: futur }); charger(b); sauver(b, e({})); assert.ok(Object.values(b.o).includes(futur));
 });
 test('code de sauvegarde : aller-retour, espaces tolérés, faux code refusé', () => {
-  const x = e({ argent: 1234.5, jour: 14, vehicule: 'camion', ameliorations: ['four'], associe: { poste: 'pate', xp: { four: 1, pate: 9, telephone: 0 } }, avis: Array(50).fill({ client: 'Léa', note: 4, texte: 'Très bon.' }) });
+  const x = e({ argent: 1234.5, jour: 14, vehicule: 'camion', ameliorations: ['grandfour'], associe: { poste: 'pate', xp: { four: 1, pate: 9, telephone: 0 } }, avis: Array(50).fill({ client: 'Léa', note: 4, texte: 'Très bon.' }) });
   const c = exporter(x), y = importer(`  ${c.slice(0, 20)}\n${c.slice(20)} `); assert.ok(c.length < 2500, String(c.length));
   for (const k of ['argent', 'jour', 'vehicule', 'ameliorations', 'associe']) assert.deepEqual(y[k], x[k]); assert.equal(y.avis.length, 30); assert.equal(y.avis[0].note, 4);
   for (const f of ['', 'bonjour', 'O2BOF-zzz', null, c.slice(0, 40)]) assert.equal(importer(f), null);
@@ -35,4 +35,7 @@ test('jour 1 : le téléphone reste muet après une reprise', () => {
 test('journée d’un autre jour ou abîmée : ignorée', () => {
   const x = e({ jour: 5 }), b = boite(); figerJournee(b, x, { phase: 'pate', matin: { chaleur: 1, pates: 0 } }); assert.equal(lireJournee(b, x).phase, 'pate'); assert.equal(lireJournee(b, e({ jour: 6 })), null);
   for (const v of ['{', '{}', '{"v":1,"jour":5,"phase":"service"}', '{"v":1,"jour":5,"phase":"zzz"}']) { b.o['o2bof.journee'] = v; assert.equal(lireJournee(b, x), null, v); }
+});
+test('anciens achats échangés contre les nouveaux, sans doublon', () => {
+  const b = boite({ [CLE]: JSON.stringify({ v: 1, ameliorations: ['balai', 'four', 'parasol', 'robot'] }) }); assert.deepEqual(charger(b).ameliorations, ['robot', 'grandfour', 'parasol']);
 });

@@ -1,7 +1,8 @@
 import { figer, reprendre } from './service.js';
 import { progresser } from './associe.js';
 const PHASES = ['four', 'pate', 'service', 'nettoyage', 'bilan', 'boutique'];
-export const phaseSuivante = (p) => PHASES[(PHASES.indexOf(p) + 1) % PHASES.length];
+// Le robot laveur fait le ménage : on passe directement à la caisse.
+export const phaseSuivante = (p, ameliorations = []) => p === 'service' && ameliorations.includes('robot') ? 'bilan' : PHASES[(PHASES.indexOf(p) + 1) % PHASES.length];
 export const INGREDIENTS = 2.5, EMPLACEMENT = 15, PROPRE = .8;
 
 // ratio : taille de la pâte par rapport au cercle visé.
