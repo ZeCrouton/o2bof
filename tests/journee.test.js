@@ -11,7 +11,7 @@ test('bilan et clôture', () => {
   e.argent = 0; cloturer(e, { recette: 0, ventes: 0, enfournees: 0, avis: [], partis: 0 }, 1); assert.equal(e.argent, 0, 'jamais de dette');
 });
 test('cuisson', () => {
-  assert.equal(etatCuisson(6.9), 'crue'); assert.equal(etatCuisson(7), 'parfaite'); assert.equal(etatCuisson(11), 'parfaite'); assert.equal(etatCuisson(11.1), 'cramee');
-  assert.equal(etatCuisson(12.5, ['four']), 'parfaite'); assert.equal(etatCuisson(12.7, ['four']), 'cramee');
+  assert.equal(etatCuisson(6.9), 'crue'); assert.equal(etatCuisson(7), 'parfaite'); assert.equal(etatCuisson(9.5), 'parfaite'); assert.equal(etatCuisson(9.6), 'cramee');
+  assert.equal(etatCuisson(10.4, ['four']), 'parfaite'); assert.equal(etatCuisson(10.6, ['four']), 'cramee');
 });
 test('pâte', () => { assert.deepEqual([.5, .8, 1, 1.2].map((r) => resultatPate(r).nb), [3, 3, 5, 2]); });

@@ -22,7 +22,13 @@ export const TEL = svg('<path d="M9 4l7 1 2 9-5 3c2 5 5 8 10 10l3-5 9 2 1 7c0 3-
 
 let minuterie;
 export function toast(texte, sorte = '') { const t = $('#toast'); t.textContent = texte; t.className = sorte; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(minuterie); minuterie = setTimeout(() => { t.hidden = true; }, 1700); }
-export function voile(html) { const v = $('#voile'); v.innerHTML = html ? `<div class="feuille">${html}</div>` : ''; v.hidden = !html; if (html) v.querySelector('.feuille').scrollTop = 0; }
+// La fenêtre du dessus garde sa position de défilement si « reste » est vrai, et neutralise ce qu'il y a dessous.
+export function voile(html, reste = false) {
+  const v = $('#voile'), haut = reste ? v.querySelector('.feuille')?.scrollTop ?? 0 : 0;
+  v.innerHTML = html ? `<div class="feuille" role="dialog" aria-modal="true" tabindex="-1">${html}</div>` : ''; v.hidden = !html;
+  for (const s of ['#panneau', '#tickets', '#hud']) $(s).inert = !!html;
+  if (html) { const f = v.querySelector('.feuille'); f.scrollTop = haut; f.focus({ preventScroll: true }); }
+}
 
 export const ticket = (c) => `<button class="ticket" data-ticket="${c.id}">
   <span class="qui">${c.canal === 'telephone' ? TEL : ''}${c.client}</span><b>${RECETTES[c.recette].nom}</b><span class="jauge"><i data-patience="${c.id}"></i></span></button>`;

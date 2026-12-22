@@ -1,7 +1,7 @@
 // Petits bruitages fabriqués sur place, sans fichier.
 let ctx, actif = true;
 export const activer = (v) => { actif = v; };
-export function reveiller() { try { ctx ??= new AudioContext(); if (ctx.state === 'suspended') ctx.resume(); } catch { /* pas de son */ } }
+export function reveiller() { try { ctx ??= new AudioContext(); if (ctx.state !== 'running') ctx.resume(); } catch { /* pas de son */ } }
 function note(f, t0, duree, vol = .12, type = 'triangle', f2 = f) {
   if (!actif || !ctx || ctx.state !== 'running') return;
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + t0;

@@ -1,5 +1,5 @@
 // Le coup de feu : clients, téléphone, four. Aucune dépendance à l'affichage.
-import { composerAvis } from './avis.js';
+import { composerAvis, moyenne } from './avis.js';
 import { CLIENTS } from './textes.js';
 import { etatCuisson } from './cuisson.js';
 
@@ -12,18 +12,27 @@ export const RECETTES = {
 export const DUREE = 150, SONNERIE = 10, PETRIN = 8;
 const PAS_MAX = .1;
 
+// Les clients sont de moins en moins patients : 45 s le premier jour, 35 s à partir du onzième.
+export const patience = (jour, canal) => Math.max(35, 45 - 1 * (jour - 1)) * (canal === 'telephone' ? 1.5 : 1);
+
 export const carte = (etat) => Object.keys(RECETTES).filter((r) => r !== 'fromages' || etat.ameliorations.includes('fromages'));
+
+// La réputation attire la foule : 1 = normal, moins = clients plus rapprochés.
+export function affluence(avis) {
+  const m = moyenne(avis);
+  return m === null ? 1 : m >= 4 ? 1.1 - .4 * (m - 4) : Math.min(2.4, 1.1 + .9 * (4 - m));
+}
 
 // Secondes entre deux clients. p : avancement du service, de 0 à 1.
 export function intervalle(p, jour) {
-  const base = p < .6 ? 25 - 15 * p / .6 : p <= .7 ? 10 : 10 + 6 * (p - .7) / .3;
-  return base * Math.max(.45, 1 - .07 * (jour - 1));
+  const base = p < .5 ? 16 - 9.5 * p / .5 : p <= .75 ? 6.5 : 6.5 + 4 * (p - .75) / .25;
+  return base * Math.max(.6, 1 - .06 * (jour - 1));
 }
 
 export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.random) {
   const camion = etat.vehicule === 'camion';
   return {
-    t: 0, etat, alea, pates, chaleur, sale: etat.sale, max: camion ? 5 : 4,
+    t: 0, etat, alea, pates, chaleur, sale: etat.sale, max: (camion ? 5 : 4) + (moyenne(etat.avis) >= 4.5 ? 1 : 0), foule: affluence(etat.avis),
     commandes: [], venus: [], four: Array(camion ? 3 : 2).fill(null), avis: [], appel: null, petrin: 0,
     recette: 0, ventes: 0, partis: 0, enfournees: 0, id: 0, fini: false,
     prochaine: 2, prochainAppel: etat.jour >= 2 ? 40 + 10 * alea() : Infinity,
@@ -36,7 +45,7 @@ function nouvelle(s, canal) {
   const choix = carte(s.etat), prendre = (t) => t[Math.min(t.length - 1, Math.floor(s.alea() * t.length))];
   const absents = CLIENTS.filter((n) => !s.commandes.some((c) => c.client === n)), nouveaux = absents.filter((n) => !s.venus.includes(n)), libres = nouveaux.length ? nouveaux : absents;
   const c = { id: ++s.id, recette: prendre(choix), client: prendre(libres), canal, attente: 0, auFour: false,
-    patience: (canal === 'telephone' ? 90 : 60) * (s.etat.ameliorations.includes('parasol') ? 1.2 : 1) };
+    patience: patience(s.etat.jour, canal) * (s.etat.ameliorations.includes('parasol') ? 1.2 : 1) };
   s.commandes.push(c); s.venus.push(c.client);
   return c;
 }
@@ -48,7 +57,7 @@ export function avancer(s, dt) {
   const ouvert = s.t < DUREE, occupe = () => s.commandes.length + (s.appel ? 1 : 0);
   if (ouvert && s.t >= s.prochaine && occupe() < s.max) {
     nouvelle(s, 'comptoir');
-    s.prochaine = s.t + intervalle(s.t / DUREE, s.etat.jour) * (.8 + .4 * s.alea());
+    s.prochaine = s.t + intervalle(s.t / DUREE, s.etat.jour) * s.foule * (.8 + .4 * s.alea());
   }
   if (ouvert && !s.appel && s.t >= s.prochainAppel && occupe() < s.max) {
     s.appel = { reste: SONNERIE };

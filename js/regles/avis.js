@@ -6,7 +6,7 @@ const pioche = (t, alea) => t[Math.min(t.length - 1, Math.floor(alea() * t.lengt
 export function noter({ attenteRatio = 0, cuisson = 'parfaite', erreurs = 0, sale = false, parti = false, telephone = false }) {
   if (parti) return 1;
   if (telephone) return 2;
-  const n = 5 - (attenteRatio > .7) - (cuisson === 'crue' ? 1 : cuisson === 'cramee' ? 2 : 0) - erreurs - sale;
+  const n = 5 - (attenteRatio > .55) - (cuisson === 'crue' ? 1 : cuisson === 'cramee' ? 2 : 0) - erreurs - sale;
   return Math.max(1, n);
 }
 
@@ -16,7 +16,7 @@ function motif(c) {
   if (c.cuisson === 'cramee') return 'cramee';
   if (c.erreurs) return 'erreur';
   if (c.cuisson === 'crue') return 'crue';
-  if (c.attenteRatio > .7) return 'attente';
+  if (c.attenteRatio > .55) return 'attente';
   return c.sale ? 'sale' : 'super';
 }
 

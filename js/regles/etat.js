@@ -16,7 +16,7 @@ export function charger(stockage) {
       jour: Math.floor(nombre(e.jour, 1, 1)),
       vehicule: e.vehicule === 'camion' ? 'camion' : 'roulotte',
       ameliorations: liste(e.ameliorations, (x) => typeof x === 'string'),
-      avis: liste(e.avis, (a) => a && Number.isFinite(a.note) && typeof a.texte === 'string'),
+      avis: liste(e.avis, (a) => a && Number.isFinite(a.note) && typeof a.texte === 'string').map((a) => ({ ...a, note: Math.max(1, Math.min(5, Math.round(a.note))) })),
       sale: e.sale === true,
       son: e.son !== false,
     };

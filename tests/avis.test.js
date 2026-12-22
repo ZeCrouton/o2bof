@@ -3,7 +3,7 @@ import { noter, composerAvis, moyenne, repondre } from '../js/regles/avis.js';
 import { TEXTES, CLIENTS, REACTIONS } from '../js/regles/textes.js';
 const ok = { attenteRatio: .3, cuisson: 'parfaite', erreurs: 0, sale: false };
 test('barème', () => {
-  assert.equal(noter(ok), 5); assert.equal(noter({ ...ok, attenteRatio: .71 }), 4); assert.equal(noter({ ...ok, attenteRatio: .7 }), 5);
+  assert.equal(noter(ok), 5); assert.equal(noter({ ...ok, attenteRatio: .56 }), 4); assert.equal(noter({ ...ok, attenteRatio: .55 }), 5);
   assert.equal(noter({ ...ok, cuisson: 'crue' }), 4); assert.equal(noter({ ...ok, cuisson: 'cramee' }), 3);
   assert.equal(noter({ ...ok, erreurs: 2 }), 3); assert.equal(noter({ ...ok, sale: true }), 4);
   assert.equal(noter({ attenteRatio: 1, cuisson: 'cramee', erreurs: 5, sale: true }), 1);
