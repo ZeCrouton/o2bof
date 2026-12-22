@@ -33,5 +33,5 @@ export function voile(html, reste = false) {
 export const ticket = (c) => `<button class="ticket" data-ticket="${c.id}">
   <span class="qui">${c.canal === 'telephone' ? TEL : ''}${c.client}</span><b>${RECETTES[c.recette].nom}</b><span class="jauge"><i data-patience="${c.id}"></i></span></button>`;
 
-export const avisHtml = (a, i) => `<li class="avis" data-avis="${i}"><div class="ligne"><b>${a.client}</b>${etoiles(a.note)}</div><p>« ${a.texte} »</p>${
+export const avisHtml = (a, i) => `<li class="avis" data-avis="${i}"><div class="ligne"><b>${a.client}</b>${etoiles(a.note)}</div><p>«&nbsp;${a.texte}&nbsp;»</p>${
   a.reponse ? `<p class="reaction">${a.reaction}</p>` : a.note < 5 ? `<div class="reponses">${['poli', 'geste', 'piquant'].map((r) => `<button data-reponse="${r}" data-i="${i}"><small>${{ poli: 'Poli', geste: 'Pizza offerte, 8 €', piquant: 'Piquant' }[r]}</small>${REPONSES[r][i % REPONSES[r].length]}</button>`).join('')}</div>` : ''}</li>`;
