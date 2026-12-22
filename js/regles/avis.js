@@ -22,7 +22,9 @@ function motif(c) {
 
 // deja : textes récents à éviter tant qu'il en reste d'autres.
 export function composerAvis(criteres, alea, client = pioche(CLIENTS, alea), deja = []) {
-  const tous = TEXTES[motif(criteres)], neufs = tous.filter((t) => !deja.includes(t));
+  let m = motif(criteres);
+  if (m === 'super' && criteres.associe && alea() < .3) m = 'associe';
+  const tous = TEXTES[m], neufs = tous.filter((t) => !deja.includes(t));
   return { client, note: noter(criteres), texte: pioche(neufs.length ? neufs : tous, alea) };
 }
 

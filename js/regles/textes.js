@@ -21,6 +21,15 @@ export const TEXTES = {
     'On m’a demandé le secret de mon sourire. Il restait du basilic dessus.',
     'Cinq étoiles, parce que les Avis Glouglou refusent que j’en mette six.',
   ],
+  associe: [
+    'Celui avec la barbe courte m’a fait un clin d’œil. La pizza aussi, je crois.',
+    'Deux barbus, un four, zéro faute.',
+    'Ils se chamaillent pour un champignon et ça finit en chef-d’œuvre.',
+    'Le petit a goûté ma part « pour vérifier ». Il a bien fait, elle était parfaite.',
+    'J’ai demandé qui était le patron. Ils ont répondu « moi » en même temps.',
+    'Le grand étale, le petit commente. Un spectacle, avec de la mozza.',
+    'L’associé m’a raconté sa vie. La pizza était si bonne que j’ai écouté.',
+  ],
   attente: [
     "J'ai eu le temps de vieillir. Et je partais déjà de loin.",
     "Très bonne pizza. Mes enfants ont eu leur bac pendant l'attente.",
@@ -77,6 +86,17 @@ export const TEXTES = {
     'Le téléphone fonctionne très bien. Je l’ai entendu sonner depuis ma fenêtre.',
     'J’ai laissé un message. À ma sœur, pour qu’elle me fasse à manger.',
   ],
+};
+// Ce que dit l'associé pendant le service.
+export const PHRASES = {
+  poste: ['J’y vais, j’y vais !', 'Laisse faire l’artiste.', 'Mon poste préféré. Comme les deux autres.', 'Je prends. Mais après, pause.'],
+  four: ['Regarde-moi ce doré !', 'Celle-là, je l’encadre.', 'Chaud devant !', 'Sortie au millimètre.', 'On dirait la photo du menu. En mieux.'],
+  pate: ['Et un pâton, un !', 'Je la sens bien, celle-là.', 'Faut lui parler, à la pâte.', 'J’ai de la farine jusque dans la barbe.'],
+  telephone: ['O2bof, j’écoute !', 'Oui madame, avec amour.', 'Il voulait des sushis. Je l’ai convaincu.', 'Je l’ai fait rire, il attendra.'],
+  gaffeFour: ['C’est… rustique.', 'J’ai cligné des yeux.', 'On dira que c’est une spécialité.', 'Je l’avais dit, qu’il fallait me surveiller.'],
+  gaffePate: ['Elle m’a glissé des mains !', 'La règle des cinq secondes, ça compte ?', 'Le pigeon est content, lui.'],
+  gaffeTelephone: ['Je crois qu’il est vexé.', 'J’ai raccroché au milieu. Il a rappelé.', 'Ça captait mal. Ou c’était moi.'],
+  rush: ['Y a du monde, là, non ?', 'On tient, on tient !', 'Qui a invité tout le quartier ?', 'Respire. Garnis. Respire.'],
 };
 export const REACTIONS = {
   poli: { mieux: ['« Bon, c’est gentiment dit. »', '« Quelle politesse ! J’ajoute une étoile. »'], pareil: ['« Merci. Mais je maintiens. »', '« C’est noté. Ma note aussi. »'] },

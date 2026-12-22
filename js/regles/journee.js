@@ -1,3 +1,4 @@
+import { progresser } from './associe.js';
 const PHASES = ['four', 'pate', 'service', 'nettoyage', 'bilan', 'boutique'];
 export const phaseSuivante = (p) => PHASES[(PHASES.indexOf(p) + 1) % PHASES.length];
 export const INGREDIENTS = 2.5, EMPLACEMENT = 15, PROPRE = .8;
@@ -14,6 +15,7 @@ export function cloturer(etat, s, proprete) {
   etat.argent = Math.max(0, etat.argent + b.net);
   etat.avis = [...etat.avis, ...s.avis].slice(-60);
   etat.sale = proprete < PROPRE;
+  progresser(etat, s);
   etat.jour++;
   return b;
 }

@@ -1,7 +1,7 @@
 // Hors ligne : tout est gardé sur l'appareil. En ligne : la version la plus récente passe d'abord.
-const CACHE = 'o2bof-1';
+const CACHE = 'o2bof-2';
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'css/polices.css', 'css/jeu.css', 'vendor/three.module.min.js', 'vendor/RoundedBoxGeometry.js',
-  'js/jeu.js', 'js/regles/etat.js', 'js/regles/service.js', 'js/regles/avis.js', 'js/regles/textes.js', 'js/regles/cuisson.js', 'js/regles/boutique.js', 'js/regles/journee.js',
+  'js/jeu.js', 'js/regles/etat.js', 'js/regles/service.js', 'js/regles/avis.js', 'js/regles/textes.js', 'js/regles/cuisson.js', 'js/regles/boutique.js', 'js/regles/associe.js', 'js/regles/journee.js',
   'js/scene/base.js', 'js/scene/persos.js', 'js/scene/decor.js', 'js/scene/ateliers.js', 'js/ui/ecrans.js', 'js/ui/gestes.js', 'js/ui/son.js',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting())));

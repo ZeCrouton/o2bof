@@ -18,18 +18,21 @@ function corps(c, peau, p) {
 }
 
 // Grand, brun, barbu, en tablier.
-export function pizzaiolo(p) {
-  const br = '#4a2a17', lin = '#f1dfba', g = corps('#2f6b5a', '#ffcfa3', p);
+export const pizzaiolo = (p) => barbu('#2f6b5a', false, p);
+// Plus petit, brun, barbe courte, en tablier.
+export const associe = (p) => barbu('#8a3b4a', true, p);
+function barbu(c, court, p) {
+  const br = court ? '#3b2213' : '#4a2a17', lin = '#f1dfba', g = corps(c, '#ffcfa3', p);
   boule(.41, br, 0, 2.02, -.08, g).scale.y *= .88;
   for (const [x, y, z, r] of [[-.22, 2.19, .18, .15], [0, 2.24, .21, .17], [.22, 2.18, .17, .15], [-.08, 2.33, .02, .16], [.13, 2.32, -.02, .15]]) boule(r, br, x, y, z, g).scale.y *= .7;
-  boule(.29, br, 0, 1.66, .14, g).scale.set(.325, .235, .29);
+  if (court) boule(.29, br, 0, 1.7, .115, g).scale.set(.315, .16, .275); else boule(.29, br, 0, 1.66, .14, g).scale.set(.325, .235, .29);
   for (const q of [-1, 1]) {
-    boule(.12, br, q * .3, 1.78, .12, g).scale.y = .18; boule(.1, br, q * .09, 1.735, .39, g).scale.set(.13, .055, .06);
+    boule(court ? .08 : .12, br, q * .31, 1.8, .11, g).scale.y = .17; boule(.1, br, q * .09, 1.735, .39, g).scale.set(.13, .055, .06);
     boite(.2, .05, .06, br, q * .13, 2.04, .36, g, .02);
     boite(.07, .45, .06, lin, q * .2, 1.33, .39, g, .02).rotation.z = q * .25;
   }
   boite(.66, .9, .1, lin, 0, .82, .42, g, .05); boite(.36, .22, .05, '#d9bd8a', 0, .7, .48, g, .02); boite(.86, .09, .86, '#d9bd8a', 0, 1.05, 0, g, .04);
-  g.scale.set(1.2, 1.36, 1.2);
+  g.scale.set(...(court ? [1.1, 1.08, 1.1] : [1.2, 1.36, 1.2]));
   return fondre(g);
 }
 

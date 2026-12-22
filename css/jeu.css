@@ -51,6 +51,11 @@ body:not([data-phase=menu]) #logo{display:none}
 .garnitures [aria-pressed=true]{background:var(--balle);box-shadow:0 1px 0 var(--balle2);transform:translateY(3px)}
 .duo{display:grid;grid-template-columns:1fr 2fr;gap:9px}.lien{background:none;box-shadow:none;text-decoration:underline;min-height:44px;padding:0 4px;margin:-8px 0}
 
+.postes{display:flex;gap:4px}.patons .postes button{min-height:46px;width:46px;padding:3px 0 2px;display:grid;place-items:center;line-height:1}.postes svg{width:21px;height:21px}.postes small{font-size:11px}.postes [aria-pressed=true]{background:var(--balle)}
+#bulle{position:fixed;transform:translate(-50%,-100%);max-width:200px;padding:7px 12px 8px;border-radius:15px;background:#fff;font-size:14px;line-height:1.2;text-align:center;box-shadow:0 3px 0 var(--ombre);pointer-events:none}#bulle::after{content:'';position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.recit{display:grid;gap:8px;margin:8px 0 18px}.postes-aide{display:grid;gap:9px;margin-top:12px}.postes-aide li{display:flex;gap:11px;align-items:center;font-size:15px}.postes-aide svg{width:28px;height:28px;flex:none;color:var(--rouge)}
+.niveaux{display:flex;flex-wrap:wrap;gap:4px 16px}.niv{color:#2c7d2a}.niv i{color:#d3cde6}
+
 #toast{position:fixed;left:50%;top:32%;transform:translateX(-50%);max-width:88vw;padding:10px 20px 12px;border-radius:18px;background:var(--encre);color:#fff;font-size:21px;text-align:center;pointer-events:none;z-index:5;animation:pop .25s}
 #toast.bien{background:#2c7d2a}#toast.mal{background:var(--rouge2)}@keyframes pop{from{transform:translateX(-50%) scale(.6)}}
 

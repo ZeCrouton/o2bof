@@ -97,6 +97,9 @@ export function boucle(f) {
     rendu.render(scene, camera);
   });
 }
+// Position à l'écran d'un point de la scène, ou null s'il est hors champ.
+const proj = new THREE.Vector3();
+export function ecran(x, y, z) { proj.set(x, y, z).project(camera); return Math.abs(proj.x) > .95 || Math.abs(proj.y) > .95 || proj.z > 1 ? null : [(proj.x + 1) / 2 * dimensions.l, (1 - proj.y) / 2 * dimensions.h]; }
 const rayon = new THREE.Raycaster(), plan = new THREE.Plane(), pt = new THREE.Vector2();
 // Point touché sur un plan horizontal à la hauteur y.
 export function viser(px, py, y, cible = new THREE.Vector3()) {

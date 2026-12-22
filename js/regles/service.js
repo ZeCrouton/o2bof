@@ -2,6 +2,7 @@
 import { composerAvis, moyenne } from './avis.js';
 import { CLIENTS } from './textes.js';
 import { etatCuisson } from './cuisson.js';
+import { equiper, travailler, lenteur, pateFraiche } from './associe.js';
 
 export const RECETTES = {
   margherita: { nom: 'Margherita', prix: 8, ingredients: ['tomate', 'mozza', 'basilic'] },
@@ -32,7 +33,7 @@ export function intervalle(p, jour) {
 export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.random) {
   const camion = etat.vehicule === 'camion';
   return {
-    t: 0, etat, alea, pates, chaleur, sale: etat.sale, max: (camion ? 5 : 4) + (moyenne(etat.avis) >= 4.5 ? 1 : 0), foule: affluence(etat.avis),
+    t: 0, etat, alea, pates, chaleur, sale: etat.sale, max: (camion ? 5 : 4) + (moyenne(etat.avis) >= 4.5 ? 1 : 0), foule: affluence(etat.avis) * (etat.associe ? .85 : 1), associe: equiper(etat), evenements: [],
     commandes: [], venus: [], four: Array(camion ? 3 : 2).fill(null), avis: [], appel: null, petrin: 0,
     recette: 0, ventes: 0, partis: 0, enfournees: 0, id: 0, fini: false,
     prochaine: 2, prochainAppel: etat.jour >= 2 ? 40 + 10 * alea() : Infinity,
@@ -64,8 +65,9 @@ export function avancer(s, dt) {
     s.prochainAppel = s.t + 40 + 20 * s.alea();
   }
   if (s.appel && (s.appel.reste -= dt) <= 0) { s.appel = null; s.avis.push(composerAvis({ telephone: true }, s.alea, undefined, recents(s))); }
+  const calme = lenteur(s);
   for (const c of [...s.commandes]) {
-    c.attente += dt;
+    c.attente += dt * calme;
     if (c.attente > c.patience) {
       s.commandes.splice(s.commandes.indexOf(c), 1);
       s.partis++;
@@ -73,6 +75,7 @@ export function avancer(s, dt) {
     }
   }
   for (const p of s.four) if (p) p.temps += dt * s.chaleur;
+  travailler(s, dt, { sortir, decrocher });
   if (s.petrin > 0 && (s.petrin -= dt) <= 0) { s.petrin = 0; s.pates += 3; }
   if (!ouvert && !s.commandes.length && !s.appel) { s.four.fill(null); s.fini = true; }
 }
@@ -106,9 +109,9 @@ export function sortir(s, place) {
   if (!c) return { cuisson, perdue: true, vente: 0, erreurs: 0, avis: null };
   const attendus = RECETTES[p.recette].ingredients, mis = new Set(p.ingredients);
   const erreurs = attendus.filter((i) => !mis.has(i)).length + [...mis].filter((i) => !attendus.includes(i)).length;
-  const avis = composerAvis({ attenteRatio: c.attente / c.patience, cuisson, erreurs, sale: s.sale }, s.alea, c.client, recents(s));
+  const avis = composerAvis({ attenteRatio: c.attente / c.patience, cuisson, erreurs, sale: s.sale, associe: !!s.associe }, s.alea, c.client, recents(s));
   const prix = Math.round(RECETTES[p.recette].prix * (s.etat.vehicule === 'camion' ? 1.2 : 1));
-  const vente = prix + (avis.note === 5 ? 2 + (s.etat.ameliorations.includes('enseigne') ? 2 : 0) : 0);
+  const vente = prix + pateFraiche(s) + (avis.note === 5 ? 2 + (s.etat.ameliorations.includes('enseigne') ? 2 : 0) : 0);
   s.commandes.splice(s.commandes.indexOf(c), 1);
   s.avis.push(avis); s.ventes++; s.recette += vente;
   return { cuisson, perdue: false, vente, erreurs, avis, id: c.id };

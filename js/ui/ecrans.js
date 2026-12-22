@@ -20,6 +20,13 @@ export const INGREDIENTS = {
 };
 export const TEL = svg('<path d="M9 4l7 1 2 9-5 3c2 5 5 8 10 10l3-5 9 2 1 7c0 3-3 5-6 5C16 35 5 24 4 10c0-3 2-6 5-6z" fill="currentColor"/>');
 
+export const POSTES = {
+  four: ['Four', svg('<path d="M20 3c3 8 12 11 12 22a12 12 0 0 1-24 0c0-6 4-8 5-13 3 2 4 4 4 7 3-4 4-9 3-16z" fill="currentColor"/>')],
+  pate: ['Pâte', svg('<path d="M5 34L34 5M9 25l6 6M25 9l6 6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M12 22L22 12l6 6-10 10z" fill="currentColor"/>')],
+  telephone: ['Tél.', TEL],
+};
+export const pastilles = (n) => `<span class="niv" role="img" aria-label="niveau ${n} sur 3">${'●'.repeat(n)}<i>${'●'.repeat(3 - n)}</i></span>`;
+
 let minuterie;
 export function toast(texte, sorte = '') { const t = $('#toast'); t.textContent = texte; t.className = sorte; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(minuterie); minuterie = setTimeout(() => { t.hidden = true; }, 1700); }
 // La fenêtre du dessus garde sa position de défilement si « reste » est vrai, et neutralise ce qu'il y a dessous.
