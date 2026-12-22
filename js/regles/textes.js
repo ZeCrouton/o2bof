@@ -19,7 +19,7 @@ export const TEXTES = {
     'J’ai annulé mes vacances à Naples. Merci pour les économies.',
     'Même ma belle-mère n’a rien trouvé à redire. J’ai noté la date.',
     'On m’a demandé le secret de mon sourire. Il restait du basilic dessus.',
-    'Cinq étoiles, parce que Glouglou refuse que j’en mette six.',
+    'Cinq étoiles, parce que les Avis Glouglou refusent que j’en mette six.',
   ],
   attente: [
     "J'ai eu le temps de vieillir. Et je partais déjà de loin.",

@@ -17,7 +17,7 @@ export function acheter(etat, id) {
 export function conditionsCamion(etat) {
   const m = moyenne(etat.avis);
   return [
-    { texte: 'Note Glouglou de 4,3', ok: m !== null && m >= CAMION.note },
+    { texte: '4,3 de moyenne aux Avis Glouglou', ok: m !== null && m >= CAMION.note },
     { texte: '10 avis reçus', ok: etat.avis.length >= CAMION.avis },
     { texte: '1 800 € en caisse', ok: etat.argent >= CAMION.prix },
   ];

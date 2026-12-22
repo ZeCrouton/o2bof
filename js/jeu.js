@@ -163,7 +163,7 @@ let dernierSoir;
 function afficherSoir(jour, b, s) {
   dernierSoir = [jour, b, s]; const m = moyenne(etat.avis);
   voile(`<h2>Jour ${jour} terminé</h2><table class="compte"><tr><td>${s.ventes} pizza${s.ventes > 1 ? 's' : ''} vendue${s.ventes > 1 ? 's' : ''}</td><td>${euros(b.recette)}</td></tr><tr><td>Ingrédients</td><td>−${euros(b.ingredients)}</td></tr><tr><td>Emplacement</td><td>−${euros(b.emplacement)}</td></tr><tr class="total"><td>${b.net >= 0 ? 'Bénéfice' : 'Perte'}</td><td>${euros(b.net)}</td></tr></table>
-    <h2 class="glou">Glouglou <span>${noteFr(m)} ${m === null ? '' : etoiles(Math.round(m))}</span></h2>${duJour.length ? `<ul>${duJour.map(avisHtml).join('')}</ul>` : '<p>Aucun avis aujourd’hui.</p>'}<button class="action large colle" data-a="suite">Aller à la boutique</button>`, true); hud();
+    <h2 class="glou">Avis Glouglou <span>${noteFr(m)} ${m === null ? '' : etoiles(Math.round(m))}</span></h2>${duJour.length ? `<ul>${duJour.map(avisHtml).join('')}</ul>` : '<p>Aucun avis aujourd’hui.</p>'}<button class="action large colle" data-a="suite">Aller à la boutique</button>`, true); hud();
 }
 
 // --- 6. La boutique ---
