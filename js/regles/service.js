@@ -1,0 +1,104 @@
+// Le coup de feu : clients, téléphone, four. Aucune dépendance à l'affichage.
+import { composerAvis } from './avis.js';
+import { CLIENTS } from './textes.js';
+import { etatCuisson } from './cuisson.js';
+
+export const RECETTES = {
+  margherita: { nom: 'Margherita', prix: 8, ingredients: ['tomate', 'mozza', 'basilic'] },
+  reine: { nom: 'Reine', prix: 10, ingredients: ['tomate', 'mozza', 'jambon', 'champignon'] },
+  jardin: { nom: 'Du jardin', prix: 9, ingredients: ['tomate', 'mozza', 'champignon', 'olive'] },
+  fromages: { nom: '4 fromages', prix: 11, ingredients: ['mozza', 'chevre', 'bleu', 'emmental'] },
+};
+export const DUREE = 150, SONNERIE = 10, PETRIN = 8;
+const PAS_MAX = .1;
+
+export const carte = (etat) => Object.keys(RECETTES).filter((r) => r !== 'fromages' || etat.ameliorations.includes('fromages'));
+
+// Secondes entre deux clients. p : avancement du service, de 0 à 1.
+export function intervalle(p, jour) {
+  const base = p < .6 ? 25 - 15 * p / .6 : p <= .7 ? 10 : 10 + 6 * (p - .7) / .3;
+  return base * Math.max(.6, 1 - .04 * (jour - 1));
+}
+
+export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.random) {
+  const camion = etat.vehicule === 'camion';
+  return {
+    t: 0, etat, alea, pates, chaleur, sale: etat.sale, max: camion ? 5 : 4,
+    commandes: [], four: Array(camion ? 3 : 2).fill(null), avis: [], appel: null, petrin: 0,
+    recette: 0, ventes: 0, partis: 0, enfournees: 0, id: 0, fini: false,
+    prochaine: 2, prochainAppel: etat.jour >= 2 ? 40 + 10 * alea() : Infinity,
+  };
+}
+
+function nouvelle(s, canal) {
+  const choix = carte(s.etat), prendre = (t) => t[Math.min(t.length - 1, Math.floor(s.alea() * t.length))];
+  const libres = CLIENTS.filter((n) => !s.commandes.some((c) => c.client === n));
+  const c = { id: ++s.id, recette: prendre(choix), client: prendre(libres), canal, attente: 0, auFour: false,
+    patience: (canal === 'telephone' ? 90 : 60) * (s.etat.ameliorations.includes('parasol') ? 1.2 : 1) };
+  s.commandes.push(c);
+  return c;
+}
+
+export function avancer(s, dt) {
+  if (s.fini || !(dt > 0)) return;
+  dt = Math.min(dt, PAS_MAX);
+  s.t += dt;
+  const ouvert = s.t < DUREE, occupe = () => s.commandes.length + (s.appel ? 1 : 0);
+  if (ouvert && s.t >= s.prochaine && occupe() < s.max) {
+    nouvelle(s, 'comptoir');
+    s.prochaine = s.t + intervalle(s.t / DUREE, s.etat.jour) * (.8 + .4 * s.alea());
+  }
+  if (ouvert && !s.appel && s.t >= s.prochainAppel && occupe() < s.max) {
+    s.appel = { reste: SONNERIE };
+    s.prochainAppel = s.t + 40 + 20 * s.alea();
+  }
+  if (s.appel && (s.appel.reste -= dt) <= 0) { s.appel = null; s.avis.push(composerAvis({ telephone: true }, s.alea)); }
+  for (const c of [...s.commandes]) {
+    c.attente += dt;
+    if (c.attente > c.patience) {
+      s.commandes.splice(s.commandes.indexOf(c), 1);
+      s.partis++;
+      s.avis.push(composerAvis({ parti: true }, s.alea, c.client));
+    }
+  }
+  for (const p of s.four) if (p) p.temps += dt * s.chaleur;
+  if (s.petrin > 0 && (s.petrin -= dt) <= 0) { s.petrin = 0; s.pates += 3; }
+  if (!ouvert && !s.commandes.length && !s.appel) { s.four.fill(null); s.fini = true; }
+}
+
+export function decrocher(s) {
+  if (!s.appel) return null;
+  s.appel = null;
+  return nouvelle(s, 'telephone');
+}
+
+export function refairePate(s) {
+  if (s.petrin > 0 || s.fini) return false;
+  s.petrin = PETRIN;
+  return true;
+}
+
+// Rend la place utilisée, ou -1 si c'est impossible.
+export function enfourner(s, idCommande, ingredients) {
+  const c = s.commandes.find((x) => x.id === idCommande), place = s.four.indexOf(null);
+  if (!c || c.auFour || place < 0 || s.pates < 1) return -1;
+  s.pates--; s.enfournees++; c.auFour = true;
+  s.four[place] = { id: c.id, recette: c.recette, ingredients: [...ingredients], temps: 0 };
+  return place;
+}
+
+export function sortir(s, place) {
+  const p = s.four[place];
+  if (!p) return null;
+  s.four[place] = null;
+  const cuisson = etatCuisson(p.temps, s.etat.ameliorations), c = s.commandes.find((x) => x.id === p.id);
+  if (!c) return { cuisson, perdue: true, vente: 0, erreurs: 0, avis: null };
+  const attendus = RECETTES[p.recette].ingredients, mis = new Set(p.ingredients);
+  const erreurs = attendus.filter((i) => !mis.has(i)).length + [...mis].filter((i) => !attendus.includes(i)).length;
+  const avis = composerAvis({ attenteRatio: c.attente / c.patience, cuisson, erreurs, sale: s.sale }, s.alea, c.client);
+  const prix = Math.round(RECETTES[p.recette].prix * (s.etat.vehicule === 'camion' ? 1.2 : 1));
+  const vente = prix + (avis.note === 5 ? 2 + (s.etat.ameliorations.includes('enseigne') ? 2 : 0) : 0);
+  s.commandes.splice(s.commandes.indexOf(c), 1);
+  s.avis.push(avis); s.ventes++; s.recette += vente;
+  return { cuisson, perdue: false, vente, erreurs, avis, id: c.id };
+}
