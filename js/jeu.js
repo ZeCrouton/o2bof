@@ -12,7 +12,7 @@ import { $, euros, etoiles, noteFr, INGREDIENTS, TEL, toast, voile, ticket, avis
 import { suivre } from './ui/gestes.js';
 import { son, activer, reveiller } from './ui/son.js';
 
-let coffre; try { coffre = localStorage; } catch { /* navigation privée stricte */ }
+let change = 0; let coffre; try { coffre = localStorage; } catch { /* navigation privée stricte */ }
 let etat = charger(coffre), phase = 'menu', pause = false, tic = () => {}, finGeste = () => {}, matin, service;
 const garder = () => sauver(coffre, etat);
 activer(etat.son);
@@ -26,7 +26,7 @@ const panneau = $('#panneau');
 const JOURNEE = ['four', 'pate', 'service', 'nettoyage'];
 function hud() { $('#argent').textContent = euros(etat.argent + (service && phase === 'service' ? service.recette : 0)); $('#note').textContent = `${noteFr(moyenne(etat.avis))} ★`; }
 function commencer(p) {
-  finGeste(); finGeste = () => {}; tic = () => {}; phase = p; document.body.dataset.phase = p; document.body.classList.toggle('en-jeu', JOURNEE.includes(p)); voile(''); $('#tickets').innerHTML = ''; panneau.innerHTML = ''; $('#horloge').hidden = p !== 'service';
+  change = performance.now(); finGeste(); finGeste = () => {}; tic = () => {}; phase = p; document.body.dataset.phase = p; document.body.classList.toggle('en-jeu', JOURNEE.includes(p)); voile(''); $('#tickets').innerHTML = ''; panneau.innerHTML = ''; $('#horloge').hidden = p !== 'service';
   ({ menu, four, pate, service: ouvrir, nettoyage, bilan: soir, boutique })[p](); hud();
 }
 const suite = () => commencer(phaseSuivante(phase));
@@ -181,6 +181,7 @@ const actions = {
 };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; reveiller(); const d = b.dataset;
+  if (performance.now() - change < 350) return; // double appui qui déborde sur l'écran suivant
   if (d.a !== 'effacer') sur = 0;
   if (d.a) { if (!['souffler', 'enfourner'].includes(d.a)) son.touche(); actions[d.a]?.(b); }
   else if (d.ticket) choisir(+d.ticket); else if (d.ing) ingredient(d.ing); else if (d.sortir) sortirPizza(+d.sortir);
@@ -188,7 +189,7 @@ document.addEventListener('click', (e) => {
   else if (d.reponse) { const a = duJour[+d.i]; if (d.reponse === 'geste' && etat.argent < GESTE) return toast('Pas assez en caisse.', 'mal'); const r = repondre(a, d.reponse, Math.random); if (r) { etat.argent = Math.max(0, etat.argent + r.argent); garder(); r.effet === 'pire' ? son.rate() : r.effet === 'mieux' ? son.super() : son.bof(); afficherSoir(...dernierSoir); } }
 });
 $('#pause').onclick = () => { if (JOURNEE.includes(phase)) mettreEnPause(); else if (phase === 'menu') reglages(); };
-function mettreEnPause() { if (pause || !JOURNEE.includes(phase)) return; pause = true; voile(`<h2>Pause</h2><p>Les clients aussi font une pause.</p><button class="action large" data-a="reprendre">Reprendre</button><button class="large" data-a="quitter">Abandonner la journée</button>`); }
+function mettreEnPause() { if (pause || !JOURNEE.includes(phase)) return; pause = true; voile(`<h2>Pause</h2><p>Les clients aussi font une pause. Abandonner fait perdre la recette du jour.</p><button class="action large" data-a="reprendre">Reprendre</button><button class="large" data-a="quitter">Abandonner la journée</button>`); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) mettreEnPause(); });
 
 // --- Boucle ---
@@ -211,4 +212,4 @@ M.boucle((dt) => {
 });
 
 commencer('menu');
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

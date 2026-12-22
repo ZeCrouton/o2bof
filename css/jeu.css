@@ -65,5 +65,5 @@ body:not([data-phase=menu]) #logo{display:none}
 body:not(.en-jeu) .barres,.en-jeu .roue{display:none}body[data-phase=bilan] #pause,body[data-phase=boutique] #pause{display:none}
 
 @media (max-height:680px) and (orientation:portrait){.carte{padding:9px 12px 11px}.garnitures{margin:6px 0 9px}.ticket .qui{height:15px;white-space:nowrap}h2{font-size:20px}}
-@media (orientation:landscape) and (max-height:599px){#panneau{left:auto;width:340px;top:calc(64px + var(--st));margin:0;justify-content:flex-end;overflow-y:auto}#tickets{right:350px}#logo{right:350px;font-size:90px;top:18%}.garnitures{grid-template-columns:repeat(5,1fr)}.garnitures svg{display:none}.garnitures button{justify-content:center}#toast{left:calc((100% - 350px)/2)}.place{min-height:48px}}
+@media (orientation:landscape) and (max-height:599px){#panneau{left:auto;width:340px;top:calc(64px + var(--st));margin:0;justify-content:flex-end;overflow-y:auto}#tickets{right:350px}#logo{right:350px;font-size:90px;top:18%}.garnitures{grid-template-columns:repeat(5,1fr)}.garnitures svg{display:none}.garnitures button{justify-content:center}#toast{left:calc((100% - 350px)/2)}.place{min-height:48px}#fours{position:fixed;left:calc(10px + var(--sl));bottom:calc(10px + var(--sb));width:min(420px,calc(100vw - 380px))}}
 @media (prefers-reduced-motion:reduce){.appel,#toast{animation:none}}
