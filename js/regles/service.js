@@ -51,6 +51,13 @@ function nouvelle(s, canal) {
   return c;
 }
 
+// Pour garder une journée en cours : tout sauf l'état de la partie et le hasard.
+export function figer(s) { const { etat, alea, ...reste } = s; return { ...reste, evenements: [], prochainAppel: Number.isFinite(s.prochainAppel) ? s.prochainAppel : null }; }
+export function reprendre(etat, f, alea = Math.random) {
+  if (!f || !Number.isFinite(f.t) || !Array.isArray(f.commandes) || !Array.isArray(f.four) || !Array.isArray(f.avis)) return null;
+  return { ...creerService(etat, {}, alea), ...f, prochainAppel: f.prochainAppel ?? Infinity, etat, alea };
+}
+
 export function avancer(s, dt) {
   if (s.fini || !(dt > 0)) return;
   dt = Math.min(dt, PAS_MAX);

@@ -1,3 +1,4 @@
+import { figer, reprendre } from './service.js';
 import { progresser } from './associe.js';
 const PHASES = ['four', 'pate', 'service', 'nettoyage', 'bilan', 'boutique'];
 export const phaseSuivante = (p) => PHASES[(PHASES.indexOf(p) + 1) % PHASES.length];
@@ -19,3 +20,20 @@ export function cloturer(etat, s, proprete) {
   etat.jour++;
   return b;
 }
+
+// --- Journée en cours, gardée en continu : fermer l'app ne fait rien perdre ---
+const CLE_JOURNEE = 'o2bof.journee';
+export function figerJournee(stockage, etat, { phase, matin, service = null, soir = null }) {
+  try { stockage.setItem(CLE_JOURNEE, JSON.stringify({ v: 1, jour: etat.jour, phase, matin, service: service && figer(service), soir })); } catch { /* signalé par la sauvegarde principale */ }
+}
+export function lireJournee(stockage, etat) {
+  try {
+    const j = JSON.parse(stockage.getItem(CLE_JOURNEE));
+    if (j?.v !== 1 || j.jour !== etat.jour || !['four', 'pate', 'service', 'nettoyage', 'bilan'].includes(j.phase)) return null;
+    if (j.phase === 'bilan') return j.soir ? j : null;
+    const service = j.service ? reprendre(etat, j.service) : null;
+    if (!service && (j.phase === 'service' || j.phase === 'nettoyage')) return null;
+    return { ...j, service };
+  } catch { return null; }
+}
+export function oublierJournee(stockage) { try { stockage.removeItem(CLE_JOURNEE); } catch { /* rien à oublier */ } }
