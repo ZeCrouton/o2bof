@@ -117,3 +117,18 @@ details{border-top:2px solid #e6e2f5;margin-top:4px}summary{padding:13px 0;min-h
 /* Journées pas comme les autres */
 .encart.special{background:#ffe9a8;border:3px solid var(--encre)}
 #suivi{align-self:center;background:#ffd23f;color:var(--encre);border-radius:14px;padding:6px 14px;font:400 17px/1.2 "Lilita One",Nunito,sans-serif;box-shadow:0 3px 0 #c99a12;text-align:center}
+
+/* Le four, expliqué */
+#guide{align-self:stretch;background:#fff;color:var(--encre);border-radius:14px;padding:8px 12px;font:400 17px/1.2 "Lilita One",Nunito,sans-serif;text-align:center;min-height:36px}
+#guide.agir{background:var(--balle)}
+.chef .num{font-size:11px;opacity:.6;line-height:1}
+.chef[data-cuisson=crue] .sortir,.chef[data-cuisson=tourne] .sortir{opacity:.4}
+.vise{outline:3px solid #ff7a1f;outline-offset:2px;animation:vise .7s ease-in-out infinite alternate}
+@keyframes vise{to{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.vise{animation:none}}
+.emploi{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px;text-align:left}.emploi li{display:flex;align-items:center;gap:10px}
+.demo{flex:none;width:30px;height:30px;border-radius:50%;background:#f3d9a4}
+.demo.tourne{background:linear-gradient(90deg,#f3d9a4 50%,#e0a04a 50%);box-shadow:4px 0 0 0 #ff7a1f}
+.demo.cuite{background:#5fae2e}
+.demo.feu{background:radial-gradient(circle at 50% 65%,#ffd23f 25%,#ff7a1f 55%,#c2410c)}
+.chef[data-cuisson=cramee] b{color:#fff}.chef[data-cuisson=cramee] .sortir{background:#fff;color:var(--rouge)}.chef[data-cuisson=cramee] .num{color:#fff}

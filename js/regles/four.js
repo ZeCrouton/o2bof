@@ -37,3 +37,21 @@ export function figure(p, cramee = CRAMEE) {
   return Math.max(...faces) > cramee + 1e-9 ? 'cramee' : Math.min(...faces) < PARFAITE ? 'crue' : etatCuisson(Math.min(...faces), cramee);
 }
 export const regulier = (p) => !!p.faces && Math.abs(p.faces[0] - p.faces[1]) <= 1;
+
+export function etatPizza(p, cramee) {
+  const devant = p.faces[p.devant], fond = p.faces[1 - p.devant];
+  if (Math.max(devant, fond) > cramee) return 'cramee';
+  if (Math.min(devant, fond) >= PARFAITE) return 'parfaite';
+  return fond < PARFAITE && (devant - fond >= 3 || devant >= PARFAITE) ? 'tourne' : 'crue';
+}
+// Le prochain geste à faire au four, et le bouton à toucher.
+export function conseil(s) {
+  const etats = s.four.map((p) => p && etatPizza(p, s.cramee)), dit = (texte, cible = null) => ({ texte, cible });
+  let i = etats.indexOf('cramee'); if (i >= 0) return dit(`Ça brûle : sors la pizza ${i + 1} !`, ['sortir', i]);
+  i = etats.indexOf('parfaite'); if (i >= 0) return dit(`Pizza ${i + 1} cuite : sors-la !`, ['sortir', i]);
+  i = etats.indexOf('tourne'); if (i >= 0) return dit(`Touche la pizza ${i + 1} pour la retourner`, ['tourner', i]);
+  if (s.feu < FEU.bas) return dit('Le feu faiblit : ajoute une bûche', ['buche']);
+  if (s.pretes.length && s.four.includes(null)) return dit('Une pizza est garnie : enfourne-la', ['enfourner', s.pretes[0].id]);
+  if (!s.pates && !s.pretes.length) return dit('Plus de pâte : touche Abaisser', ['abaisser']);
+  return dit(etats.some(Boolean) ? 'Ça cuit, surveille tes pizzas…' : 'Il garnit ta prochaine pizza…');
+}
