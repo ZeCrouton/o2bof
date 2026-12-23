@@ -4,7 +4,7 @@ import * as A from './scene/ateliers.js';
 import { RECETTES, CARTE_MAX, connue, apprendre, basculer } from './regles/recettes.js';
 import { RUBRIQUES, OBJETS, possede, porte, essayer, acheterDeco, mettre } from './regles/deco.js';
 import { mimerChef, mimerAssocie, mimerChefAuFour, reagir, calmer } from './scene/mimes.js';
-import { garer, animerLivreurs } from './scene/livreurs.js';
+import { montrerLivreurs, garer, animerLivreurs } from './scene/livreurs.js';
 import { LIVREURS, envoyer, livreurOuvert, embaucher } from './regles/livraison.js';
 import { pizzaiolo, associe as creerAssocie, client as creerClient, alerte } from './scene/persos.js';
 import { charger, sauver, etatNeuf, exporter, importer, mettreDeCote, ancienne } from './regles/etat.js';
@@ -12,6 +12,9 @@ import * as S from './regles/service.js';
 import { moyenne, repondre, GESTE } from './regles/avis.js';
 import { decorer, animerSpeciale } from './scene/speciales.js';
 import { SPECIALES, suivi } from './regles/speciales.js';
+import { PARADE, glissade, AVANTAGES } from './regles/parade.js';
+import { ouvrirParade } from './ui/parade.js';
+import { glisser } from './scene/decor.js';
 import { etatPizza, conseil, peutRelayer, tourner, ajouterBuche, FEU } from './regles/four.js';
 import { niveau, doitArriver, engager, changerPoste, postes } from './regles/associe.js';
 import { PHRASES } from './regles/textes.js';
@@ -400,7 +403,8 @@ const actions = {
     if (!service.four.includes(null)) { son.rate(); const f = $('#fours'); f.classList.remove('secoue'); void f.offsetWidth; f.classList.add('secoue'); return toast('Four plein ! Sors d’abord une pizza.', 'mal'); }
     const g = [...garniture], i = S.enfourner(service, choisi, g); if (i >= 0) { A.auFour(i, g); son.four(); reposer(); } },
   payerDeco: () => { if (essai && acheterDeco(etat, essai.r, essai.id)) { const t = TOUTES[essai.r].modeles[essai.id]; essai = null; garder(); installer(); son.caisse(); son.super(); toast(`${t.nom} : à toi !`, 'bien'); verrou(); rayonDeco(); hud(); } },
-  vehicule: () => { if (changerVehicule(etat)) { feter(); garder(); installer(); son.super(); son.caisse(); toast(`${VEHICULES[etat.vehicule].nom} : il est à toi !`, 'bien'); verrou(); boutique(); hud(); } },
+  vehicule: () => { const avant = etat.vehicule; if (changerVehicule(etat)) { const trophees = decerner(etat); garder(); verrou(); celebrer(avant, trophees); } },
+  enRoute: () => { if (!parade) return; parade.ui.fermer(); const n = parade.trophees; parade = null; glisser(0); montrerLivreurs(true); chef.position.y = second.position.y = 0; poserAssocie(); installer(); verrou(); boutique(); hud(); if (n.length) toast(`Trophée : ${TROPHEES[n[0]].nom}${n.length > 1 ? ` et ${n.length - 1} autre${n.length > 2 ? 's' : ''}` : ''}`, 'bien'); },
 };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; reveiller(); const d = b.dataset;
@@ -432,6 +436,36 @@ addEventListener('pagehide', photo);
 // Demande au navigateur de ne jamais effacer la partie pour faire de la place.
 addEventListener('pointerup', () => navigator.storage?.persist?.().catch(() => {}), { once: true });
 
+// --- La fête du nouveau véhicule ---
+let parade = null;
+function celebrer(avant, trophees) {
+  // L'ancien est encore dans la scène : il s'en va, puis le nouveau arrive.
+  voile(''); vider(); montrerLivreurs(false); A.montrer('rien'); M.vue('parade'); hud();
+  parade = { t: 0, trophees, eu: {}, ui: ouvrirParade(VEHICULES[etat.vehicule].nom, AVANTAGES(etat.vehicule, !!etat.associe)) };
+  son.caisse(); son.roulement();
+  parade.ui.el.addEventListener('pointerdown', (e) => { if (parade && parade.t > .8 && parade.t < PARADE.bouton && !e.target.closest('button')) parade.t = PARADE.bouton; });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) parade.t = PARADE.fin;
+}
+function animerParade(dt) {
+  const p = parade, t = p.t += dt, g = glissade(t), une = (cle, quand, f) => { if (t >= quand && !p.eu[cle]) { p.eu[cle] = true; f(); } };
+  une('depart', .35, () => son.moteur());
+  une('echange', PARADE.echange, () => { installer(); son.moteur(); });
+  glisser(g.x, g.pique);
+  une('arrive', PARADE.stop, () => { p.ui.voir('arrive'); p.ui.exploser(); son.klaxon(); son.fanfare(); navigator.vibrate?.([60, 40, 60, 40, 220]); });
+  p.ui.el.querySelectorAll('li').forEach((li, i) => une(`li${i}`, PARADE.stop + .8 + i * .5, () => { li.classList.add('la'); son.pose(); }));
+  une('bouton', PARADE.bouton, () => p.ui.voir('fini'));
+  if (t > PARADE.stop && t < PARADE.fin && Math.random() < dt * 2.2) son.petard();
+  p.ui.dessiner(dt, t);
+}
+// L'équipe attend sur le côté, puis saute de joie devant son nouveau camion.
+function feterEquipe() {
+  const t = parade.t, joie = t >= PARADE.stop; montrerLivreurs(false);
+  [chef, second].forEach((o, i) => {
+    o.position.set(i ? -.2 : -2, joie ? Math.abs(Math.sin((t - PARADE.stop) * 6.5 + i * 1.6)) * .55 : 0, i ? 1 : .7); o.rotation.y = joie ? Math.sin(t * 3 + i) * .25 : i ? .35 : -.1;
+    if (joie) o.userData.bras?.forEach((b, k) => { b.rotation.set(0, 0, (k ? 1 : -1) * (2.4 + Math.sin(t * 13 + i) * .3)); });
+  });
+}
+
 // --- Boucle ---
 const apres = (sec, f) => { const p = phase; attentes.push({ sec, f: () => { if (phase === p) f(); } }); };
 let temps = 0;
@@ -452,11 +486,12 @@ function impatient(c, dt, s) {
 M.boucle((dt) => {
   if (pause) return; temps += dt; const s = temps;
   const prets = attentes.filter((a) => (a.sec -= dt) <= 0); attentes = attentes.filter((a) => a.sec > 0); prets.forEach((a) => a.f());
-  tic(dt); decor(dt, s); animerSpeciale(s); A.animer(dt, s); animerAssocie(dt, s); animerLivreurs(etat.livreurs, Object.fromEntries(etat.livreurs.map((id) => [id, service?.livreurs[id]?.course ?? null])), s);
+  tic(dt); if (parade) animerParade(dt); decor(dt, s); animerSpeciale(s); A.animer(dt, s); animerAssocie(dt, s); animerLivreurs(etat.livreurs, Object.fromEntries(etat.livreurs.map((id) => [id, service?.livreurs[id]?.course ?? null])), s);
   const travaille = phase === 'pate' || (phase === 'service' && choisi) || phase === 'nettoyage';
   const auFour = relais(); chef.position.set(...(auFour ? CHEF_FOUR : CHEF)); geste += dt;
   mimerChefAuFour(chef, dt, s, auFour, geste);
   if (!auFour) mimerChef(chef, dt, s, { travaille: !!travaille || service?.petrin > 0, libre: (phase === 'menu' || (phase === 'service' && !service?.panne)) && !travaille && !(service?.petrin > 0), ditOups: () => { son.pose(); direChef('chefOups'); if (second.visible) apres(.9, () => { bavard = 12; dire('moqueur'); }); } });
+  if (parade) feterEquipe();
   for (const [id, c] of gens) {
     c.t += dt; const g = c.g, dx = c.but[0] - g.position.x, dz = c.but[2] - g.position.z, d = Math.hypot(dx, dz), parti = c.etat !== 'la';
     if (parti || !c.agite) { if (c.colere) c.colere.visible = false; if (g.rotation.x || g.rotation.z) { g.rotation.x = g.rotation.z = 0; g.userData.pieds[1].rotation.x = 0; g.userData.bras.forEach((b, i) => { b.rotation.set(0, 0, i ? .35 : -.35); }); } }

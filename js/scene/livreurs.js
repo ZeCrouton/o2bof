@@ -42,3 +42,6 @@ export function animerLivreurs(ids, courses, s) {
     g.visible = px < loin + 1; g.position.set(px, roule ? Math.abs(Math.sin(s * (id === 'pied' ? 11 : 17))) * (id === 'pied' ? .12 : .035) : 0, z); g.rotation.y = sens < 0 ? Math.PI : 0; g.rotation.z = roule && id === 'scooter' ? .09 : 0;
   }
 }
+
+// La fête d'un nouveau véhicule dégage la place.
+export function montrerLivreurs(vu) { for (const g of Object.values(flotte)) g.visible = vu; }

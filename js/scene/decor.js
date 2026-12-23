@@ -95,6 +95,8 @@ function peindreMotif(g, id, { x: [x0, x1], l, z, cabine }) {
 }
 let vehicule;
 let objets = [];
+// Pendant la fête : le véhicule roule, ses accessoires au sol attendent qu'il soit garé.
+export function glisser(x, pique = 0) { if (!vehicule) return; vehicule.position.x = -.9 + x; vehicule.rotation.z = pique; objets.forEach((o) => { o.visible = !x; }); }
 // meteo : remplace l'ambiance choisie le temps d'une journée (pluie).
 export function poserVehicule(etat, deco = etat.deco, meteo = null) {
   if (vehicule) { vehicule.traverse((o) => o.userData.texture?.dispose()); detruire(vehicule); }

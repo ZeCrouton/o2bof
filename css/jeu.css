@@ -141,3 +141,19 @@ details{border-top:2px solid #e6e2f5;margin-top:4px}summary{padding:13px 0;min-h
 .place .vue{display:block;width:44px;height:44px;margin:0 auto 2px;background-size:contain;pointer-events:none}
 .disque i.brulee,.vue.brulee{filter:brightness(.55)}
 .demo.cuite{background:#f3d9a4;border:4px solid #5fae2e;box-sizing:border-box}
+
+/* La fête du nouveau véhicule */
+#parade{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(70px + var(--st)) 16px calc(16px + var(--sb));text-align:center;overflow:hidden}
+#parade canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#parade .eclair{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#parade.arrive .eclair{animation:eclair .6s ease-out}
+#parade .titre{position:relative;z-index:2;visibility:hidden}#parade.arrive .titre{visibility:visible;animation:tampon .45s cubic-bezier(.2,1.6,.4,1) both}
+#parade .titre p{display:inline-block;margin:0;background:var(--rouge);color:#fff;border-radius:999px;padding:5px 18px 7px;font:400 20px/1.2 "Lilita One",Nunito,sans-serif;transform:rotate(-3deg)}
+#parade .titre h2{margin:6px 0 0;font:400 clamp(38px,11vw,64px)/1 "Lilita One",Nunito,sans-serif;color:#ffd23f;-webkit-text-stroke:8px var(--encre);paint-order:stroke fill;text-shadow:0 7px 0 rgba(36,26,77,.5)}
+#parade .bas{position:relative;z-index:2;width:100%;max-width:420px}
+#parade ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+#parade li{background:#fff;color:var(--encre);border-radius:14px;padding:10px 14px;font:400 18px/1.2 "Lilita One",Nunito,sans-serif;box-shadow:0 4px 0 rgba(36,26,77,.35);visibility:hidden}
+#parade li.la{visibility:visible;animation:tampon .4s cubic-bezier(.2,1.6,.4,1) both}
+#parade button{visibility:hidden}#parade.fini button{visibility:visible;animation:tampon .4s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes eclair{0%{opacity:.95}100%{opacity:0}}
+@keyframes tampon{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#parade *{animation:none!important}#parade canvas{display:none}}
