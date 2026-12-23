@@ -11,7 +11,7 @@ export const equiper = (etat) => etat.associe ? { delai: 0, petrin: 0, sonne: 0,
 const niv = (s, poste) => niveau(s.etat.associe.xp[poste]) - 1;
 // Avec le camion de luxe, il tient aussi un second poste.
 export const postes = (etat) => etat.associe ? [etat.associe.poste, ...(etat.vehicule === 'luxe' && etat.associe.second && etat.associe.second !== etat.associe.poste ? [etat.associe.second] : [])] : [];
-const enPoste = (s, poste) => s.associe && s.associe.delai <= 0 && postes(s.etat).includes(poste);
+const enPoste = (s, poste) => s.associe && !s.relais && s.associe.delai <= 0 && postes(s.etat).includes(poste);
 export const lenteur = (s) => enPoste(s, 'telephone') ? CALME[niv(s, 'telephone')] : 1;
 
 export const pateFraiche = (s) => enPoste(s, 'pate') ? 1 : 0; // en euros par pizza

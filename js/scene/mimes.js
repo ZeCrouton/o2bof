@@ -1,5 +1,5 @@
 // Les gestes des deux pizzaiolos : au travail, et quand ça dérape.
-import { boule, cylindre, tore, groupe, fondre } from './base.js';
+import { boite, boule, cylindre, tore, groupe, fondre } from './base.js';
 
 const PI2 = Math.PI * 2, hasard = (a, b) => a + Math.random() * (b - a);
 // pose : bras [[x, z], [x, z]], ry (tourne), rx (se penche), rz (balance), y (saute). vite : à quelle allure on y va.
@@ -57,6 +57,17 @@ function tenirPelle(o, p, dt) {
 }
 function enfourner(g, pelle, p, dt) { tenirPelle(pelle, p, dt); prendre(g, { bras: [[-1.5 - p * .1, .35], [-1.5 - p * .1, -.15]], ry: BOUCHE, rx: Math.max(0, p - .4) * .14 }, dt, 12); }
 
+// Le chef au four, pelle en main. geste : secondes depuis sa dernière manœuvre.
+export function mimerChefAuFour(g, dt, s, actif, geste) {
+  let o = g.userData.pelle;
+  if (!o) { o = g.userData.pelle = groupe(.62, .95, .4, g); cylindre(.035, .035, 1.75, '#a5763f', 0, .45, 0, o, 8); boite(.52, .56, .035, '#c9cdd8', 0, 1.55, 0, o, .017); boite(.12, .2, .05, '#a5763f', 0, 1.24, 0, o, .02); }
+  o.visible = actif; if (!actif) return;
+  if (galette) galette.visible = false;
+  if (geste < 1.1) return enfourner(g, o, Math.sin(geste / 1.1 * Math.PI), dt);
+  tenirPelle(o, 0, dt);
+  prendre(g, { bras: [[-.2, -.32], [-.75, .3]], ry: .9 + Math.sin(s * 1.1) * .15, y: Math.abs(Math.sin(s * 2.6)) * .035 }, dt, 9);
+}
+
 // --- L'associé --- angle : vers où regarde son poste. sonne : le téléphone sonne.
 export function mimerAssocie(g, dt, s, { poste, actif, angle, sonne, brule }) {
   const a = second, o = g.userData.outils; a.t += dt; a.appel -= dt;
@@ -96,6 +107,7 @@ export function mimerAssocie(g, dt, s, { poste, actif, angle, sonne, brule }) {
     o.paton.position.y = 1.55 + h * 1.1; o.paton.rotation.y = v * 14; o.paton.scale.set(1.3, .7, 1.3);
     return prendre(g, { bras: h > .5 ? [[-2.6, .12], [-2.6, -.12]] : [[-1.7, .1], [-1.7, -.1]], ry: angle, rx: -.05 }, dt, 14);
   }
+  if (poste === 'garniture') return prendre(g, { bras: [[-.95 + Math.sin(s * 6) * .16, -.12], [-.95 + Math.sin(s * 6 + 2) * .16, .12]], y: rebond }, dt, 12); // il garnit à ta place
   if (dit) return prendre(g, { bras: [[-2.55, .28], sonne ? [-.4, .6] : [-1.1 + Math.sin(s * 5) * .45, .35 + Math.sin(s * 3.1) * .25]], ry: angle + Math.sin(s * 1.7) * .2, rz: Math.sin(s * 2.3) * .04, y: rebond }, dt, 11); // il parle avec les mains
   prendre(g, { bras: [[-1.15, .75], [-1.25 + Math.sin(s * 8) * .05, -.75]], ry: angle + Math.sin(s * .9) * .3, y: rebond, pied: Math.max(0, Math.sin(s * 8)) * .35 }, dt, 8); // il attend en tapant du pied
 }

@@ -19,7 +19,7 @@ function lireTotaux(e) {
 }
 function lireMatin(m) {
   const d = m?.defi; if (!Number.isFinite(m?.jour) || !d || !Object.hasOwn(DEFIS, d.id) || !Number.isFinite(d.but) || !Number.isFinite(d.gain) || (d.id === 'recette' && !Object.hasOwn(RECETTES, d.r))) return null;
-  return { jour: m.jour, imprevu: typeof m.imprevu === 'string' && Object.hasOwn(IMPREVUS, m.imprevu) ? m.imprevu : null, defi: { id: d.id, but: d.but, r: d.r ?? null, gain: d.gain } };
+  return { jour: m.jour, imprevu: typeof m.imprevu === 'string' && Object.hasOwn(IMPREVUS, m.imprevu) ? m.imprevu : null, defi: { id: d.id, but: d.but, r: d.r ?? null, gain: d.gain }, ...(m.relais === true && { relais: true }) };
 }
 function lireAssocie(a) {
   if (!a || typeof a !== 'object') return null;

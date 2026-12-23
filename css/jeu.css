@@ -104,3 +104,12 @@ details{border-top:2px solid #e6e2f5;margin-top:4px}summary{padding:13px 0;min-h
 @media (max-height:680px) and (orientation:portrait){.carte{padding:9px 12px 11px}.garnitures{margin:6px 0 9px}.ticket .qui{height:15px}.ticket .qui span{display:block;white-space:nowrap}h2{font-size:20px}.patons:has(+#bas .garnitures.dense){display:none}.dense svg{width:22px;height:22px}}
 @media (orientation:landscape) and (max-height:599px){#panneau{left:auto;width:340px;top:calc(64px + var(--st));margin:0;overflow-y:auto}#panneau>:first-child:not(#fours),#fours+*{margin-top:auto}#tickets{right:350px}#logo{right:350px;font-size:90px;top:18%}.garnitures{grid-template-columns:repeat(5,1fr)}.garnitures svg{display:none}.garnitures button{justify-content:center}#toast{left:calc((100% - 350px)/2)}.place{min-height:48px}#voile.decor{place-items:end}.decor .feuille{width:360px;max-height:80vh}#fours{position:fixed;left:calc(10px + var(--sl));bottom:calc(10px + var(--sb));width:min(420px,calc(100vw - 380px))}}
 @media (prefers-reduced-motion:reduce){.appel,#panne,#toast,#four-plein,.secoue,.presse{animation:none}}
+
+/* Le chef au four */
+.choix button[aria-pressed=true]{background:var(--balle);outline:3px solid var(--encre)}
+.feu{align-items:center;gap:8px;background:rgba(36,26,77,.85);color:#fff;border-radius:16px;padding:5px 6px 5px 12px}.feu b{font-size:13px;min-width:74px}.feu .cadran{flex:1;margin:0}.feu button{color:var(--encre);min-height:44px;box-shadow:none}
+.pleine.chef{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 3px;font-size:12px;text-align:center}
+.chef .disque{position:relative;display:flex;width:52px;height:52px;border-radius:50%;overflow:visible;padding:0;box-shadow:none;background:none}.disque i{flex:1;height:100%;pointer-events:none}.disque i:first-child{border-radius:52px 0 0 52px;border-right:2px solid #fff}.disque i:last-child{border-radius:0 52px 52px 0;box-shadow:5px 0 0 0 #ff7a1f}
+.chef .sortir{width:100%;min-height:36px;padding:2px;font-size:12px;box-shadow:none}.chef[data-cuisson=parfaite] .sortir{background:var(--balle)}.chef[data-cuisson=tourne] b{color:#c2410c;font-size:13px}.chef[data-cuisson=cramee] b{color:var(--rouge)}
+.pretes{display:flex;gap:6px;justify-content:center}.pretes button{flex:1;min-width:0;min-height:52px;display:grid;line-height:1.15;font-size:14px}.pretes small{font-weight:400;font-size:11px}
+.choix{grid-template-columns:1fr 1fr;margin-bottom:10px}.choix button{width:100%}
