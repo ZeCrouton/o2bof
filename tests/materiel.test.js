@@ -26,3 +26,9 @@ test('vitrine : des desserts pour les clients contents du comptoir', () => { con
 test('la forestière remplace la pizza du jardin partout', () => { assert.equal(S.RECETTES.jardin.nom, 'Forestière'); assert.equal(NOMS.jardin, 'Forestière'); });
 test('musique : réglage gardé, activée par défaut', () => { const l = (o) => charger({ getItem: () => JSON.stringify({ v: 1, ...o }) }); assert.equal(l({}).musique, true); assert.equal(l({ musique: false }).musique, false); });
 test('au moins 90 cosmétiques à acheter', () => { const n = [...Object.values(RUBRIQUES).flatMap((r) => Object.values(r.modeles)), ...Object.values(OBJETS)].filter((x) => x.prix && x.prix < Infinity).length; assert.ok(n >= 90, String(n)); });
+test('rien ne dévoile la suite : matériel, livreurs, trophées', async () => {
+  const { visible } = await import('../js/regles/boutique.js'), { secret, TROPHEES } = await import('../js/regles/succes.js');
+  const x = e([]), vus = Object.keys(ARTICLES).filter((i) => visible(x, i)); assert.ok(vus.length === 8); for (const i of vus) assert.ok(!/associé|livreur|camion/i.test(ARTICLES[i].effet), i);
+  for (const t of ['livreur', 'facteur', 'luxe', 'critique', 'detective']) assert.equal(secret(x, t), true, t); for (const [i, t] of Object.entries(TROPHEES)) if (!secret(x, i)) assert.ok(!/associé|livre |camion|critique|faux/i.test(t.texte), i);
+  x.trophees = ['luxe']; assert.equal(secret(x, 'luxe'), false); x.vehicule = 'camion'; x.ameliorations = ['oreillette']; assert.equal(visible(x, 'oreillette'), true); assert.equal(visible(x, 'sacs'), false); assert.equal(visible(x, 'vitrine'), false);
+});

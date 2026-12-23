@@ -26,6 +26,8 @@ export function manque(etat, id) {
   return null;
 }
 export const ouvert = (etat, id) => Object.hasOwn(ARTICLES, id) && !manque(etat, id);
+// On ne montre que ce qui est accessible : la suite reste une surprise.
+export const visible = (etat, id) => etat.ameliorations.includes(id) || ouvert(etat, id);
 export function acheter(etat, id) {
   if (!ouvert(etat, id) || etat.ameliorations.includes(id) || etat.argent < ARTICLES[id].prix) return false;
   etat.argent -= ARTICLES[id].prix; etat.ameliorations.push(id);

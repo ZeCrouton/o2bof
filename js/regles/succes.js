@@ -57,6 +57,9 @@ export const TROPHEES = {
   champion: t('Champion', 'Réussis 50 défis', 50, (e) => e.totaux.defis, 'tablier.champion'),
   luxe: t('Le grand luxe', 'Achète le camion de luxe', 7, (e) => rang(e), 'objets.licorne'),
 };
+// Un trophée qui dévoilerait une évolution du jeu reste secret jusqu'à ce que le joueur l'ait découverte.
+const SECRETS = { livreur: (e) => e.livreurs.length, facteur: (e) => e.livreurs.length, luxe: (e) => rang(e) >= 4, critique: (e) => e.jour >= 4, detective: (e) => e.jour >= 4 };
+export const secret = (etat, id) => !etat.trophees.includes(id) && !!SECRETS[id] && !SECRETS[id](etat);
 export const progres = (etat, id) => Math.min(TROPHEES[id].but, Math.floor(TROPHEES[id].valeur(etat)));
 const donnerDeco = (etat, cle) => { if (!etat.deco.achats.includes(cle)) etat.deco = { ...etat.deco, achats: [...etat.deco.achats, cle] }; };
 export const nomDeco = (cle) => { const [r, id] = cle.split('.'); const x = (r === 'objets' ? OBJETS : RUBRIQUES[r].modeles)[id].nom; return ['objets', 'tete'].includes(r) ? x : `${RUBRIQUES[r].nom} ${x.toLowerCase()}`; };
@@ -66,7 +69,7 @@ export function decerner(etat) {
   for (const id of n) { etat.trophees.push(id); const g = TROPHEES[id].gain; if (typeof g === 'number') etat.argent += g; else donnerDeco(etat, g); }
   return n;
 }
-export const tropheeDe = (cle) => Object.values(TROPHEES).find((x) => x.gain === cle)?.nom ?? null;
+export const tropheeDe = (cle) => Object.keys(TROPHEES).find((id) => TROPHEES[id].gain === cle) ?? null;
 
 // --- Cadeau du jour, à la vraie date. Un jour manqué ne remet rien à zéro. ---
 const PALIERS = [40, 60, 80, 100, 130, 170, 0], SURPRISES = ['tete.antenne', 'objets.soucoupe', 'tablier.arlequin'];

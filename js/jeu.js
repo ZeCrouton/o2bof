@@ -12,10 +12,10 @@ import * as S from './regles/service.js';
 import { moyenne, repondre, GESTE } from './regles/avis.js';
 import { niveau, doitArriver, engager, changerPoste, postes } from './regles/associe.js';
 import { PHRASES } from './regles/textes.js';
-import { ARTICLES, acheter, manque } from './regles/boutique.js';
+import { ARTICLES, acheter, visible } from './regles/boutique.js';
 import { VEHICULES, LIEUX, suivant, conditions, changerVehicule, lieuOuvert, sInstaller } from './regles/vehicules.js';
 import { IMPREVUS, souffler as raviver, signaler } from './regles/imprevus.js';
-import { DEFIS, TROPHEES, texteDefi, valeurDefi, progres, decerner, tropheeDe, nomDeco, cadeauPret, prochainCadeau, ouvrirCadeau } from './regles/succes.js';
+import { DEFIS, TROPHEES, texteDefi, valeurDefi, progres, decerner, tropheeDe, secret, nomDeco, cadeauPret, prochainCadeau, ouvrirCadeau } from './regles/succes.js';
 import { phaseSuivante, premierePhase, preparerMatin, cloturer, figerJournee, lireJournee, oublierJournee } from './regles/journee.js';
 import { creerPate, tirer, relacher, resultatPate, SENSIBLE } from './regles/pate.js';
 import { PARFAITE, etatCuisson } from './regles/cuisson.js';
@@ -104,8 +104,8 @@ function carteDuMatin() {
 // Remet les trophées mérités et les annonce.
 function feter() { const n = decerner(etat); if (n.length) { son.super(); toast(`Trophée : ${TROPHEES[n[0]].nom}${n.length > 1 ? ` et ${n.length - 1} autre${n.length > 2 ? 's' : ''}` : ''}`, 'bien'); } return n.length; }
 function trophees() {
-  const l = Object.entries(TROPHEES).map(([id, t]) => ({ id, t, v: progres(etat, id), eu: etat.trophees.includes(id) })).sort((a, b) => a.eu - b.eu || b.v / b.t.but - a.v / a.t.but);
-  voile(`<h2>Trophées <small>${etat.trophees.length} sur ${l.length}</small></h2><ul class="trophees">${l.map(({ t, v, eu }) => `<li class="${eu ? 'eu' : ''}"><div class="ligne"><b>${t.nom}</b><small>${recompense(t.gain)}</small></div><p>${t.texte}</p>${eu ? '<p class="fait">Gagné</p>' : `<div class="ligne"><span class="jauge verte"><i style="width:${v / t.but * 100}%"></i></span><small>${v.toLocaleString('fr-FR')} / ${t.but.toLocaleString('fr-FR')}</small></div>`}</li>`).join('')}</ul><button class="action large colle" data-a="fermer">Fermer</button>`);
+  const caches = Object.keys(TROPHEES).filter((id) => secret(etat, id)).length, l = Object.entries(TROPHEES).filter(([id]) => !secret(etat, id)).map(([id, t]) => ({ id, t, v: progres(etat, id), eu: etat.trophees.includes(id) })).sort((a, b) => a.eu - b.eu || b.v / b.t.but - a.v / a.t.but);
+  voile(`<h2>Trophées <small>${etat.trophees.length} sur ${l.length + caches}</small></h2><ul class="trophees">${l.map(({ t, v, eu }) => `<li class="${eu ? 'eu' : ''}"><div class="ligne"><b>${t.nom}</b><small>${recompense(t.gain)}</small></div><p>${t.texte}</p>${eu ? '<p class="fait">Gagné</p>' : `<div class="ligne"><span class="jauge verte"><i style="width:${v / t.but * 100}%"></i></span><small>${v.toLocaleString('fr-FR')} / ${t.but.toLocaleString('fr-FR')}</small></div>`}</li>`).join('')}${caches ? `<li><b>${caches > 1 ? `${caches} trophées secrets` : 'Un trophée secret'}</b><p>À toi de ${caches > 1 ? 'les' : 'le'} découvrir.</p></li>` : ''}</ul><button class="action large colle" data-a="fermer">Fermer</button>`);
 }
 const aujourdhui = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 function cadeau() {
@@ -293,28 +293,31 @@ function changerOnglet(o) { if (essai) { essai = null; installer(); } onglet = o
 function rayonAtelier() {
   M.vue('menu'); const prochain = suivant(etat), cond = conditions(etat);
   const ligne = (acquis, html) => ({ acquis, html: `<li class="article">${html}</li>` }), bouton = (attr, eu, mot, ok, prix) => `<button ${attr} ${eu || !ok ? 'disabled' : ''}>${eu ? mot : prix}</button>`, trier = (l) => l.sort((a, b) => a.acquis - b.acquis).map((x) => x.html).join('');
-  const equipe = etat.associe ? `<h3>L’équipe</h3><ul>${trier(Object.entries(LIVREURS).map(([id, l]) => { const eu = etat.livreurs.includes(id), ouvert = livreurOuvert(etat, id); return ligne(eu, `<span class="moyen">${MOYENS[id]}</span><div><b>${l.nom}, ${l.moyen}</b><p>${eu || ouvert ? l.effet : 'Embauche d’abord Lucien.'}</p></div>${bouton(`data-embaucher="${id}"`, eu, 'Embauché', ouvert && etat.argent >= l.prix, euros(l.prix))}`); }))}
+  const equipe = etat.associe ? `<h3>L’équipe</h3><ul>${trier(Object.entries(LIVREURS).filter(([id]) => etat.livreurs.includes(id) || livreurOuvert(etat, id)).map(([id, l]) => { const eu = etat.livreurs.includes(id); return ligne(eu, `<span class="moyen">${MOYENS[id]}</span><div><b>${l.nom}, ${l.moyen}</b><p>${l.effet}</p></div>${bouton(`data-embaucher="${id}"`, eu, 'Embauché', etat.argent >= l.prix, euros(l.prix))}`); }))}
     <li class="article"><div><b>Ton associé</b><p class="niveaux">${Object.entries(POSTES).map(([id, p]) => `<span>${p[0]} ${pastilles(niveau(etat.associe.xp[id]))}</span>`).join('')}</p></div></li></ul>` : '';
-  const tout = Object.entries(ARTICLES).map(([id, a]) => { const eu = etat.ameliorations.includes(id), faut = eu ? null : manque(etat, id); return { eu, faut, html: `<li class="article"><div><b>${a.nom}</b><p>${a.effet.replace(/ ([:;!?])/g, ' $1').replace(/ €/g, ' €')}${faut ? ` <i>${faut}</i>` : ''}</p></div>${eu ? '' : bouton(`data-acheter="${id}"`, false, '', !faut && etat.argent >= a.prix, euros(a.prix))}</li>` }; });
-  const eus = tout.filter((x) => x.eu), materiel = [...tout.filter((x) => !x.eu && !x.faut), ...tout.filter((x) => x.faut)].map((x) => x.html).join('');
+  const tout = Object.entries(ARTICLES).filter(([id]) => visible(etat, id)).map(([id, a]) => { const eu = etat.ameliorations.includes(id); return { eu, html: `<li class="article"><div><b>${a.nom}</b><p>${a.effet.replace(/ ([:;!?])/g, '\u00a0$1').replace(/ €/g, '\u00a0€')}</p></div>${eu ? '' : bouton(`data-acheter="${id}"`, false, '', etat.argent >= a.prix, euros(a.prix))}</li>` }; });
+  const eus = tout.filter((x) => x.eu), materiel = tout.filter((x) => !x.eu).map((x) => x.html).join(''), fini = tout.length === Object.keys(ARTICLES).length;
   const vehicule = `<h3>Ton véhicule</h3><ul><li class="article"><div><b>${VEHICULES[etat.vehicule].nom}</b><p>Il est à toi.</p></div></li>${prochain ? `<li class="article"><div><b>${VEHICULES[prochain].nom}</b><p>${VEHICULES[prochain].effet}</p><ul class="cond">${cond.map((c) => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? '✓' : '○'} ${c.texte}</li>`).join('')}</ul></div>${bouton('data-a="vehicule"', false, '', cond.every((c) => c.ok), 'Acheter')}</li>` : ''}</ul>`;
-  const lieux = etat.vehicule === 'roulotte' ? '' : `<h3>Où t’installer</h3><ul>${Object.entries(LIEUX).map(([id, l]) => { const ouvert = lieuOuvert(etat, id); return `<li class="article"><div><b>${l.nom}</b><p>${ouvert ? `${l.effet} Emplacement : ${euros(l.loyer)}.` : `Il te faut le ${Object.values(VEHICULES).find((v) => v.rang === l.rang).nom.toLowerCase()}.`}</p></div>${bouton(`data-lieu="${id}"`, etat.lieu === id, 'Tu y es', ouvert, 'Y aller')}</li>`; }).join('')}</ul>`;
+  const acces = Object.entries(LIEUX).filter(([id]) => lieuOuvert(etat, id));
+  const lieux = acces.length < 2 ? '' : `<h3>Où t’installer</h3><ul>${acces.map(([id, l]) => `<li class="article"><div><b>${l.nom}</b><p>${l.effet} Emplacement : ${euros(l.loyer)}.</p></div>${bouton(`data-lieu="${id}"`, etat.lieu === id, 'Tu y es', true, 'Y aller')}</li>`).join('')}</ul>`;
   const icones = (r) => r.ingredients.map((i) => `<span title="${INGREDIENTS[i][0]}">${INGREDIENTS[i][1]}</span>`).join('');
   const sues = Object.keys(RECETTES).filter((id) => connue(etat, id)), nouvelles = Object.entries(RECETTES).filter(([id]) => !connue(etat, id));
   voile(`<div class="ligne"><h2>Boutique</h2><b class="bourse">${euros(etat.argent)}</b></div>${onglets()}
     <h3>Ta carte du jour <small>${etat.carte.length} sur ${CARTE_MAX}</small></h3><p class="note">Seules ces pizzas seront commandées. Touche pour en mettre ou en retirer (3 au moins).</p>
     <div class="carte-jour">${sues.map((id) => `<button data-carte="${id}" aria-pressed="${etat.carte.includes(id)}"><b>${RECETTES[id].nom}</b><small>${RECETTES[id].prix} €</small></button>`).join('')}</div>
     ${nouvelles.length ? `<h3>Recettes à apprendre</h3><ul>${nouvelles.map(([id, r]) => `<li class="article"><div><b>${r.nom}</b> <small>vendue ${r.prix} €</small><p class="ings">${icones(r)}</p></div><button data-recette="${id}" ${etat.argent < r.achat ? 'disabled' : ''}>${euros(r.achat)}</button></li>`).join('')}</ul>` : ''}
-    ${equipe}<h3>Le matériel</h3>${materiel ? `<ul>${materiel}</ul>` : '<p class="note">Tu as tout. Le grand luxe.</p>'}${eus.length ? `<details><summary>Déjà installé : ${eus.length} sur ${tout.length}</summary><ul>${eus.map((x) => x.html).join('')}</ul></details>` : ''}${vehicule}${lieux}<button class="action large colle" data-a="jouer">Ouvrir le jour ${etat.jour}</button><button class="large" data-a="accueil">Accueil</button>`, true);
+    ${equipe}<h3>Le matériel</h3>${materiel ? `<ul>${materiel}</ul>` : `<p class="note">${fini ? 'Tu as tout.' : 'Tu as tout pour l’instant.'}</p>`}${eus.length ? `<details><summary>Déjà installé : ${eus.length}</summary><ul>${eus.map((x) => x.html).join('')}</ul></details>` : ''}${vehicule}${lieux}<button class="action large colle" data-a="jouer">Ouvrir le jour ${etat.jour}</button><button class="large" data-a="accueil">Accueil</button>`, true);
 }
 
+const gagnerPar = (cle) => { const id = tropheeDe(cle); return !id ? 'À gagner au septième cadeau du jour' : secret(etat, id) ? 'À gagner avec un trophée secret' : `À gagner : trophée «\u00a0${TROPHEES[id].nom}\u00a0»`; };
 function rayonDeco() {
+  if (rubrique === 'assoc' && !etat.associe) rubrique = 'peinture';
   vider(); M.vue(rubrique === 'tete' || rubrique === 'tablier' ? 'portrait' : rubrique === 'assoc' ? 'associe' : 'vitrine');
   const m = TOUTES[rubrique].modeles, pastille = (c) => { const t = [c].flat(); return `<i style="background:${t.length > 1 ? `linear-gradient(90deg,${t.map((k, i) => `${k} ${i / t.length * 100}% ${(i + 1) / t.length * 100}%`).join(',')})` : t[0]}"></i>`; };
   const choix = essai && essai.r === rubrique ? essai.id : null, x = choix && m[choix], manque = x ? x.prix - etat.argent : 0;
   voile(`<div class="ligne">${onglets()}<b class="bourse">${euros(etat.argent)}</b></div><div class="rubriques">${Object.entries(TOUTES).filter(([r]) => r !== 'assoc' || etat.associe).map(([r, t]) => `<button data-rubrique="${r}" aria-pressed="${r === rubrique}">${t.nom}</button>`).join('')}</div>
     <div class="tuiles">${Object.entries(m).map(([id, t]) => { const eu = possede(etat, rubrique, id), mis = porte(etat.deco, rubrique, id); return `<button data-deco="${id}" class="${id === choix ? 'essai' : ''}${mis ? ' mis' : ''}" aria-pressed="${mis}">${pastille(t.c)}<b>${t.nom}</b><small>${mis ? 'En place' : eu ? 'À toi' : t.prix === Infinity ? 'À gagner' : euros(t.prix)}</small></button>`; }).join('')}</div>
-    ${x && x.prix === Infinity ? `<p class="gagner">${tropheeDe(`${rubrique}.${choix}`) ? `À gagner : trophée « ${tropheeDe(`${rubrique}.${choix}`)} »` : 'À gagner au septième cadeau du jour'}</p>` : x ? `<button class="action large" data-a="payerDeco" ${manque > 0 ? 'disabled' : ''}>${manque > 0 ? `Il te manque ${euros(manque)}` : `Acheter : ${euros(x.prix)}`}</button>` : `<button class="action large" data-a="jouer">Ouvrir le jour ${etat.jour}</button>`}`, true, 'decor');
+    ${x && x.prix === Infinity ? `<p class="gagner">${gagnerPar(`${rubrique}.${choix}`)}</p>` : x ? `<button class="action large" data-a="payerDeco" ${manque > 0 ? 'disabled' : ''}>${manque > 0 ? `Il te manque ${euros(manque)}` : `Acheter : ${euros(x.prix)}`}</button>` : `<button class="action large" data-a="jouer">Ouvrir le jour ${etat.jour}</button>`}`, true, 'decor');
 }
 function toucherDeco(id) {
   if (possede(etat, rubrique, id)) { essai = null; mettre(etat, rubrique, id); garder(); installer(); son.pose(); }
