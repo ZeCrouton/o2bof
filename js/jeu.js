@@ -10,11 +10,13 @@ import { pizzaiolo, associe as creerAssocie, client as creerClient, alerte } fro
 import { charger, sauver, etatNeuf, exporter, importer, mettreDeCote, ancienne } from './regles/etat.js';
 import * as S from './regles/service.js';
 import { moyenne, repondre, GESTE } from './regles/avis.js';
+import { decorer, animerSpeciale } from './scene/speciales.js';
+import { SPECIALES, suivi } from './regles/speciales.js';
 import { peutRelayer, tourner, ajouterBuche, FEU } from './regles/four.js';
 import { niveau, doitArriver, engager, changerPoste, postes } from './regles/associe.js';
 import { PHRASES } from './regles/textes.js';
 import { ARTICLES, acheter, visible } from './regles/boutique.js';
-import { VEHICULES, LIEUX, suivant, conditions, changerVehicule, lieuOuvert, sInstaller } from './regles/vehicules.js';
+import { rang, VEHICULES, LIEUX, suivant, conditions, changerVehicule, lieuOuvert, sInstaller } from './regles/vehicules.js';
 import { IMPREVUS, souffler as raviver, signaler } from './regles/imprevus.js';
 import { DEFIS, TROPHEES, texteDefi, valeurDefi, progres, decerner, tropheeDe, secret, nomDeco, cadeauPret, prochainCadeau, ouvrirCadeau } from './regles/succes.js';
 import { PROPRE, phaseSuivante, premierePhase, preparerMatin, cloturer, figerJournee, lireJournee, oublierJournee } from './regles/journee.js';
@@ -101,8 +103,8 @@ const recompense = (g) => typeof g === 'number' ? euros(g) : nomDeco(g);
 const duMatin = () => etat.matin?.jour === etat.jour ? etat.matin : null;
 function carteDuMatin() {
   if (preparerMatin(etat)) garder();
-  const m = duMatin(), q = m.imprevu && IMPREVUS[m.imprevu];
-  voile(`<h2>Jour ${etat.jour}</h2><p>${LIEUX[etat.lieu].nom}</p>${etat.sale ? '<div class="encart sale"><h3>La table est restée sale</h3><p>Aujourd’hui, chaque client au comptoir te retire une étoile. Nettoie bien ce soir !</p></div>' : ''}${q ? `<div class="encart imprevu"><h3>${q.nom}</h3><p>${q.annonce}</p></div>` : ''}<div class="encart"><h3>Défi du jour</h3><p>${texteDefi(m.defi)}</p><b>Récompense : ${euros(m.defi.gain)}</b></div>${peutRelayer(etat) ? `<div class="encart"><h3>Qui prend le four ?</h3><div class="duo egal choix"><button data-a="roleLui" aria-pressed="${!m.relais}">Lui</button><button data-a="roleMoi" aria-pressed="${!!m.relais}">Moi</button></div><p>${m.relais ? 'Il garnit. Toi, tu enfournes, tu retournes les pizzas et tu entretiens le feu. +3 € par pizza cuite régulièrement.' : 'Il reste au four, comme d’habitude.'}</p></div>` : ''}<button class="action large" data-a="allumer">${etat.ameliorations.includes('bruleur') ? 'Au boulot !' : 'Allumer le four'}</button>`);
+  const m = duMatin(), q = m.imprevu && IMPREVUS[m.imprevu], sp = m.special && SPECIALES[m.special];
+  voile(`<h2>Jour ${etat.jour}</h2><p>${LIEUX[etat.lieu].nom}</p>${etat.sale ? '<div class="encart sale"><h3>La table est restée sale</h3><p>Aujourd’hui, chaque client au comptoir te retire une étoile. Nettoie bien ce soir !</p></div>' : ''}${sp ? `<div class="encart special"><h3>${sp.nom} !</h3><p>${sp.annonce}</p><b>À gagner : ${euros(sp.prime * rang(etat))}</b></div>` : ''}${q ? `<div class="encart imprevu"><h3>${q.nom}</h3><p>${q.annonce}</p></div>` : ''}<div class="encart"><h3>Défi du jour</h3><p>${texteDefi(m.defi)}</p><b>Récompense : ${euros(m.defi.gain)}</b></div>${peutRelayer(etat) ? `<div class="encart"><h3>Qui prend le four ?</h3><div class="duo egal choix"><button data-a="roleLui" aria-pressed="${!m.relais}">Lui</button><button data-a="roleMoi" aria-pressed="${!!m.relais}">Moi</button></div><p>${m.relais ? 'Il garnit. Toi, tu enfournes, tu retournes les pizzas et tu entretiens le feu. +3 € par pizza cuite régulièrement.' : 'Il reste au four, comme d’habitude.'}</p></div>` : ''}<button class="action large" data-a="allumer">${etat.ameliorations.includes('bruleur') ? 'Au boulot !' : 'Allumer le four'}</button>`);
 }
 // Remet les trophées mérités et les annonce.
 function feter() { const n = decerner(etat); if (n.length) { son.super(); toast(`Trophée : ${TROPHEES[n[0]].nom}${n.length > 1 ? ` et ${n.length - 1} autre${n.length > 2 ? 's' : ''}` : ''}`, 'bien'); } return n.length; }
@@ -123,7 +125,7 @@ function hud() { $('#argent').textContent = euros(etat.argent + (service && phas
 function commencer(p) {
   if (essai) { essai = null; installer(); }
   if ((p === 'menu' || p === 'boutique') && appliquer(p)) return; // une nouvelle version attendait
-  verrou(); attentes = []; calmer(); A.table(false); chefReste = 0; finGeste(); finGeste = () => {}; tic = () => {}; phase = p; document.body.dataset.phase = p; document.body.classList.toggle('en-jeu', JOURNEE.includes(p)); voile(''); $('#tickets').innerHTML = ''; panneau.innerHTML = ''; $('#horloge').hidden = p !== 'service'; ambiance(JOURNEE.includes(p) && duMatin()?.imprevu === 'pluie' ? 'pluie' : etat.deco.choix.ambiance);
+  if (p !== 'service') decorer(null); verrou(); attentes = []; calmer(); A.table(false); chefReste = 0; finGeste(); finGeste = () => {}; tic = () => {}; phase = p; document.body.dataset.phase = p; document.body.classList.toggle('en-jeu', JOURNEE.includes(p)); voile(''); $('#tickets').innerHTML = ''; panneau.innerHTML = ''; $('#horloge').hidden = p !== 'service'; ambiance(JOURNEE.includes(p) && duMatin()?.imprevu === 'pluie' ? 'pluie' : etat.deco.choix.ambiance);
   ({ menu, four, pate, service: ouvrir, nettoyage, bilan: soir, boutique })[p](); hud(); musique({ humeur: ['four', 'pate', 'nettoyage'].includes(p) ? 'atelier' : p === 'service' ? 'service' : 'calme', sourd: false }); if (p === 'boutique') oublierJournee(coffre); else photo();
 }
 function suite() { const p = phaseSuivante(phase, etat.ameliorations); if (phase === 'service' && p === 'bilan') propre = 1; commencer(p); }
@@ -187,10 +189,10 @@ function accueillir(id, nom) { const g = creerClient(nom); g.position.set(7, 0, 
 function congedier(id, content) { const c = gens.get(id); if (!c) return; c.etat = content ? 'content' : 'fache'; c.t = 0; c.but = [content ? 8 : -8, 0, 4.5]; }
 
 function ouvrir() {
-  service = reprise ?? S.creerService(etat, matin); choisi = null; garniture = []; prevenu = service.t > S.DUREE * .55; departs = service.partis; starVue = service.venus?.includes?.('Lila') ?? false; A.montrer('rien'); A.table(etat.sale); A.reglerFeu(service.panne ? .03 : matin.chaleur * .85); M.vue('place');
+  service = reprise ?? S.creerService(etat, matin); choisi = null; garniture = []; prevenu = service.t > S.DUREE * .55; departs = service.partis; starVue = service.venus?.includes?.('Lila') ?? false; A.montrer('rien'); A.table(etat.sale); decorer(service.special?.id ?? null); A.reglerFeu(service.panne ? .03 : matin.chaleur * .85); M.vue('place');
   const d = duMatin()?.defi ?? null; defiFait = !d || d.but === 1 || valeurDefi(d, service) >= d.but;
   for (let i = 0; i < 5; i++) A.auFour(i, service.four[i]?.ingredients ?? null);
-  if (!reprise && service.relais && !etat.sale) toast('Tu prends le four !', 'bien'); else if (!reprise) toast(etat.sale ? 'Table sale : −1 étoile par client au comptoir !' : service.imprevu?.id === 'match' ? `Tout le monde veut la ${RECETTES[service.imprevu.recette].nom} !` : 'C’est ouvert !', etat.sale ? 'mal' : '');
+  if (!reprise && service.special) { son.super(); toast(`${SPECIALES[service.special.id].nom} !`, 'bien'); } else if (!reprise && service.relais && !etat.sale) toast('Tu prends le four !', 'bien'); else if (!reprise) toast(etat.sale ? 'Table sale : −1 étoile par client au comptoir !' : service.imprevu?.id === 'match' ? `Tout le monde veut la ${RECETTES[service.imprevu.recette].nom} !` : 'C’est ouvert !', etat.sale ? 'mal' : '');
   tic = (dt) => {
     S.avancer(service, dt); const s = service; if ((photoDans -= dt) <= 0) { photoDans = 3; photo(); } ecouter(); if (etat.associe && (bavard -= dt) <= 0) dire(s.commandes.length >= 4 || s.relais ? 'rush' : etat.associe.poste);
     for (const c of s.commandes) if (c.canal === 'comptoir' && !gens.has(c.id)) { accueillir(c.id, c.client); son.client(); if (c.special === 'influenceuse' && !starVue) { starVue = true; toast('Lila est là ! Sers-la vite et bien.'); } }
@@ -227,7 +229,7 @@ function uiLivraisons(s) {
 }
 function uiService() {
   const s = service;
-  if (!$('#fours')) { morceaux.clear(); panneau.innerHTML = `<div id="livraisons" hidden></div><button id="panne" class="danger" data-a="rallumer" hidden></button><p id="four-plein" role="status" hidden>Four plein : sors une pizza !</p>${s.relais ? `<div class="ligne feu"><b id="mot-feu">Feu</b><span class="cadran"><span class="zone" style="left:${FEU.bas}%;width:${FEU.haut - FEU.bas}%"></span><i id="j-feu-s"></i></span><button data-a="buche">Bûche</button></div>` : ''}<div class="fours${s.four.length > 3 ? ' petits' : ''}" id="fours">${s.four.map((_, i) => `<div id="place-${i}"></div>`).join('')}</div><div class="ligne patons"><b id="patons"></b><button data-a="petrir" id="petrir"></button>${s.associe && !s.relais ? `<div class="postes" role="group" aria-label="Poste de l’associé">${Object.entries(POSTES).map(([id, p]) => `<button data-poste="${id}" aria-label="Associé : ${p[0]}">${p[1]}<small>${p[0]}</small></button>`).join('')}</div>` : ''}</div><div id="bas"></div>`; }
+  if (!$('#fours')) { morceaux.clear(); panneau.innerHTML = `<p id="suivi" role="status" hidden></p><div id="livraisons" hidden></div><button id="panne" class="danger" data-a="rallumer" hidden></button><p id="four-plein" role="status" hidden>Four plein : sors une pizza !</p>${s.relais ? `<div class="ligne feu"><b id="mot-feu">Feu</b><span class="cadran"><span class="zone" style="left:${FEU.bas}%;width:${FEU.haut - FEU.bas}%"></span><i id="j-feu-s"></i></span><button data-a="buche">Bûche</button></div>` : ''}<div class="fours${s.four.length > 3 ? ' petits' : ''}" id="fours">${s.four.map((_, i) => `<div id="place-${i}"></div>`).join('')}</div><div class="ligne patons"><b id="patons"></b><button data-a="petrir" id="petrir"></button>${s.associe && !s.relais ? `<div class="postes" role="group" aria-label="Poste de l’associé">${Object.entries(POSTES).map(([id, p]) => `<button data-poste="${id}" aria-label="Associé : ${p[0]}">${p[1]}<small>${p[0]}</small></button>`).join('')}</div>` : ''}</div><div id="bas"></div>`; }
   uiTickets(s);
   uiLivraisons(s);
   const plein = !s.four.includes(null); $('#fours').classList.toggle('plein', plein); $('#four-plein').hidden = !plein || !!s.panne; $('#panne').hidden = !s.panne; $('#fours').classList.toggle('eteint', !!s.panne); if (s.panne) morceau('#panne', `Rallume le four ! Souffle ${s.panne} fois`);
@@ -249,6 +251,7 @@ function uiService() {
   uiFin(s);
 }
 function uiCommun(s) {
+  const mot = suivi(s), v = $('#suivi'); v.hidden = !mot; if (v.textContent !== mot) v.textContent = mot;
   for (const c of s.commandes) { const j = document.querySelector(`[data-patience="${c.id}"]`), r = 1 - c.attente / c.patience; if (j) { j.style.width = `${r * 100}%`; j.style.background = r < .3 ? 'var(--rouge)' : r < .6 ? '#f0a020' : '#5fae2e'; j.closest('.ticket').classList.toggle('presse', S.impatience(c) > .15); } }
   if (s.appel) $('#j-appel').style.width = `${s.appel.reste / s.sonnerie * 100}%`;
 }
@@ -308,11 +311,13 @@ function afficherSoir(jour, b, s) {
   dernierSoir = [jour, b, s]; photo(); const enquete = b.signalements ?? 0, m = moyenne(etat.avis);
   voile(`<h2>Jour ${jour} terminé</h2><table class="compte"><tr><td>${s.ventes} pizza${s.ventes > 1 ? 's' : ''} vendue${s.ventes > 1 ? 's' : ''}</td><td>${euros(b.recette)}</td></tr><tr><td>Ingrédients</td><td>−${euros(b.ingredients)}</td></tr><tr><td>Emplacement</td><td>−${euros(b.emplacement)}</td></tr>${(b.extras ?? []).map((x) => `<tr class="${x.montant < 0 ? 'moins' : 'plus'}"><td>${x.nom}</td><td>${x.montant < 0 ? '−' : '+'}${euros(Math.abs(x.montant))}</td></tr>`).join('')}<tr class="total"><td>${b.net >= 0 ? 'Bénéfice' : 'Perte'}</td><td>${euros(b.net)}</td></tr></table>
     ${b.defi && !b.defi.reussi ? `<p class="rate">Défi raté : ${b.defi.texte}${b.defi.but > 1 ? ` (${b.defi.valeur}/${b.defi.but})` : ''}</p>` : ''}${b.critique ? `<div class="encart imprevu"><h3>L’inconnu était le critique</h3><p>Il t’a mis ${b.critique} étoile${b.critique > 1 ? 's' : ''}, et son avis compte cinq fois.</p></div>` : ''}${b.trophees?.length ? `<div class="encart trophee"><h3>${b.trophees.length > 1 ? `${b.trophees.length} trophées gagnés` : 'Trophée gagné'}</h3>${b.trophees.map((id) => `<p class="ligne"><b>${TROPHEES[id].nom}</b><span>${recompense(TROPHEES[id].gain)}</span></p>`).join('')}</div>` : ''}
+    ${b.special ? `<div class="encart special"><h3>${b.special.nom} : ${b.special.gagne ? 'gagné !' : 'raté'}</h3><p>${b.special.mot}</p>${b.special.tablier ? `<b>Un tablier rien que pour toi : « ${TOUTES.tablier.modeles[b.special.tablier].nom} ». Retrouve-le dans la boutique.</b>` : ''}</div>` : ''}
     ${b.sale ? '<div class="encart sale"><h3>Table laissée sale</h3><p>Demain, chaque client au comptoir te retirera une étoile.</p></div>' : ''}
     <h2 class="glou">Avis Glouglou <span>${noteFr(m)} ${m === null ? '' : etoiles(Math.round(m))}</span></h2>${duJour.some((a) => a.note < 5) ? '<p class="note">Réponds aux avis pour remonter ta moyenne : elle attire les clients et débloque les camions.</p>' : ''}${enquete ? `<p class="note">Deux faux avis se cachent ici. Il te reste ${enquete} signalement${enquete > 1 ? 's' : ''}.</p>` : ''}${duJour.length ? `<ul>${duJour.map((a, i) => [a, i]).sort((x, y) => b.signalements === undefined ? 0 : x[0].note - y[0].note).map(([a, i]) => avisHtml(a, i, enquete)).join('')}</ul>` : '<p>Aucun avis aujourd’hui.</p>'}<button class="action large colle" data-a="suite">Aller à la boutique</button>`, true); hud();
 }
 
 // --- 6. La boutique ---
+const CACHES = new Set(Object.values(SPECIALES).map((x) => x.tablier));
 let onglet = 'atelier', rubrique = 'peinture', essai = null;
 const TOUTES = { ...Object.fromEntries(Object.entries(RUBRIQUES).map(([r, x]) => [r, x])), objets: { nom: 'Objets', modeles: OBJETS } };
 const onglets = () => `<div class="onglets" role="group" aria-label="Rayons"><button data-onglet="atelier" aria-pressed="${onglet === 'atelier'}">Améliorations</button><button data-onglet="deco" aria-pressed="${onglet === 'deco'}">Déco</button></div>`;
@@ -345,7 +350,7 @@ function rayonDeco() {
   const m = TOUTES[rubrique].modeles, pastille = (c) => { const t = [c].flat(); return `<i style="background:${t.length > 1 ? `linear-gradient(90deg,${t.map((k, i) => `${k} ${i / t.length * 100}% ${(i + 1) / t.length * 100}%`).join(',')})` : t[0]}"></i>`; };
   const choix = essai && essai.r === rubrique ? essai.id : null, x = choix && m[choix], manque = x ? x.prix - etat.argent : 0;
   voile(`<div class="ligne">${onglets()}<b class="bourse">${euros(etat.argent)}</b></div><div class="rubriques">${Object.entries(TOUTES).filter(([r]) => r !== 'assoc' || etat.associe).map(([r, t]) => `<button data-rubrique="${r}" aria-pressed="${r === rubrique}">${t.nom}</button>`).join('')}</div>
-    <div class="tuiles">${Object.entries(m).map(([id, t]) => { const eu = possede(etat, rubrique, id), mis = porte(etat.deco, rubrique, id); return `<button data-deco="${id}" class="${id === choix ? 'essai' : ''}${mis ? ' mis' : ''}" aria-pressed="${mis}">${pastille(t.c)}<b>${t.nom}</b><small>${mis ? 'En place' : eu ? 'À toi' : t.prix === Infinity ? 'À gagner' : euros(t.prix)}</small></button>`; }).join('')}</div>
+    <div class="tuiles">${Object.entries(m).filter(([id]) => rubrique !== 'tablier' || !CACHES.has(id) || possede(etat, rubrique, id)).map(([id, t]) => { const eu = possede(etat, rubrique, id), mis = porte(etat.deco, rubrique, id); return `<button data-deco="${id}" class="${id === choix ? 'essai' : ''}${mis ? ' mis' : ''}" aria-pressed="${mis}">${pastille(t.c)}<b>${t.nom}</b><small>${mis ? 'En place' : eu ? 'À toi' : t.prix === Infinity ? 'À gagner' : euros(t.prix)}</small></button>`; }).join('')}</div>
     ${x && x.prix === Infinity ? `<p class="gagner">${gagnerPar(`${rubrique}.${choix}`)}</p>` : x ? `<button class="action large" data-a="payerDeco" ${manque > 0 ? 'disabled' : ''}>${manque > 0 ? `Il te manque ${euros(manque)}` : `Acheter : ${euros(x.prix)}`}</button>` : `<button class="action large" data-a="jouer">Ouvrir le jour ${etat.jour}</button>`}`, true, 'decor');
 }
 function toucherDeco(id) {
@@ -437,7 +442,7 @@ function impatient(c, dt, s) {
 M.boucle((dt) => {
   if (pause) return; temps += dt; const s = temps;
   const prets = attentes.filter((a) => (a.sec -= dt) <= 0); attentes = attentes.filter((a) => a.sec > 0); prets.forEach((a) => a.f());
-  tic(dt); decor(dt, s); A.animer(dt, s); animerAssocie(dt, s); animerLivreurs(etat.livreurs, Object.fromEntries(etat.livreurs.map((id) => [id, service?.livreurs[id]?.course ?? null])), s);
+  tic(dt); decor(dt, s); animerSpeciale(s); A.animer(dt, s); animerAssocie(dt, s); animerLivreurs(etat.livreurs, Object.fromEntries(etat.livreurs.map((id) => [id, service?.livreurs[id]?.course ?? null])), s);
   const travaille = phase === 'pate' || (phase === 'service' && choisi) || phase === 'nettoyage';
   const auFour = relais(); chef.position.set(...(auFour ? CHEF_FOUR : CHEF)); geste += dt;
   mimerChefAuFour(chef, dt, s, auFour, geste);

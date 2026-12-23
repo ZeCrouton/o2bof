@@ -61,7 +61,7 @@ export const TROPHEES = {
 const SECRETS = { livreur: (e) => e.livreurs.length, facteur: (e) => e.livreurs.length, luxe: (e) => rang(e) >= 4, critique: (e) => e.jour >= 4, detective: (e) => e.jour >= 4 };
 export const secret = (etat, id) => !etat.trophees.includes(id) && !!SECRETS[id] && !SECRETS[id](etat);
 export const progres = (etat, id) => Math.min(TROPHEES[id].but, Math.floor(TROPHEES[id].valeur(etat)));
-const donnerDeco = (etat, cle) => { if (!etat.deco.achats.includes(cle)) etat.deco = { ...etat.deco, achats: [...etat.deco.achats, cle] }; };
+export const donnerDeco = (etat, cle) => { if (!etat.deco.achats.includes(cle)) etat.deco = { ...etat.deco, achats: [...etat.deco.achats, cle] }; };
 export const nomDeco = (cle) => { const [r, id] = cle.split('.'); const x = (r === 'objets' ? OBJETS : RUBRIQUES[r].modeles)[id].nom; return ['objets', 'tete'].includes(r) ? x : `${RUBRIQUES[r].nom} ${x.toLowerCase()}`; };
 // Donne les trophées mérités et leurs récompenses. Rend les nouveaux.
 export function decerner(etat) {

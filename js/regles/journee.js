@@ -2,7 +2,9 @@ import { figer, reprendre } from './service.js';
 import { progresser } from './associe.js';
 import { LIEUX, rang } from './vehicules.js';
 import { tirerImprevu, soiree } from './imprevus.js';
-import { tirerDefi, valeurDefi, texteDefi, decerner } from './succes.js';
+import { tirerSpeciale, verdict } from './speciales.js';
+import { possede } from './deco.js';
+import { tirerDefi, valeurDefi, texteDefi, decerner, donnerDeco } from './succes.js';
 const PHASES = ['four', 'pate', 'service', 'nettoyage', 'bilan', 'boutique'];
 // Le robot laveur fait le ménage : on passe directement à la caisse.
 export const phaseSuivante = (p, ameliorations = []) => p === 'service' && ameliorations.includes('robot') ? 'bilan' : PHASES[(PHASES.indexOf(p) + 1) % PHASES.length];
@@ -15,9 +17,10 @@ export const INGREDIENTS = 2.5, EN_GROS = 1.5, EMPLACEMENT = 15, PROPRE = .8;
 // Chaque matin, un défi et peut-être un imprévu. Rend false si c'est déjà fait.
 export function preparerMatin(etat, alea = Math.random) {
   if (etat.matin?.jour === etat.jour) return false;
-  const imprevu = tirerImprevu(etat, alea), defi = tirerDefi(etat, alea);
+  const special = tirerSpeciale(etat, alea), imprevu = special ? null : tirerImprevu(etat, alea), defi = tirerDefi(etat, alea);
+  if (special) etat.speciale = { jour: etat.jour, id: special };
   if (imprevu) etat.derniers = [...etat.derniers, imprevu].slice(-3);
-  etat.matin = { jour: etat.jour, imprevu, defi };
+  etat.matin = { jour: etat.jour, imprevu, defi, ...(special && { special }) };
   return true;
 }
 
@@ -28,6 +31,8 @@ export function bilan(s, lieu = 'village', ameliorations = []) {
 export function cloturer(etat, s, proprete) {
   const b = bilan(s, etat.lieu, etat.ameliorations), t = etat.totaux, d = etat.matin?.jour === etat.jour ? etat.matin.defi : null, st = s.stats, vrais = s.avis.length;
   if (s.imprevu) b.extras.push(...soiree(s, rang(etat), proprete < PROPRE));
+  const v = verdict(s, rang(etat));
+  if (v) { if (v.gagne) b.extras.push({ nom: v.titre, montant: v.montant }); const neuf = v.gagne && !possede(etat, 'tablier', v.tablier); if (neuf) donnerDeco(etat, `tablier.${v.tablier}`); b.special = { ...v, tablier: neuf ? v.tablier : null }; }
   if (d && st) { const v = valeurDefi(d, s); b.defi = { texte: texteDefi(d), valeur: v, but: d.but, reussi: v >= d.but }; if (b.defi.reussi) { b.extras.push({ nom: 'Défi réussi', montant: d.gain }); t.defis++; } }
   if (s.imprevu?.id === 'faux') b.signalements = 2;
   if (s.imprevu?.id === 'critique') b.critique = s.imprevu.note ?? null;

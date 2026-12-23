@@ -7,6 +7,7 @@ import { VEHICULES, LIEUX } from './vehicules.js';
 import { preparer, effets, marquer, vivre, reagir } from './imprevus.js';
 import { statsNeuves, noterVente } from './succes.js';
 import { garage, rouler, LIVREURS, SUPPLEMENT, APPELS, CHARGE } from './livraison.js';
+import { ouvrirSpeciale, effetsSpeciale, vivreSpeciale, arrivee, parti, servie } from './speciales.js';
 import { equiper, travailler, lenteur, pateFraiche } from './associe.js';
 import { FEU, peutRelayer, garnirPourToi, cuireAuFeu, figure, regulier } from './four.js';
 
@@ -33,9 +34,11 @@ export function intervalle(p, jour) {
 export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.random) {
   const v = VEHICULES[etat.vehicule], l = LIEUX[etat.lieu], x = effets(etat.matin?.jour === etat.jour ? etat.matin.imprevu : null);
   const a = etat.ameliorations.includes.bind(etat.ameliorations);
+  const sp = etat.matin?.jour === etat.jour ? etat.matin.special : null, f = effetsSpeciale(sp);
   const s = {
+    special: ouvrirSpeciale(sp, carte(etat), alea),
     cramee: CRAMEE + (a('isolation') ? 1.5 : 0), sonnerie: SONNERIE + (a('combine') ? 5 : 0), charge: CHARGE + (a('sacs') ? 1 : 0),
-    t: 0, etat, alea, pates: pates + (a('petrin') ? 3 : 0), chaleur: chaleur * (a('rotatif') ? 1.2 : 1), sale: etat.sale, max: Math.min(7, v.max + (moyenne(etat.avis) >= 4.5 ? 1 : 0) + (etat.livreurs.length ? 1 : 0)), foule: affluence(etat.avis) * (etat.associe ? .85 : 1) * l.foule * x.foule, calme: l.patience * x.patience, appels: l.appels * x.appels, prix: v.prix * l.prix, panne: 0, stats: statsNeuves(), associe: equiper(etat), boites: [], livreurs: garage(etat), evenements: [],
+    t: 0, etat, alea, pates: pates + (a('petrin') ? 3 : 0), chaleur: chaleur * (a('rotatif') ? 1.2 : 1), sale: etat.sale, max: Math.min(7, v.max + (moyenne(etat.avis) >= 4.5 ? 1 : 0) + (etat.livreurs.length ? 1 : 0)), foule: affluence(etat.avis) * (etat.associe ? .85 : 1) * l.foule * x.foule * f.foule, calme: l.patience * x.patience * f.patience, appels: l.appels * x.appels, prix: v.prix * l.prix, panne: 0, stats: statsNeuves(), associe: equiper(etat), boites: [], livreurs: garage(etat), evenements: [],
     commandes: [], venus: [], four: Array(v.places + (etat.ameliorations.includes('grandfour') ? 1 : 0)).fill(null), avis: [], appel: null, petrin: 0,
     relais: peutRelayer(etat) && etat.matin?.jour === etat.jour && !!etat.matin.relais, feu: FEU.depart, pretes: [], prepa: 0,
     recette: 0, ventes: 0, partis: 0, enfournees: 0, id: 0, fini: false,
@@ -48,11 +51,11 @@ export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.
 const recents = (s) => [...s.etat.avis.slice(-60), ...s.avis];
 
 function nouvelle(s, canal, livraison = false, voulu = marquer(s, canal)) {
-  const choix = carte(s.etat), prendre = (t) => t[Math.min(t.length - 1, Math.floor(s.alea() * t.length))];
+  const choix = s.special?.carte ?? carte(s.etat), prendre = (t) => t[Math.min(t.length - 1, Math.floor(s.alea() * t.length))];
   const absents = CLIENTS.filter((n) => !s.commandes.some((c) => c.client === n)), nouveaux = absents.filter((n) => !s.venus.includes(n)), libres = nouveaux.length ? nouveaux : absents;
   const c = { id: ++s.id, recette: voulu.recette ?? prendre(choix), client: voulu.client ?? prendre(libres), ...(voulu.special && { special: voulu.special }), canal, livraison, attente: 0, auFour: false,
     patience: patience(s.etat.jour, livraison ? 'livraison' : canal) * (s.etat.ameliorations.includes('parasol') ? 1.2 : 1) * s.calme * (voulu.patience ?? 1) };
-  s.commandes.push(c); s.venus.push(c.client);
+  s.commandes.push(c); s.venus.push(c.client); arrivee(s);
   return c;
 }
 
@@ -79,13 +82,14 @@ export function avancer(s, dt) {
   }
   if (s.appel && (s.appel.reste -= dt) <= 0) { s.appel = null; s.stats.rates++; s.stats.serie = 0; s.avis.push(composerAvis({ telephone: true }, s.alea, undefined, recents(s))); }
   vivre(s, dt, { nouvelle });
+  vivreSpeciale(s, nouvelle);
   const calme = lenteur(s);
   for (const c of [...s.commandes]) {
     c.attente += dt * calme;
     if (!c.cafe && c.canal === 'comptoir' && c.attente > c.patience * .5 && s.etat.ameliorations.includes('cafe')) { c.cafe = true; c.patience += CAFE; s.recette += 2; s.evenements.push({ type: 'cafe', client: c.id }); }
     if (c.attente > c.patience) {
       s.commandes.splice(s.commandes.indexOf(c), 1);
-      s.partis++; s.boites = s.boites.filter((b) => b.id !== c.id);
+      parti(s); s.partis++; s.boites = s.boites.filter((b) => b.id !== c.id);
       const avis = composerAvis({ parti: true, recette: c.recette, secondes: Math.round(c.attente) }, s.alea, c.client, recents(s));
       s.stats.serie = 0; if (c.special) reagir(s, c, avis); s.avis.push(avis);
     }
@@ -146,9 +150,10 @@ function encaisser(s, c, { recette, cuisson, erreurs, manque = [], trop = [], re
   const prix = Math.round(RECETTES[recette].prix * s.prix);
   const dessert = !livreur && c.canal === 'comptoir' && avis.note >= 4 && a.includes('vitrine') && s.alea() < 1 / 3;
   const vente = prix + (uni ? 3 : 0) + (dessert ? 6 : 0) + pateFraiche(s) + (a.includes('grandfour') ? 2 : 0) + (a.includes('rotatif') ? 3 : 0) + (a.includes('isolation') && cuisson === 'parfaite' ? 1 : 0) + (q ? SUPPLEMENT + (a.includes('sacs') ? 3 : 0) : 0) + (q?.pourboire && avis.note >= 4 ? q.pourboire : 0) + (avis.note === 5 ? 2 + (a.includes('enseigne') ? 2 : 0) : 0);
+  const fete = servie(s, c, avis.note);
   s.commandes.splice(s.commandes.indexOf(c), 1);
   if (c.special) reagir(s, c, avis);
   noterVente(s, c, { avis, cuisson, recette, livreur });
-  s.avis.push(avis); s.ventes++; s.recette += vente;
-  return { regulier: uni, cuisson, erreurs, secouee, dessert, perdue: false, vente, avis, id: c.id };
+  s.avis.push(avis); s.ventes++; s.recette += vente + fete;
+  return { regulier: uni, cuisson, erreurs, secouee, dessert, perdue: false, vente: vente + fete, avis, id: c.id };
 }

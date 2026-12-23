@@ -113,3 +113,7 @@ details{border-top:2px solid #e6e2f5;margin-top:4px}summary{padding:13px 0;min-h
 .chef .sortir{width:100%;min-height:36px;padding:2px;font-size:12px;box-shadow:none}.chef[data-cuisson=parfaite] .sortir{background:var(--balle)}.chef[data-cuisson=tourne] b{color:#c2410c;font-size:13px}.chef[data-cuisson=cramee] b{color:var(--rouge)}
 .pretes{display:flex;gap:6px;justify-content:center}.pretes button{flex:1;min-width:0;min-height:52px;display:grid;line-height:1.15;font-size:14px}.pretes small{font-weight:400;font-size:11px}
 .choix{grid-template-columns:1fr 1fr;margin-bottom:10px}.choix button{width:100%}
+
+/* Journées pas comme les autres */
+.encart.special{background:#ffe9a8;border:3px solid var(--encre)}
+#suivi{align-self:center;background:#ffd23f;color:var(--encre);border-radius:14px;padding:6px 14px;font:400 17px/1.2 "Lilita One",Nunito,sans-serif;box-shadow:0 3px 0 #c99a12;text-align:center}
