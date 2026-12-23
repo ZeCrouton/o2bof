@@ -1,7 +1,7 @@
 import { boite, boule, gelule, cylindre, tore, groupe, fondre } from './base.js';
 import { CLIENTS } from '../regles/textes.js';
 
-function corps(c, peau, p) {
+export function corps(c, peau, p) {
   const g = groupe(0, 0, 0, p);
   gelule(.42, .55, c, 0, .95, 0, g);
   boule(.38, peau, 0, 1.85, 0, g);

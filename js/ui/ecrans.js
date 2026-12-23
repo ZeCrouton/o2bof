@@ -20,6 +20,12 @@ export const INGREDIENTS = {
 };
 export const TEL = svg('<path d="M9 4l7 1 2 9-5 3c2 5 5 8 10 10l3-5 9 2 1 7c0 3-3 5-6 5C16 35 5 24 4 10c0-3 2-6 5-6z" fill="currentColor"/>');
 
+export const COLIS = svg('<path d="M5 13L20 6l15 7v15l-15 8-15-8z" fill="#e8b45e"/><path d="M5 13l15 7 15-7M20 20v16" stroke="#8a5a3b" stroke-width="2.5" fill="none"/>');
+export const MOYENS = {
+  velo: svg('<g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="27" r="7"/><circle cx="30" cy="27" r="7"/><path d="M10 27l6-12h11l3 12M16 15l5 12h-11M27 15l-2-5h4M14 12h5"/></g>'),
+  scooter: svg('<circle cx="10" cy="30" r="5" fill="currentColor"/><circle cx="31" cy="30" r="5" fill="currentColor"/><path d="M4 26c0-7 4-9 13-9l3 8h5L22 9h7l1 3h-4l5 13" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>'),
+  pied: svg('<path d="M8 8h9l2 9c5 4 15 4 15 11v4H8z" fill="currentColor"/>'),
+};
 export const POSTES = {
   four: ['Four', svg('<path d="M20 3c3 8 12 11 12 22a12 12 0 0 1-24 0c0-6 4-8 5-13 3 2 4 4 4 7 3-4 4-9 3-16z" fill="currentColor"/>')],
   pate: ['Pâte', svg('<path d="M5 34L34 5M9 25l6 6M25 9l6 6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M12 22L22 12l6 6-10 10z" fill="currentColor"/>')],
@@ -38,7 +44,7 @@ export function voile(html, reste = false) {
 }
 
 export const ticket = (c) => `<button class="ticket" data-ticket="${c.id}">
-  <span class="qui">${c.canal === 'telephone' ? TEL : ''}${c.client}</span><b>${RECETTES[c.recette].nom}</b><span class="jauge"><i data-patience="${c.id}"></i></span></button>`;
+  <span class="qui">${c.livraison ? COLIS : c.canal === 'telephone' ? TEL : ''}${c.client}</span><b class="plat">${RECETTES[c.recette].nom}</b><span class="jauge"><i data-patience="${c.id}"></i></span></button>`;
 
 export const avisHtml = (a, i) => `<li class="avis" data-avis="${i}"><div class="ligne"><b>${a.client}</b>${etoiles(a.note)}</div><p>«&nbsp;${a.texte}&nbsp;»</p>${
   a.reponse ? `<p class="reaction">${a.reaction}</p>` : a.note < 5 ? `<div class="reponses">${['poli', 'geste', 'piquant'].map((r) => `<button data-reponse="${r}" data-i="${i}"><small>${{ poli: 'Poli', geste: 'Pizza offerte, 8 €', piquant: 'Piquant' }[r]}</small>${REPONSES[r][i % REPONSES[r].length]}</button>`).join('')}</div>` : ''}</li>`;

@@ -1,7 +1,7 @@
 // État de la partie et sauvegarde sur l'appareil.
 export const CLE = 'o2bof.v1', SECOURS = 'o2bof.secours';
 const ILLISIBLE = 'o2bof.illisible', ANCIENNE = 'o2bof.ancienne';
-export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, associe: null });
+export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, associe: null, livreurs: [] });
 
 const nombre = (x, defaut, min) => Number.isFinite(x) && x >= min ? x : defaut;
 const liste = (x, garde) => Array.isArray(x) ? x.filter(garde) : [];
@@ -29,6 +29,7 @@ function analyser(texte) {
       sale: e.sale === true,
       son: e.son !== false,
       associe: lireAssocie(e.associe),
+      livreurs: [...new Set(liste(e.livreurs, (x) => ['velo', 'pied', 'scooter'].includes(x)))],
     };
   } catch { return null; }
 }

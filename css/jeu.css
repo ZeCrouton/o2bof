@@ -46,6 +46,11 @@ body:not([data-phase=menu]) #logo{display:none}
 .pleine{display:block;place-items:normal;width:100%;background:#fff;color:var(--encre);padding:7px 11px 11px;text-align:left}.pleine .cadran{height:13px;margin-top:6px}
 .pleine[data-cuisson=parfaite]{background:var(--balle);box-shadow:0 4px 0 var(--balle2)}.pleine[data-cuisson=cramee]{background:var(--rouge);color:#fff;box-shadow:0 4px 0 var(--rouge2)}
 .patons{background:rgba(36,26,77,.85);color:#fff;border-radius:16px;padding:5px 6px 5px 14px;font-size:14px}.patons button{color:var(--encre);min-height:44px;box-shadow:none;border-radius:12px}
+.ticket.prete{background:#d8f3c4}
+#livraisons{display:flex;gap:6px;align-items:stretch;padding:6px;border-radius:18px;background:var(--or);box-shadow:0 4px 0 #c9920f}.colis{display:flex;align-items:center;gap:3px;padding:0 4px;font-size:20px}.colis svg{width:30px;height:30px}
+#livraisons button{flex:1;min-width:0;min-height:48px;padding:4px 6px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:none;border-radius:13px;font-size:14px;line-height:1.1;text-align:left}#livraisons button svg{width:24px;height:24px;flex:none}#livraisons small{display:block;font-size:11px;white-space:nowrap}
+.moyen svg{width:32px;height:32px}
+#tickets:has(>:nth-child(4)) .plat{font-size:12px;letter-spacing:-.01em}
 #four-plein{align-self:center;margin-bottom:-3px;padding:5px 16px 6px;border-radius:14px;background:var(--rouge);color:#fff;font:400 18px/1.1 "Lilita One",Nunito,sans-serif;animation:alerte .7s infinite alternate}@keyframes alerte{to{transform:scale(1.06)}}
 .fours.plein .place{outline:4px solid var(--rouge);outline-offset:-1px}.secoue{animation:secoue .4s}@keyframes secoue{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 .action.bloque{background:var(--rouge);color:#fff;box-shadow:0 5px 0 var(--rouge2)}.pleine b{white-space:nowrap}
