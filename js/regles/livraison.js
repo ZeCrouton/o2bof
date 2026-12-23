@@ -25,7 +25,7 @@ export function envoyer(s, id) {
   const l = s.livreurs[id], q = LIVREURS[id];
   if (!l || l.course || !s.boites.length || s.fini) return 0;
   const reste = (b) => { const c = s.commandes.find((x) => x.id === b.id); return c ? c.patience - c.attente : -1; };
-  const boites = [...s.boites].sort((a, b) => reste(a) - reste(b)).slice(0, CHARGE);
+  const boites = [...s.boites].sort((a, b) => reste(a) - reste(b)).slice(0, s.charge ?? CHARGE);
   s.boites = s.boites.filter((b) => !boites.includes(b));
   let t = q.aller;
   for (const [i, b] of boites.entries()) {

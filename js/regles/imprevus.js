@@ -43,7 +43,7 @@ export function marquer(s, canal) {
 // outils : { nouvelle }, fourni par le service.
 export function vivre(s, dt, outils) {
   const q = s.imprevu; if (!q || q.fait || s.t < (q.quand ?? Infinity)) return;
-  if (q.id === 'panne') { q.fait = true; s.panne = 8; s.evenements.push({ type: 'panne' }); }
+  if (q.id === 'panne') { q.fait = true; s.panne = s.etat.ameliorations.includes('bruleur') ? 4 : 8; s.evenements.push({ type: 'panne' }); }
   if (q.id === 'tablee' && s.commandes.length <= 3) { q.fait = true; q.ok = 0; for (let i = 0; i < 3; i++) outils.nouvelle(s, 'comptoir', false, { recette: q.recette, special: 'tablee', patience: 1.7 }); s.evenements.push({ type: 'tablee' }); }
 }
 // Un coup de soufflet pendant une panne. Rend true si le four repart.

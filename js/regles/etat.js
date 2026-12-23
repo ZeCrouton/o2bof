@@ -6,7 +6,7 @@ import { VEHICULES, LIEUX } from './vehicules.js';
 import { IMPREVUS } from './imprevus.js';
 import { TROPHEES, DEFIS, totauxNeufs } from './succes.js';
 import { decoNeuve, lireDeco } from './deco.js';
-export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null });
+export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, musique: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null });
 
 const nombre = (x, defaut, min) => Number.isFinite(x) && x >= min ? x : defaut;
 const liste = (x, garde) => Array.isArray(x) ? x.filter(garde) : [];
@@ -46,6 +46,7 @@ function analyser(texte) {
       avis: liste(e.avis, (a) => a && Number.isFinite(a.note) && typeof a.texte === 'string').map((a) => ({ ...a, note: Math.max(1, Math.min(5, Math.round(a.note))), ...('poids' in a && { poids: a.poids === 5 ? 5 : 1 }) })),
       sale: e.sale === true,
       son: e.son !== false,
+      musique: e.musique !== false,
       associe: lireAssocie(e.associe),
       recettes,
       carte: reparerCarte(Array.isArray(e.carte) ? e.carte : [...DE_BASE, ...recettes], recettes),

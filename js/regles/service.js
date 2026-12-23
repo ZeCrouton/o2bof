@@ -2,15 +2,15 @@
 import { RECETTES, carte } from './recettes.js';
 import { composerAvis, moyenne } from './avis.js';
 import { CLIENTS } from './textes.js';
-import { etatCuisson } from './cuisson.js';
+import { etatCuisson, CRAMEE } from './cuisson.js';
 import { VEHICULES, LIEUX } from './vehicules.js';
 import { preparer, effets, marquer, vivre, reagir } from './imprevus.js';
 import { statsNeuves, noterVente } from './succes.js';
-import { garage, rouler, LIVREURS, SUPPLEMENT, APPELS } from './livraison.js';
+import { garage, rouler, LIVREURS, SUPPLEMENT, APPELS, CHARGE } from './livraison.js';
 import { equiper, travailler, lenteur, pateFraiche } from './associe.js';
 
 export { RECETTES, carte };
-export const DUREE = 150, SONNERIE = 10, PETRIN = 8;
+export const DUREE = 150, SONNERIE = 10, PETRIN = 8, CAFE = 8;
 const PAS_MAX = .1;
 
 // Les clients sont de moins en moins patients : 45 s le premier jour, 35 s à partir du onzième.
@@ -31,8 +31,10 @@ export function intervalle(p, jour) {
 
 export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.random) {
   const v = VEHICULES[etat.vehicule], l = LIEUX[etat.lieu], x = effets(etat.matin?.jour === etat.jour ? etat.matin.imprevu : null);
+  const a = etat.ameliorations.includes.bind(etat.ameliorations);
   const s = {
-    t: 0, etat, alea, pates, chaleur, sale: etat.sale, max: Math.min(7, v.max + (moyenne(etat.avis) >= 4.5 ? 1 : 0) + (etat.livreurs.length ? 1 : 0)), foule: affluence(etat.avis) * (etat.associe ? .85 : 1) * l.foule * x.foule, calme: l.patience * x.patience, appels: l.appels * x.appels, prix: v.prix * l.prix, panne: 0, stats: statsNeuves(), associe: equiper(etat), boites: [], livreurs: garage(etat), evenements: [],
+    cramee: CRAMEE + (a('isolation') ? 1.5 : 0), sonnerie: SONNERIE + (a('combine') ? 5 : 0), charge: CHARGE + (a('sacs') ? 1 : 0),
+    t: 0, etat, alea, pates: pates + (a('petrin') ? 3 : 0), chaleur: chaleur * (a('rotatif') ? 1.2 : 1), sale: etat.sale, max: Math.min(7, v.max + (moyenne(etat.avis) >= 4.5 ? 1 : 0) + (etat.livreurs.length ? 1 : 0)), foule: affluence(etat.avis) * (etat.associe ? .85 : 1) * l.foule * x.foule, calme: l.patience * x.patience, appels: l.appels * x.appels, prix: v.prix * l.prix, panne: 0, stats: statsNeuves(), associe: equiper(etat), boites: [], livreurs: garage(etat), evenements: [],
     commandes: [], venus: [], four: Array(v.places + (etat.ameliorations.includes('grandfour') ? 1 : 0)).fill(null), avis: [], appel: null, petrin: 0,
     recette: 0, ventes: 0, partis: 0, enfournees: 0, id: 0, fini: false,
     prochaine: 2, prochainAppel: etat.jour >= 2 ? (etat.livreurs.length ? 12 : 40) + 10 * alea() : Infinity,
@@ -70,7 +72,7 @@ export function avancer(s, dt) {
   }
   if (ouvert && !s.appel && s.t >= s.prochainAppel && occupe() < s.max) {
     const equipe = s.etat.livreurs.length;
-    s.appel = { reste: SONNERIE, livraison: equipe > 0 && s.alea() < .8 };
+    s.appel = { reste: s.sonnerie, livraison: equipe > 0 && s.alea() < .8 };
     s.prochainAppel = s.t + APPELS[equipe] * s.appels * (1 + .5 * s.alea());
   }
   if (s.appel && (s.appel.reste -= dt) <= 0) { s.appel = null; s.stats.rates++; s.stats.serie = 0; s.avis.push(composerAvis({ telephone: true }, s.alea, undefined, recents(s))); }
@@ -78,6 +80,7 @@ export function avancer(s, dt) {
   const calme = lenteur(s);
   for (const c of [...s.commandes]) {
     c.attente += dt * calme;
+    if (!c.cafe && c.canal === 'comptoir' && c.attente > c.patience * .5 && s.etat.ameliorations.includes('cafe')) { c.cafe = true; c.patience += CAFE; s.recette += 2; s.evenements.push({ type: 'cafe', client: c.id }); }
     if (c.attente > c.patience) {
       s.commandes.splice(s.commandes.indexOf(c), 1);
       s.partis++; s.boites = s.boites.filter((b) => b.id !== c.id);
@@ -88,7 +91,7 @@ export function avancer(s, dt) {
   if (!s.panne) for (const p of s.four) if (p) p.temps += dt * s.chaleur;
   travailler(s, dt, { sortir, decrocher });
   rouler(s, dt, (b, id) => { const c = s.commandes.find((x) => x.id === b.id); return c ? encaisser(s, c, b, { livreur: id, secouee: b.secouee }) : null; });
-  if (s.petrin > 0 && (s.petrin -= dt) <= 0) { s.petrin = 0; s.pates += 3; }
+  if (s.petrin > 0 && (s.petrin -= dt) <= 0) { s.petrin = 0; s.pates += s.etat.ameliorations.includes('petrin') ? 4 : 3; }
   if (!ouvert && !s.commandes.length && !s.appel) { s.four.fill(null); s.fini = true; }
 }
 
@@ -103,7 +106,7 @@ export function decrocher(s) {
 
 export function refairePate(s) {
   if (s.petrin > 0 || s.fini) return false;
-  s.petrin = PETRIN;
+  s.petrin = s.etat.ameliorations.includes('petrin') ? 5 : PETRIN;
   return true;
 }
 
@@ -120,7 +123,7 @@ export function sortir(s, place) {
   const p = s.four[place];
   if (!p) return null;
   s.four[place] = null;
-  const cuisson = etatCuisson(p.temps), c = s.commandes.find((x) => x.id === p.id);
+  const cuisson = etatCuisson(p.temps, s.cramee), c = s.commandes.find((x) => x.id === p.id);
   if (!c) return { cuisson, perdue: true, vente: 0, erreurs: 0, avis: null };
   const attendus = RECETTES[p.recette].ingredients, mis = new Set(p.ingredients);
   const manque = attendus.filter((i) => !mis.has(i)), trop = [...mis].filter((i) => !attendus.includes(i)), erreurs = manque.length + trop.length;
@@ -133,10 +136,11 @@ function encaisser(s, c, { recette, cuisson, erreurs, manque = [], trop = [] }, 
   const a = s.etat.ameliorations, q = LIVREURS[livreur];
   const avis = composerAvis({ attenteRatio: c.attente / c.patience, cuisson, erreurs, manque, trop, recette, secondes: Math.round(c.attente), secouee, livreur, sale: s.sale && !livreur, associe: !!s.associe }, s.alea, c.client, recents(s));
   const prix = Math.round(RECETTES[recette].prix * s.prix);
-  const vente = prix + pateFraiche(s) + (a.includes('grandfour') ? 2 : 0) + (q ? SUPPLEMENT : 0) + (q?.pourboire && avis.note >= 4 ? q.pourboire : 0) + (avis.note === 5 ? 2 + (a.includes('enseigne') ? 2 : 0) : 0);
+  const dessert = !livreur && c.canal === 'comptoir' && avis.note >= 4 && a.includes('vitrine') && s.alea() < 1 / 3;
+  const vente = prix + (dessert ? 6 : 0) + pateFraiche(s) + (a.includes('grandfour') ? 2 : 0) + (a.includes('rotatif') ? 3 : 0) + (a.includes('isolation') && cuisson === 'parfaite' ? 1 : 0) + (q ? SUPPLEMENT + (a.includes('sacs') ? 3 : 0) : 0) + (q?.pourboire && avis.note >= 4 ? q.pourboire : 0) + (avis.note === 5 ? 2 + (a.includes('enseigne') ? 2 : 0) : 0);
   s.commandes.splice(s.commandes.indexOf(c), 1);
   if (c.special) reagir(s, c, avis);
   noterVente(s, c, { avis, cuisson, recette, livreur });
   s.avis.push(avis); s.ventes++; s.recette += vente;
-  return { cuisson, erreurs, secouee, perdue: false, vente, avis, id: c.id };
+  return { cuisson, erreurs, secouee, dessert, perdue: false, vente, avis, id: c.id };
 }

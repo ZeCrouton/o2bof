@@ -6,7 +6,9 @@ import { tirerDefi, valeurDefi, texteDefi, decerner } from './succes.js';
 const PHASES = ['four', 'pate', 'service', 'nettoyage', 'bilan', 'boutique'];
 // Le robot laveur fait le ménage : on passe directement à la caisse.
 export const phaseSuivante = (p, ameliorations = []) => p === 'service' && ameliorations.includes('robot') ? 'bilan' : PHASES[(PHASES.indexOf(p) + 1) % PHASES.length];
-export const INGREDIENTS = 2.5, EMPLACEMENT = 15, PROPRE = .8;
+// Avec le brûleur à gaz, le four est déjà chaud : la journée commence par la pâte.
+export const premierePhase = (ameliorations) => ameliorations.includes('bruleur') ? 'pate' : 'four';
+export const INGREDIENTS = 2.5, EN_GROS = 1.5, EMPLACEMENT = 15, PROPRE = .8;
 
 // ratio : taille de la pâte par rapport au cercle visé.
 
@@ -19,12 +21,12 @@ export function preparerMatin(etat, alea = Math.random) {
   return true;
 }
 
-export function bilan(s, lieu = 'village') {
-  const ingredients = s.enfournees * INGREDIENTS, emplacement = LIEUX[lieu].loyer;
+export function bilan(s, lieu = 'village', ameliorations = []) {
+  const ingredients = s.enfournees * (ameliorations.includes('frigo') ? EN_GROS : INGREDIENTS), emplacement = LIEUX[lieu].loyer;
   return { recette: s.recette, ingredients, emplacement, extras: [], net: s.recette - ingredients - emplacement };
 }
 export function cloturer(etat, s, proprete) {
-  const b = bilan(s, etat.lieu), t = etat.totaux, d = etat.matin?.jour === etat.jour ? etat.matin.defi : null, st = s.stats, vrais = s.avis.length;
+  const b = bilan(s, etat.lieu, etat.ameliorations), t = etat.totaux, d = etat.matin?.jour === etat.jour ? etat.matin.defi : null, st = s.stats, vrais = s.avis.length;
   if (s.imprevu) b.extras.push(...soiree(s, rang(etat)));
   if (d && st) { const v = valeurDefi(d, s); b.defi = { texte: texteDefi(d), valeur: v, but: d.but, reussi: v >= d.but }; if (b.defi.reussi) { b.extras.push({ nom: 'Défi réussi', montant: d.gain }); t.defis++; } }
   if (s.imprevu?.id === 'faux') b.signalements = 2;

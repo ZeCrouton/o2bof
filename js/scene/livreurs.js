@@ -1,10 +1,10 @@
 // Lucien et son vélo, Bébert à pied, Enzo et son scooter.
-import { boite, boule, cylindre, tore, groupe, fondre } from './base.js';
+import { boite, boule, cylindre, tore, groupe, fondre, detruire } from './base.js';
 import { corps } from './persos.js';
 
 const roue = (p, x, r) => { const t = tore(r, .055, '#2b2640', x, r, 0, p); cylindre(.05, .05, .1, '#c9c4bb', x, r, 0, p, 10).rotation.x = Math.PI / 2; for (let i = 0; i < 3; i++) boite(r * 1.9, .025, .025, '#c9c4bb', x, r, 0, p, .01).rotation.z = i * Math.PI / 3; return t; };
 const tube = (p, c, x1, y1, x2, y2, r = .05) => { const m = cylindre(r, r, 1, c, (x1 + x2) / 2, (y1 + y2) / 2, 0, p, 8); m.scale.y = Math.hypot(x2 - x1, y2 - y1); m.rotation.z = Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2; };
-const colis = (p, x, y, z = 0) => { boite(.72, .58, .72, '#e8343f', x, y, z, p, .06); boite(.76, .1, .76, '#fff6ea', x, y + .3, z, p, .04); };
+const colis = (p, x, y, z = 0) => { if (grands) { boite(.84, .86, .84, '#2b2833', x, y + .12, z, p, .06); boite(.86, .1, .86, '#ffb02e', x, y + .22, z, p, .02); boite(.88, .1, .88, '#c9cdd8', x, y + .56, z, p, .04); return; } boite(.72, .58, .72, '#e8343f', x, y, z, p, .06); boite(.76, .1, .76, '#fff6ea', x, y + .3, z, p, .04); };
 const casque = (p, c) => { boule(.42, c, 0, 2.03, -.03, p).scale.y *= .8; boite(.6, .07, .3, c, 0, 1.98, .3, p, .03); };
 function pilote(p, c, peau, x, y, tete) { const g = corps(c, peau, p); g.position.set(x, y, 0); g.rotation.y = Math.PI / 2; g.scale.setScalar(.92); tete(g); g.userData.pieds.forEach((b) => { b.userData.libre = false; }); g.userData.bras.forEach((b) => { b.userData.libre = false; b.rotation.x = -1.15; }); return g; }
 
@@ -25,10 +25,14 @@ const MODELES = {
     p.userData.pieds.forEach((b) => { b.userData.libre = false; }); p.userData.bras.forEach((b, i) => { b.userData.libre = false; b.rotation.x = -1.3; b.rotation.z = (i ? -1 : 1) * .1; }); boite(.85, .13, .85, '#f1dfba', 0, 1.22, .78, p, .03); boite(.5, .02, .5, '#e8343f', 0, 1.295, .78, p, .01);
   },
 };
-const PLACES = { velo: [2.15, 3.75], pied: [.55, 4.15], scooter: [3.75, 3.3] };
+// Au premier plan, là où ils ne cachent ni les clients ni l'associé.
+const PLACES = { velo: [-1.35, 5.55], pied: [.3, 5.7], scooter: [1.85, 5.45] }, ECHELLE = .8;
 const flotte = {};
 
-export function garer(ids) { for (const id of ids) if (!flotte[id]) { const g = groupe(); MODELES[id](g); fondre(g); g.position.set(PLACES[id][0], 0, PLACES[id][1]); flotte[id] = g; } for (const [id, g] of Object.entries(flotte)) g.visible = ids.includes(id); }
+let grands = false;
+export function garer(ids, sacs = false) {
+  if (sacs !== grands) { grands = sacs; for (const id of Object.keys(flotte)) { detruire(flotte[id]); delete flotte[id]; } }
+  for (const id of ids) if (!flotte[id]) { const g = groupe(); MODELES[id](g); fondre(g); g.scale.setScalar(ECHELLE); g.position.set(PLACES[id][0], 0, PLACES[id][1]); flotte[id] = g; } for (const [id, g] of Object.entries(flotte)) g.visible = ids.includes(id); }
 // courses : { id: { t, fin } | null }
 export function animerLivreurs(ids, courses, s) {
   for (const id of ids) {

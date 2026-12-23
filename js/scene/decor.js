@@ -9,8 +9,11 @@ const AMBIANCES = {
   jour: { ciel: ['#cdedfa', '#8ed0f7', '#4089dc'], brume: '#cfeefb', hemi: ['#ffffff', '#9ab07a', 1.9], soleil: ['#fff3dc', 2.4] },
   couchant: { ciel: ['#ffc27a', '#ff8f6b', '#6a4aa8'], brume: '#ffc79a', hemi: ['#ffd9c2', '#8a6a6a', 1.7], soleil: ['#ff9a4d', 2.7], sombre: .72 },
   nuit: { ciel: ['#43569f', '#22307a', '#0b1138'], brume: '#35468c', hemi: ['#90a4ee', '#3a3f6a', 1.35], soleil: ['#b9c8ff', 1.05], etoiles: 1, sombre: .34, lampes: 1 },
+  aurore: { ciel: ['#ffe2dc', '#f7c6d6', '#8fb4ee'], brume: '#fbe0de', hemi: ['#ffeef0', '#9aa07a', 1.8], soleil: ['#ffd9b8', 2.1], sombre: .92 },
+  automne: { ciel: ['#f6e3bd', '#e5cfa8', '#a8b8c4'], brume: '#efdcb6', hemi: ['#fff0d8', '#a5824a', 1.8], soleil: ['#ffd08a', 2.2], sombre: .85, flocons: ['#d9702a', .3] },
+  cerisiers: { ciel: ['#ffeaf1', '#cfe6f8', '#86bdea'], brume: '#fdeaf0', hemi: ['#ffffff', '#a8b88a', 1.95], soleil: ['#fff1e6', 2.3], flocons: ['#ffb3cc', .24] },
   pluie: { ciel: ['#b7c4cf', '#8b9cac', '#5d6e82'], brume: '#aebcc8', hemi: ['#dde6f0', '#7f8a8a', 1.7], soleil: ['#d5e0ec', .9], sombre: .7, gouttes: 1 },
-  neige: { ciel: ['#eef4fa', '#cfdeeb', '#9fb6cd'], brume: '#e6eff7', hemi: ['#ffffff', '#c3d0de', 2.2], soleil: ['#f4f8ff', 1.6], sombre: 1.25, flocons: 1 },
+  neige: { ciel: ['#eef4fa', '#cfdeeb', '#9fb6cd'], brume: '#e6eff7', hemi: ['#ffffff', '#c3d0de', 2.2], soleil: ['#f4f8ff', 1.6], sombre: 1.25, flocons: ['#ffffff', .17], tapis: 1 },
 };
 let flocons, gouttes, lampes, solM;
 function flocon() { const v = document.createElement('canvas'); v.width = v.height = 32; const c = v.getContext('2d'); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(16, 16, 13, 0, 7); c.fill(); return new THREE.CanvasTexture(v); }
@@ -18,9 +21,9 @@ export function ambiance(nom) {
   const a = AMBIANCES[nom] ?? AMBIANCES.jour; ['bas', 'milieu', 'haut'].forEach((k, i) => cielU[k].value.set(a.ciel[i])); cielU.etoiles.value = a.etoiles ?? 0; cielU.sombre.value = a.sombre ?? 1;
   scene.fog.color.set(a.brume); hemi.color.set(a.hemi[0]); hemi.groundColor.set(a.hemi[1]); hemi.intensity = a.hemi[2]; soleil.color.set(a.soleil[0]); soleil.intensity = a.soleil[1];
   if (!lampes) { lampes = [[-.9, 3, .6, 14], [3.75, 2, 1, 12], [-4, 3.6, 2.6, 12]].map(([x, y, z, f]) => { const l = new THREE.PointLight('#ffb765', f, 9, 1.4); l.position.set(x, y, z); scene.add(l); return l; }); }
-  lampes.forEach((l) => { l.visible = !!a.lampes; }); solM.visible = !!a.flocons;
+  lampes.forEach((l) => { l.visible = !!a.lampes; }); solM.visible = !!a.tapis;
   if (a.flocons && !flocons) { const n = 420, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - .5) * 26; p[i * 3 + 1] = Math.random() * 13; p[i * 3 + 2] = Math.random() * 20 - 9; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); flocons = new THREE.Points(g, new THREE.PointsMaterial({ map: flocon(), alphaTest: .2, color: '#ffffff', size: .17, transparent: true, opacity: .9 })); flocons.frustumCulled = false; scene.add(flocons); }
-  if (flocons) flocons.visible = !!a.flocons;
+  if (flocons) { flocons.visible = !!a.flocons; if (a.flocons) { flocons.material.color.set(a.flocons[0]); flocons.material.size = a.flocons[1]; } }
   if (a.gouttes && !gouttes) { const n = 260, p = new Float32Array(n * 6); for (let i = 0; i < n; i++) { const x = (Math.random() - .5) * 24, y = Math.random() * 12, z = Math.random() * 18 - 8; p.set([x, y, z, x - .06, y + .55, z], i * 6); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); gouttes = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#dbe9f7', transparent: true, opacity: .55 })); gouttes.frustumCulled = false; scene.add(gouttes); }
   if (gouttes) gouttes.visible = !!a.gouttes;
 }
@@ -51,14 +54,15 @@ export function construireDecor() {
 }
 
 function enseigne(p, x, y, z, l, style) {
-  const [fond, lettres] = RUBRIQUES.enseigne.modeles[style].c, neon = ['rose', 'vert', 'disco', 'arcade'].includes(style);
+  const [fond, lettres] = RUBRIQUES.enseigne.modeles[style].c, neon = ['rose', 'vert', 'bleu', 'feu', 'disco', 'arcade'].includes(style);
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 144; const c = cv.getContext('2d'), t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const peindre = () => {
     c.shadowBlur = 0; c.fillStyle = fond; c.fillRect(0, 0, 512, 144);
     if (style === 'bois') { c.strokeStyle = 'rgba(58,33,24,.28)'; c.lineWidth = 3; for (let i = 0; i < 9; i++) { c.beginPath(); c.moveTo(0, 8 + i * 17); c.bezierCurveTo(160, i * 17, 330, 20 + i * 16, 512, 8 + i * 17); c.stroke(); } }
+    if (style === 'marbre') { c.strokeStyle = 'rgba(120,116,135,.35)'; for (let i = 0; i < 7; i++) { c.lineWidth = 1 + i % 3 * 2; c.beginPath(); c.moveTo(i * 90 - 60, 0); c.bezierCurveTo(i * 90 + 20, 50, i * 90 - 50, 90, i * 90 + 60, 144); c.stroke(); } }
     c.strokeStyle = lettres; c.lineWidth = style === 'ardoise' ? 4 : 8; c.strokeRect(10, 10, 492, 124); c.font = '96px "Lilita One"'; c.textAlign = 'center'; c.textBaseline = 'middle';
     if (style === 'disco') ['#ff5f8a', '#ffe45c', '#5dffa0', '#5cc8ff', '#ff9a3c'].forEach((k, i) => { c.fillStyle = c.shadowColor = k; c.shadowBlur = 14; c.fillText('O2bof'[i], 122 + i * 66, 78); });
-    else { c.fillStyle = lettres; if (neon) { c.shadowColor = lettres; c.shadowBlur = 26; c.fillText('O2bof', 256, 78); } c.fillText('O2bof', 256, 78); }
+    else { c.fillStyle = lettres; if (style === 'feu') { const d = c.createLinearGradient(0, 40, 0, 116); d.addColorStop(0, '#ffe45c'); d.addColorStop(.55, '#ff9a1f'); d.addColorStop(1, '#ff4a1f'); c.fillStyle = d; } if (neon) { c.shadowColor = lettres; c.shadowBlur = 26; c.fillText('O2bof', 256, 78); } c.fillText('O2bof', 256, 78); }
     t.needsUpdate = true;
   };
   document.fonts.load('96px "Lilita One"').then(peindre, peindre);
@@ -70,6 +74,25 @@ function store(p, n, y, z, T) {
 }
 const roue = (p, x, z, r) => { const w = cylindre(r, r, .4, '#2b2640', x, r, z, p); w.rotation.x = Math.PI / 2; const e = cylindre(r * .45, r * .45, .46, '#ffc93a', x, r, z, p); e.rotation.x = Math.PI / 2; };
 
+const PARASOL = [2.35, 0, 2.5];
+const forme = (pts) => { const f = new THREE.Shape(); f.moveTo(...pts[0]); pts.slice(1).forEach((p) => p.length > 2 ? f.bezierCurveTo(...p) : f.lineTo(...p)); return new THREE.ShapeGeometry(f, 5); };
+const FORMES = {
+  etoiles: () => forme(Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .22 : .5; return [Math.cos(a) * r, Math.sin(a) * r]; })),
+  coeurs: () => forme([[0, -.48], [-.75, .05, -.45, .62, 0, .25], [.45, .62, .75, .05, 0, -.48]]),
+  flammes: () => forme([[-.5, -.5], [-.6, .1, -.2, .1, -.28, .75], [.1, .5, .05, .1, .12, .1], [.2, .3, .16, .4, .22, .5], [.6, .1, .55, -.2, .5, -.5]]),
+};
+// Le motif suit une bande sur le flanc, et décore aussi la cabine.
+function peindreMotif(g, id, { x: [x0, x1], l, z, cabine }) {
+  if (id === 'rien') return; const C = RUBRIQUES.motif.modeles[id].c, plat = (geo, c, x, y, t, dz = 0) => { const m = piece(geo, c, x, y, z + dz, g); m.scale.set(t, t, 1); m.castShadow = false; return m; };
+  const poser = (x, y, t, i) => {
+    if (id === 'pois') plat(new THREE.CircleGeometry(.4, 20), C[0], x, y, t);
+    else if (id === 'rayures') plat(new THREE.PlaneGeometry(.42, 1.15), C[0], x, y, t).rotation.z = -.35;
+    else if (id === 'damier') for (const [a, b, c] of [[-.25, .25, 0], [.25, .25, 1], [-.25, -.25, 1], [.25, -.25, 0]]) plat(new THREE.PlaneGeometry(.5, .5), C[c], x + a * t, y + b * t, t);
+    else if (id === 'fleurs') { for (let k = 0; k < 5; k++) plat(new THREE.CircleGeometry(.2, 12), C[0], x + Math.cos(k * 1.257 + i) * .27 * t, y + Math.sin(k * 1.257 + i) * .27 * t, t); plat(new THREE.CircleGeometry(.17, 12), C[1], x, y, t, .01); }
+    else { const e = id === 'etoiles' && i % 2 ? .7 : 1; plat(FORMES[id](), C[0], x, y, t * e); if (id === 'flammes') plat(FORMES[id](), C[1], x, y - t * .16, t * .6, .01); }
+  };
+  for (const [y, t] of l) { const n = Math.round((x1 - x0) / (id === 'damier' ? t : t * 1.45)); for (let i = 0; i <= n; i++) poser(x0 + (x1 - x0) * i / n, y, t * 1.02, i); if (cabine) for (const q of [-.45, .1]) poser(cabine + q, y, t, q > 0 ? 1 : 0); }
+}
 let vehicule;
 let objets = [];
 // meteo : remplace l'ambiance choisie le temps d'une journée (pluie).
@@ -109,7 +132,11 @@ export function poserVehicule(etat, deco = etat.deco, meteo = null) {
   }
   if (a.includes('enseigne')) { const n = 13, l = 5; for (let i = 0; i < n; i++) boule(.1, ['#ffc93a', '#ff6a5a', '#8fdcf5', '#d9f23c'][i % 4], -l / 2 + i * l / (n - 1), 4.02 - Math.sin((i % 4) / 4 * Math.PI) * .16, 1.2, g); }
   if (etat.recettes.includes('fromages')) { cylindre(.32, .32, .22, '#ffd45c', 1.9, camion ? 2.1 : 2.3, 1.25, g); cylindre(.24, .24, .18, '#fff6ea', 1.9, camion ? 2.3 : 2.5, 1.25, g); }
-  if (a.includes('parasol')) { const p = groupe(3.1, 0, 4, g); cylindre(.05, .05, 2.8, '#fff6ea', 0, 1.4, 0, p, 10); for (let i = 0; i < 8; i++) { const m = piece(new THREE.ConeGeometry(1.15, .5, 2, 1, true, i * Math.PI / 4, Math.PI / 4), i % 2 ? '#fff6ea' : '#ffb02e', 0, 2.85, 0, p); } boule(.08, '#ffb02e', 0, 3.14, 0, p); }
+  peindreMotif(g, deco.choix.motif, camion ? (gros || luxe ? { x: [-3, 2.8], l: [[1.52, .4]], z: 1.32, cabine: -4.05 } : { x: [-2.15, 2.6], l: [[1.2, .4]], z: 1.3, cabine: -3.25 }) : { x: [-2.2, 2.2], l: [[1.72, .4], [.98, .34]], z: 1.12 });
+  // Derrière la file, entre le comptoir et le four : il abrite les clients sans cacher personne.
+  if (a.includes('parasol')) { const p = groupe(...PARASOL, g); cylindre(.05, .05, 3.1, '#fff6ea', 0, 1.55, 0, p, 10); cylindre(.28, .32, .14, '#c9c4bb', 0, .15, 0, p); for (let i = 0; i < 8; i++) piece(new THREE.ConeGeometry(1.05, .46, 2, 1, true, i * Math.PI / 4, Math.PI / 4), i % 2 ? '#fff6ea' : '#ffb02e', 0, 3.2, 0, p); boule(.08, '#ffb02e', 0, 3.47, 0, p); }
+  if (a.includes('cafe')) { const c = groupe(camion ? -1.25 : -1.6, camion ? (gros || luxe ? 2.04 : 2) : 2.2, camion ? 1.5 : 1.2, g); boite(.52, .5, .4, '#c0392b', 0, .27, 0, c, .08); boite(.54, .08, .42, '#d9dbe4', 0, .54, 0, c, .03); cylindre(.05, .05, .14, '#2b2833', 0, .2, .22, c); cylindre(.06, .05, .1, '#ffffff', 0, .06, .24, c); }
+  if (a.includes('vitrine')) { const v = groupe(1.75, 2.04, 1.5, g); boite(1.1, .08, .46, '#e0b04a', 0, .04, 0, v, .02); boite(1.1, .05, .46, '#e0b04a', 0, .52, 0, v, .02); for (const x of [-.53, .53]) boite(.03, .46, .44, '#bfe9fa', x, .28, 0, v, .01); boite(1.06, .44, .02, '#d9f3fc', 0, .28, -.2, v, .01); for (let i = 0; i < 4; i++) { const x = -.38 + i * .25; boite(.19, .12, .24, '#f3dcb0', x, .14, 0, v, .02); boite(.195, .04, .245, '#5a3524', x, .22, 0, v, .02); } }
   fondre(g);
   objets.forEach(detruire); objets = deco.objets.map((id) => OBJETS3D[id]?.({ camion, grand: gros || luxe, toit: gros || luxe ? 4.1 : camion ? 3.9 : 4 })).filter(Boolean);
   ambiance(meteo ?? deco.choix.ambiance);

@@ -28,11 +28,11 @@ export function travailler(s, dt, outils) {
   const a = s.associe; if (!a) return;
   for (const p of postes(s.etat)) a.temps[p] += dt;
   if (a.delai > 0) { a.delai -= dt; return; }
-  const gaffe = (p) => s.alea() < GAFFE[niv(s, p)];
+  const gaffe = (p) => s.alea() < GAFFE[niv(s, p)] * (s.etat.ameliorations.includes('oreillette') ? .5 : 1);
   if (enPoste(s, 'four')) {
     for (const [place, p] of s.four.entries()) {
       if (!p) continue;
-      if (p.vise === undefined) { p.gaffe = gaffe('four'); p.vise = !p.gaffe ? PARFAITE + .3 + s.alea() * .9 : s.alea() < .5 ? PARFAITE - 1.2 : CRAMEE + .7; }
+      if (p.vise === undefined) { p.gaffe = gaffe('four'); p.vise = !p.gaffe ? PARFAITE + .3 + s.alea() * .9 : s.alea() < .5 ? PARFAITE - 1.2 : (s.cramee ?? CRAMEE) + .7; }
       if (p.temps >= p.vise) { const resultat = outils.sortir(s, place); a.delai = .6; s.evenements.push({ type: 'sortie', place, client: p.id, gaffe: p.gaffe, resultat }); return; }
     }
   }
@@ -53,5 +53,5 @@ export function travailler(s, dt, outils) {
 export function progresser(etat, s) {
   if (!etat.associe || !s.associe) return;
   const t = s.associe.temps, poste = POSTES.reduce((x, y) => t[y] > t[x] ? y : x);
-  etat.associe.xp[poste]++;
+  etat.associe.xp[poste] += etat.ameliorations.includes('oreillette') ? 2 : 1;
 }

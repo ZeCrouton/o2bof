@@ -2,7 +2,7 @@
 export const RECETTES = {
   margherita: { nom: 'Margherita', prix: 8, achat: 0, ingredients: ['tomate', 'mozza', 'basilic'] },
   reine: { nom: 'Reine', prix: 10, achat: 0, ingredients: ['tomate', 'mozza', 'jambon', 'champignon'] },
-  jardin: { nom: 'Du jardin', prix: 9, achat: 0, ingredients: ['tomate', 'mozza', 'champignon', 'olive'] },
+  jardin: { nom: 'Forestière', prix: 9, achat: 0, ingredients: ['tomate', 'mozza', 'champignon', 'olive'] },
   napolitaine: { nom: 'Napolitaine', prix: 11, achat: 150, ingredients: ['tomate', 'mozza', 'anchois', 'olive'] },
   fromages: { nom: '4 fromages', prix: 12, achat: 220, ingredients: ['mozza', 'chevre', 'bleu', 'emmental'] },
   diavola: { nom: 'Diavola', prix: 12, achat: 260, ingredients: ['tomate', 'mozza', 'chorizo', 'poivron'] },

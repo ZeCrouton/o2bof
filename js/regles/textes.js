@@ -126,6 +126,10 @@ export const PHRASES = {
   gaffeFour: ['C’est… rustique.', 'J’ai cligné des yeux.', 'On dira que c’est une spécialité.', 'Je l’avais dit, qu’il fallait me surveiller.'],
   gaffePate: ['Elle m’a glissé des mains !', 'La règle des cinq secondes, ça compte ?', 'Le pigeon est content, lui.'],
   gaffeTelephone: ['Je crois qu’il est vexé.', 'J’ai raccroché au milieu. Il a rappelé.', 'Ça captait mal. Ou c’était moi.'],
+  chefFache: ['Mais c’est pas vrai !', 'Oh non. Pas encore.', 'Je t’ai VU.', 'Mamma mia…', 'On en reparle ce soir.', 'Je ne dis rien. Je souffle.', 'C’était la bonne, en plus !'],
+  chefHonte: ['Bon. Ça, c’est moi.', 'Personne n’a rien vu.', 'Je l’ai laissée bronzer.', 'Aïe aïe aïe…'],
+  chefOups: ['C’est un nouveau chapeau.', 'Je l’ai fait exprès.', 'Qui a éteint la lumière ?', 'À la maison, ça marche.'],
+  moqueur: ['Joli chapeau !', 'Je peux garnir ?', 'Ah, l’artiste !'],
   rush: ['Y a du monde, là, non ?', 'On tient, on tient !', 'Qui a invité tout le quartier ?', 'Respire. Garnis. Respire.'],
 };
 export const REACTIONS = {
