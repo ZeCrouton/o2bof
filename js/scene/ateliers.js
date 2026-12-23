@@ -2,7 +2,7 @@
 import { THREE, scene, piece, boite, boule, cylindre, tore, groupe, fondre, detruire, photographier } from './base.js';
 const Y = 1.34, TX = -4, TZ = 2.1; // dessus de la table
 export const HAUT = Y;
-let pate, cercle, dechirure, plaie, fissures = [], eponge, taches = [], flammes = [], fumee = [], places = [], feu = .4, chantier, bouche, four, robot;
+let pate, cercle, dechirure, plaie, fissures = [], eponge, taches = [], flammes = [], fumee = [], places = [], feu = .4, chantier, bouche, four, robot, etabli;
 
 export function construireAteliers() {
   const t = groupe(TX, 0, TZ);
@@ -10,7 +10,7 @@ export function construireAteliers() {
   for (const x of [-1.4, 1.4]) for (const z of [-1, 1]) cylindre(.1, .1, 1.2, '#8a5a3b', x, .6, z, t, 10);
   [['#d23a28', -1.35, -.95], ['#fff6ea', -.75, -1.02], ['#3f8f2f', .75, -1.02], ['#f0a0a0', 1.35, -.95]].forEach(([c, x, z]) => { cylindre(.24, .18, .22, '#7ec8e3', x, 1.44, z, t); boule(.21, c, x, 1.54, z, t).scale.y = .1; });
   for (const [x, z, r] of [[-1.3, .85, .1], [1.25, .6, .13], [1.4, 1, .08]]) boule(r, '#fff6e4', x, 1.34, z, t).scale.y = r * .3;
-  fondre(t);
+  fondre(t); etabli = t;
   pate = groupe(TX, Y, TZ + .1); cylindre(.62, .66, .14, '#f7dca4', 0, .06, 0, pate, 40); const b = tore(.6, .075, '#efcf8c', 0, .12, 0, pate); b.rotation.x = Math.PI / 2;
   dechirure = boule(.16, '#c98d4e', .12, .14, .1, pate); dechirure.scale.set(.2, .02, .1);
   // Fissures et grande déchirure : des formes plates aux bords en dents de scie, où l'on voit la table.
@@ -35,6 +35,9 @@ export function construireAteliers() {
   robot = groupe(TX, 0, TZ + 1.75); const r = groupe(0, 0, 0, robot); cylindre(.42, .46, .24, '#eef0f8', 0, .2, 0, r); cylindre(.3, .34, .08, '#2f9ae8', 0, .35, 0, r); for (const q of [-1, 1]) { boule(.075, '#241a4d', q * .13, .24, .42, r); boule(.03, '#ffffff', q * .13 + .02, .27, .48, r); } cylindre(.025, .025, .3, '#241a4d', 0, .52, -.1, r, 8); boule(.07, '#d9f23c', 0, .7, -.1, r); cylindre(.5, .5, .05, '#7ec8e3', 0, .05, 0, r); fondre(r);
   montrer('rien');
 }
+
+// La terrasse prend toute la place : le poste de travail s'efface.
+export function ranger(cache) { etabli.visible = four.visible = !cache; materiel?.forEach((g) => { g.visible = !cache; }); if (cache) { montrer('rien'); robot.visible = false; table(false); } }
 
 export function montrer(quoi) {
   pate.visible = cercle.visible = quoi === 'pate'; chantier.visible = quoi === 'garniture'; eponge.visible = quoi === 'nettoyage';
@@ -86,6 +89,8 @@ export function auFour(place, ingredients) {
   const g = places[place]; g.clear(); if (g.userData.pate) g.userData.pate.dispose(); g.userData.pate = null; if (!ingredients) return;
   base(g); ingredients.forEach((i) => { const c = groupe(0, 0, 0, g); c.rotation.y = angle(i); GARNIR[i](c); }); g.scale.setScalar(.34);
 }
+// Une pizza cuite, à lancer.
+export function pizzaVolante(ingredients, p) { const g = groupe(0, 0, 0, p); base(g); g.userData.pate.color.copy(DORE); ingredients.forEach((i) => { const c = groupe(0, 0, 0, g); c.rotation.y = angle(i); GARNIR[i](c); }); return fondre(g); }
 const portraits = new Map();
 // La vraie pizza, avec ses garnitures, à un degré de cuisson : 0 crue, 1 dorée, 2 brûlée.
 export function portrait(ingredients, degre) {

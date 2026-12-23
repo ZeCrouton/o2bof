@@ -31,5 +31,6 @@ export const son = {
   klaxon: () => { for (const t of [0, .22]) { note(392, t, t ? .4 : .16, .1, 'square'); note(494, t, t ? .4 : .16, .08, 'square'); } },
   fanfare: () => { zik?.baisser(3.5); [[523, 0], [659, .14], [784, .28], [1047, .46], [784, .74], [1047, .9]].forEach(([f, t], i) => { const d = i === 5 ? .9 : .22; note(f, t, d, .13); note(f / 2, t, d, .09, 'square'); note(f * 1.5, t, d, .04); }); },
   petard: () => { souffle(.4, 900 + Math.random() * 1600, .22); },
+  lance: () => souffle(.28, 1300, .22), boing: () => note(170, 0, .22, .16, 'sine', 560), plaf: () => { souffle(.14, 300, .5); note(140, 0, .12, .16, 'sine', 70); }, monte: (n) => { const f = 523 * 2 ** (Math.min(n, 12) / 12 * 1.2); note(f, 0, .12, .12); note(f * 1.5, .07, .2, .1); },
   caisse: () => { note(1568, 0, .09, .09, 'square'); note(2093, .07, .3, .07); },
 };

@@ -65,19 +65,21 @@ const VUES = {
   associe: [V(2.9, 3.2, 5.6), V(2.05, 1.9, -.35), .5],
   vitrine: [V(1.2, 5, 13.2), V(-.7, 2.3, -.5), .5],
   parade: [V(2.2, 4.6, 11.4), V(-1.6, 2.5, -2.6), .08],
+  terrasse: [V(0, 8.7, 14.3), V(0, 1.1, 2.9), 0],
   four: [V(4.1, 3.1, 4.4), V(3.75, 1.35, -.6), .2],
   table: [V(-4, 5.7, 5.9), V(-4, 1.2, 1.9), .06],
   garniture: [V(-4, 4.9, 5.2), V(-4, 1.3, 1.95), .33],
 };
 let but = VUES.menu, decalage = .1;
 const regard = but[1].clone(); camera.position.copy(but[0]);
-export function vue(nom) { but = VUES[nom]; }
+export function vue(nom) { const large = but === VUES.terrasse; but = VUES[nom]; if (large !== (but === VUES.terrasse)) taille(); }
 
 export const dimensions = { l: 1, h: 1, paysage: false };
 export function taille() {
   const l = innerWidth, h = innerHeight; Object.assign(dimensions, { l, h, paysage: l > h && h < 600 });
   rendu.setSize(l, h); camera.aspect = l / h;
   camera.fov = Math.min(72, Math.max(38, 2 * Math.atan(Math.tan(20 * Math.PI / 180) / (l / h)) * 180 / Math.PI));
+  if (but === VUES.terrasse) camera.fov = Math.max(camera.fov, 66);
   camera.updateProjectionMatrix();
 }
 export function init(el) {
@@ -100,13 +102,14 @@ export function boucle(f) {
     f(dt, t / 1000);
     const k = calme.matches ? 1 : 1 - Math.exp(-5 * dt), { l, h, paysage } = dimensions;
     camera.position.lerp(but[0], k); regard.lerp(but[1], k); camera.lookAt(regard); decalage += (but[2] - decalage) * k;
-    if (paysage) camera.setViewOffset(l, h, 170, 0, l, h); else camera.setViewOffset(l, h, 0, h * decalage * .5, l, h);
+    if (paysage && but !== VUES.terrasse) camera.setViewOffset(l, h, 170, 0, l, h); else camera.setViewOffset(l, h, 0, h * decalage * .5, l, h);
     rendu.render(scene, camera);
   });
 }
 // Position à l'écran d'un point de la scène, ou null s'il est hors champ.
 const proj = new THREE.Vector3();
 export function ecran(x, y, z) { proj.set(x, y, z).project(camera); return Math.abs(proj.x) > .95 || Math.abs(proj.y) > .95 || proj.z > 1 ? null : [(proj.x + 1) / 2 * dimensions.l, (1 - proj.y) / 2 * dimensions.h]; }
+export function ecranBrut(x, y, z) { proj.set(x, y, z).project(camera); return [(proj.x + 1) / 2 * dimensions.l, (1 - proj.y) / 2 * dimensions.h]; }
 const rayon = new THREE.Raycaster(), plan = new THREE.Plane(), pt = new THREE.Vector2();
 // Point touché sur un plan horizontal à la hauteur y.
 export function viser(px, py, y, cible = new THREE.Vector3()) {
