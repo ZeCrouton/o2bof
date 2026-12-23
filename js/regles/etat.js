@@ -2,16 +2,30 @@
 export const CLE = 'o2bof.v1', SECOURS = 'o2bof.secours';
 const ILLISIBLE = 'o2bof.illisible', ANCIENNE = 'o2bof.ancienne';
 import { DE_BASE, RECETTES, reparerCarte } from './recettes.js';
+import { VEHICULES, LIEUX } from './vehicules.js';
+import { IMPREVUS } from './imprevus.js';
+import { TROPHEES, DEFIS, totauxNeufs } from './succes.js';
 import { decoNeuve, lireDeco } from './deco.js';
-export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve() });
+export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null });
 
 const nombre = (x, defaut, min) => Number.isFinite(x) && x >= min ? x : defaut;
 const liste = (x, garde) => Array.isArray(x) ? x.filter(garde) : [];
 
+const lireLieu = (e) => typeof e.lieu === 'string' && Object.hasOwn(LIEUX, e.lieu) && LIEUX[e.lieu].rang <= (VEHICULES[e.vehicule]?.rang ?? 1) ? e.lieu : 'village';
+// Avant la 1.6, rien n'était compté : on repart de ce que la partie laisse deviner.
+function lireTotaux(e) {
+  const t = totauxNeufs(); if (e.totaux && typeof e.totaux === 'object') { for (const k of Object.keys(t)) t[k] = nombre(e.totaux[k], 0, 0); return t; }
+  const a = liste(e.avis, (x) => Number.isFinite(x?.note)); return { ...t, jours: Math.max(0, Math.floor(nombre(e.jour, 1, 1)) - 1), avis: a.length, pizzas: a.length, parfaites: a.filter((x) => x.note >= 5).length };
+}
+function lireMatin(m) {
+  const d = m?.defi; if (!Number.isFinite(m?.jour) || !d || !Object.hasOwn(DEFIS, d.id) || !Number.isFinite(d.but) || !Number.isFinite(d.gain) || (d.id === 'recette' && !Object.hasOwn(RECETTES, d.r))) return null;
+  return { jour: m.jour, imprevu: typeof m.imprevu === 'string' && Object.hasOwn(IMPREVUS, m.imprevu) ? m.imprevu : null, defi: { id: d.id, but: d.but, r: d.r ?? null, gain: d.gain } };
+}
 function lireAssocie(a) {
   if (!a || typeof a !== 'object') return null;
   const xp = (p) => Math.floor(nombre(a.xp?.[p], 0, 0));
-  return { poste: ['four', 'pate', 'telephone'].includes(a.poste) ? a.poste : 'four', xp: { four: xp('four'), pate: xp('pate'), telephone: xp('telephone') } };
+  const second = ['four', 'pate', 'telephone'].includes(a.second) ? { second: a.second } : {};
+  return { poste: ['four', 'pate', 'telephone'].includes(a.poste) ? a.poste : 'four', ...second, xp: { four: xp('four'), pate: xp('pate'), telephone: xp('telephone') } };
 }
 
 // Articles retirés de la boutique : remplacés sans rien repayer.
@@ -27,15 +41,21 @@ function analyser(texte) {
       v: 1,
       argent: nombre(e.argent, 0, 0),
       jour: Math.floor(nombre(e.jour, 1, 1)),
-      vehicule: e.vehicule === 'camion' ? 'camion' : n.vehicule,
+      vehicule: typeof e.vehicule === 'string' && Object.hasOwn(VEHICULES, e.vehicule) ? e.vehicule : n.vehicule,
       ameliorations: [...new Set(liste(e.ameliorations, (x) => typeof x === 'string' && x !== 'fromages').map((x) => ECHANGES[x] ?? x))],
-      avis: liste(e.avis, (a) => a && Number.isFinite(a.note) && typeof a.texte === 'string').map((a) => ({ ...a, note: Math.max(1, Math.min(5, Math.round(a.note))) })),
+      avis: liste(e.avis, (a) => a && Number.isFinite(a.note) && typeof a.texte === 'string').map((a) => ({ ...a, note: Math.max(1, Math.min(5, Math.round(a.note))), ...('poids' in a && { poids: a.poids === 5 ? 5 : 1 }) })),
       sale: e.sale === true,
       son: e.son !== false,
       associe: lireAssocie(e.associe),
       recettes,
       carte: reparerCarte(Array.isArray(e.carte) ? e.carte : [...DE_BASE, ...recettes], recettes),
       deco: lireDeco(e.deco),
+      lieu: lireLieu(e),
+      totaux: lireTotaux(e),
+      trophees: [...new Set(liste(e.trophees, (x) => typeof x === 'string' && Object.hasOwn(TROPHEES, x)))],
+      cadeau: { date: typeof e.cadeau?.date === 'string' ? e.cadeau.date : '', n: Math.floor(nombre(e.cadeau?.n, 0, 0)) },
+      derniers: liste(e.derniers, (x) => typeof x === 'string' && Object.hasOwn(IMPREVUS, x)).slice(-3),
+      matin: lireMatin(e.matin),
       livreurs: [...new Set(liste(e.livreurs, (x) => ['velo', 'pied', 'scooter'].includes(x)))],
     };
   } catch { return null; }
@@ -61,7 +81,7 @@ export const ancienne = (stockage) => analyser(lire(stockage, ANCIENNE));
 // Code à garder ailleurs (message, note) pour changer de téléphone.
 const DEBUT = 'O2BOF-';
 export function exporter(etat) {
-  const court = { ...etat, avis: etat.avis.slice(-30).map((a) => ({ note: a.note, texte: '' })) };
+  const court = { ...etat, avis: etat.avis.slice(-30).map((a) => ({ note: a.note, texte: '', ...(a.poids && { poids: a.poids }) })) };
   return DEBUT + btoa(JSON.stringify(court));
 }
 export function importer(code) {

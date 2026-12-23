@@ -3,6 +3,9 @@ import { RECETTES, carte } from './recettes.js';
 import { composerAvis, moyenne } from './avis.js';
 import { CLIENTS } from './textes.js';
 import { etatCuisson } from './cuisson.js';
+import { VEHICULES, LIEUX } from './vehicules.js';
+import { preparer, effets, marquer, vivre, reagir } from './imprevus.js';
+import { statsNeuves, noterVente } from './succes.js';
 import { garage, rouler, LIVREURS, SUPPLEMENT, APPELS } from './livraison.js';
 import { equiper, travailler, lenteur, pateFraiche } from './associe.js';
 
@@ -27,22 +30,24 @@ export function intervalle(p, jour) {
 }
 
 export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.random) {
-  const camion = etat.vehicule === 'camion';
-  return {
-    t: 0, etat, alea, pates, chaleur, sale: etat.sale, max: (camion ? 5 : 4) + (moyenne(etat.avis) >= 4.5 ? 1 : 0) + (etat.livreurs.length ? 1 : 0), foule: affluence(etat.avis) * (etat.associe ? .85 : 1), associe: equiper(etat), boites: [], livreurs: garage(etat), evenements: [],
-    commandes: [], venus: [], four: Array((camion ? 3 : 2) + (etat.ameliorations.includes('grandfour') ? 1 : 0)).fill(null), avis: [], appel: null, petrin: 0,
+  const v = VEHICULES[etat.vehicule], l = LIEUX[etat.lieu], x = effets(etat.matin?.jour === etat.jour ? etat.matin.imprevu : null);
+  const s = {
+    t: 0, etat, alea, pates, chaleur, sale: etat.sale, max: Math.min(7, v.max + (moyenne(etat.avis) >= 4.5 ? 1 : 0) + (etat.livreurs.length ? 1 : 0)), foule: affluence(etat.avis) * (etat.associe ? .85 : 1) * l.foule * x.foule, calme: l.patience * x.patience, appels: l.appels * x.appels, prix: v.prix * l.prix, panne: 0, stats: statsNeuves(), associe: equiper(etat), boites: [], livreurs: garage(etat), evenements: [],
+    commandes: [], venus: [], four: Array(v.places + (etat.ameliorations.includes('grandfour') ? 1 : 0)).fill(null), avis: [], appel: null, petrin: 0,
     recette: 0, ventes: 0, partis: 0, enfournees: 0, id: 0, fini: false,
     prochaine: 2, prochainAppel: etat.jour >= 2 ? (etat.livreurs.length ? 12 : 40) + 10 * alea() : Infinity,
   };
+  s.imprevu = preparer(s);
+  return s;
 }
 
 const recents = (s) => [...s.etat.avis.slice(-60), ...s.avis];
 
-function nouvelle(s, canal, livraison = false) {
+function nouvelle(s, canal, livraison = false, voulu = marquer(s, canal)) {
   const choix = carte(s.etat), prendre = (t) => t[Math.min(t.length - 1, Math.floor(s.alea() * t.length))];
   const absents = CLIENTS.filter((n) => !s.commandes.some((c) => c.client === n)), nouveaux = absents.filter((n) => !s.venus.includes(n)), libres = nouveaux.length ? nouveaux : absents;
-  const c = { id: ++s.id, recette: prendre(choix), client: prendre(libres), canal, livraison, attente: 0, auFour: false,
-    patience: patience(s.etat.jour, livraison ? 'livraison' : canal) * (s.etat.ameliorations.includes('parasol') ? 1.2 : 1) };
+  const c = { id: ++s.id, recette: voulu.recette ?? prendre(choix), client: voulu.client ?? prendre(libres), ...(voulu.special && { special: voulu.special }), canal, livraison, attente: 0, auFour: false,
+    patience: patience(s.etat.jour, livraison ? 'livraison' : canal) * (s.etat.ameliorations.includes('parasol') ? 1.2 : 1) * s.calme * (voulu.patience ?? 1) };
   s.commandes.push(c); s.venus.push(c.client);
   return c;
 }
@@ -66,19 +71,21 @@ export function avancer(s, dt) {
   if (ouvert && !s.appel && s.t >= s.prochainAppel && occupe() < s.max) {
     const equipe = s.etat.livreurs.length;
     s.appel = { reste: SONNERIE, livraison: equipe > 0 && s.alea() < .8 };
-    s.prochainAppel = s.t + APPELS[equipe] * (1 + .5 * s.alea());
+    s.prochainAppel = s.t + APPELS[equipe] * s.appels * (1 + .5 * s.alea());
   }
-  if (s.appel && (s.appel.reste -= dt) <= 0) { s.appel = null; s.avis.push(composerAvis({ telephone: true }, s.alea, undefined, recents(s))); }
+  if (s.appel && (s.appel.reste -= dt) <= 0) { s.appel = null; s.stats.rates++; s.stats.serie = 0; s.avis.push(composerAvis({ telephone: true }, s.alea, undefined, recents(s))); }
+  vivre(s, dt, { nouvelle });
   const calme = lenteur(s);
   for (const c of [...s.commandes]) {
     c.attente += dt * calme;
     if (c.attente > c.patience) {
       s.commandes.splice(s.commandes.indexOf(c), 1);
       s.partis++; s.boites = s.boites.filter((b) => b.id !== c.id);
-      s.avis.push(composerAvis({ parti: true, recette: c.recette, secondes: Math.round(c.attente) }, s.alea, c.client, recents(s)));
+      const avis = composerAvis({ parti: true, recette: c.recette, secondes: Math.round(c.attente) }, s.alea, c.client, recents(s));
+      s.stats.serie = 0; if (c.special) reagir(s, c, avis); s.avis.push(avis);
     }
   }
-  for (const p of s.four) if (p) p.temps += dt * s.chaleur;
+  if (!s.panne) for (const p of s.four) if (p) p.temps += dt * s.chaleur;
   travailler(s, dt, { sortir, decrocher });
   rouler(s, dt, (b, id) => { const c = s.commandes.find((x) => x.id === b.id); return c ? encaisser(s, c, b, { livreur: id, secouee: b.secouee }) : null; });
   if (s.petrin > 0 && (s.petrin -= dt) <= 0) { s.petrin = 0; s.pates += 3; }
@@ -125,9 +132,11 @@ export function sortir(s, place) {
 function encaisser(s, c, { recette, cuisson, erreurs, manque = [], trop = [] }, { livreur, secouee = false } = {}) {
   const a = s.etat.ameliorations, q = LIVREURS[livreur];
   const avis = composerAvis({ attenteRatio: c.attente / c.patience, cuisson, erreurs, manque, trop, recette, secondes: Math.round(c.attente), secouee, livreur, sale: s.sale && !livreur, associe: !!s.associe }, s.alea, c.client, recents(s));
-  const prix = Math.round(RECETTES[recette].prix * (s.etat.vehicule === 'camion' ? 1.2 : 1));
+  const prix = Math.round(RECETTES[recette].prix * s.prix);
   const vente = prix + pateFraiche(s) + (a.includes('grandfour') ? 2 : 0) + (q ? SUPPLEMENT : 0) + (q?.pourboire && avis.note >= 4 ? q.pourboire : 0) + (avis.note === 5 ? 2 + (a.includes('enseigne') ? 2 : 0) : 0);
   s.commandes.splice(s.commandes.indexOf(c), 1);
+  if (c.special) reagir(s, c, avis);
+  noterVente(s, c, { avis, cuisson, recette, livreur });
   s.avis.push(avis); s.ventes++; s.recette += vente;
   return { cuisson, erreurs, secouee, perdue: false, vente, avis, id: c.id };
 }

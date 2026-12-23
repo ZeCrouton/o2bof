@@ -1,24 +1,44 @@
 import { figer, reprendre } from './service.js';
 import { progresser } from './associe.js';
+import { LIEUX, rang } from './vehicules.js';
+import { tirerImprevu, soiree } from './imprevus.js';
+import { tirerDefi, valeurDefi, texteDefi, decerner } from './succes.js';
 const PHASES = ['four', 'pate', 'service', 'nettoyage', 'bilan', 'boutique'];
 // Le robot laveur fait le ménage : on passe directement à la caisse.
 export const phaseSuivante = (p, ameliorations = []) => p === 'service' && ameliorations.includes('robot') ? 'bilan' : PHASES[(PHASES.indexOf(p) + 1) % PHASES.length];
 export const INGREDIENTS = 2.5, EMPLACEMENT = 15, PROPRE = .8;
 
 // ratio : taille de la pâte par rapport au cercle visé.
-export const resultatPate = (ratio) => ratio > 1.12 ? { nom: 'trouée', nb: 2 } : ratio >= .9 ? { nom: 'parfaite', nb: 5 } : { nom: 'petite', nb: 3 };
 
-export function bilan(s) {
-  const ingredients = s.enfournees * INGREDIENTS;
-  return { recette: s.recette, ingredients, emplacement: EMPLACEMENT, net: s.recette - ingredients - EMPLACEMENT };
+// Chaque matin, un défi et peut-être un imprévu. Rend false si c'est déjà fait.
+export function preparerMatin(etat, alea = Math.random) {
+  if (etat.matin?.jour === etat.jour) return false;
+  const imprevu = tirerImprevu(etat, alea), defi = tirerDefi(etat, alea);
+  if (imprevu) etat.derniers = [...etat.derniers, imprevu].slice(-3);
+  etat.matin = { jour: etat.jour, imprevu, defi };
+  return true;
+}
+
+export function bilan(s, lieu = 'village') {
+  const ingredients = s.enfournees * INGREDIENTS, emplacement = LIEUX[lieu].loyer;
+  return { recette: s.recette, ingredients, emplacement, extras: [], net: s.recette - ingredients - emplacement };
 }
 export function cloturer(etat, s, proprete) {
-  const b = bilan(s);
+  const b = bilan(s, etat.lieu), t = etat.totaux, d = etat.matin?.jour === etat.jour ? etat.matin.defi : null, st = s.stats, vrais = s.avis.length;
+  if (s.imprevu) b.extras.push(...soiree(s, rang(etat)));
+  if (d && st) { const v = valeurDefi(d, s); b.defi = { texte: texteDefi(d), valeur: v, but: d.but, reussi: v >= d.but }; if (b.defi.reussi) { b.extras.push({ nom: 'Défi réussi', montant: d.gain }); t.defis++; } }
+  if (s.imprevu?.id === 'faux') b.signalements = 2;
+  if (s.imprevu?.id === 'critique') b.critique = s.imprevu.note ?? null;
+  b.net += b.extras.reduce((x, y) => x + y.montant, 0);
   etat.argent = Math.max(0, etat.argent + b.net);
-  etat.avis = [...etat.avis, ...s.avis].slice(-60);
+  etat.avis = [...etat.avis, ...s.avis].slice(-100);
   etat.sale = proprete < PROPRE;
   progresser(etat, s);
+  t.jours++; t.avis += vrais; t.pizzas += s.ventes; t.gains += Math.max(0, s.recette); t.meilleur = Math.max(t.meilleur, s.recette);
+  if (st) { t.parfaites += st.parfaites; t.livrees += st.livrees; t.serie = Math.max(t.serie, st.serieMax); if (!s.partis && !st.rates && s.ventes >= 5) t.sansDepart++; }
+  if (b.critique === 5) t.critiques++;
   etat.jour++;
+  b.trophees = decerner(etat);
   return b;
 }
 

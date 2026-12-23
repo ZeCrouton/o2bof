@@ -60,7 +60,8 @@ export function composerAvis(criteres, alea, client = pioche(CLIENTS, alea), dej
 
 export function moyenne(avis) {
   const d = avis.slice(-30);
-  return d.length ? d.reduce((s, a) => s + a.note, 0) / d.length : null;
+  const poids = d.reduce((s, a) => s + (a.poids ?? 1), 0); // l'avis d'un critique compte plusieurs fois
+  return d.length ? d.reduce((s, a) => s + a.note * (a.poids ?? 1), 0) / poids : null;
 }
 
 // Une seule réponse par avis. Modifie la note de l'avis.

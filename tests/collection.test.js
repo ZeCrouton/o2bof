@@ -23,7 +23,7 @@ test('anciennes parties : 4 fromages conservée, carte réparée', () => {
   assert.deepEqual(lire({ carte: ['truffe', 'zzz'] }).carte, ['margherita', 'reine', 'jardin']); assert.equal(lire({ recettes: ['truffe'], carte: ['truffe', 'truffe'] }).carte.length, 3);
 });
 test('au moins 45 cosmétiques, un modèle gratuit par rubrique', () => {
-  let n = Object.keys(OBJETS).length; for (const r of Object.values(RUBRIQUES)) { const m = Object.values(r.modeles); assert.equal(m.filter((x) => !x.prix).length, 1); n += m.length - 1; } assert.ok(n >= 45, String(n));
+  let n = Object.values(OBJETS).filter((x) => x.prix < Infinity).length; for (const r of Object.values(RUBRIQUES)) { const m = Object.values(r.modeles); assert.equal(m.filter((x) => !x.prix).length, 1); n += m.filter((x) => x.prix && x.prix < Infinity).length; } assert.ok(n >= 45, String(n));
 });
 test('déco : acheter, porter, ranger, essayer sans acheter', () => {
   const e = { ...etatNeuf(), argent: 500 }, avant = e.deco; assert.equal(essayer(e.deco, 'peinture', 'or').choix.peinture, 'or'); assert.equal(e.deco, avant); assert.equal(e.deco.choix.peinture, 'origine');

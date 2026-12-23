@@ -33,8 +33,9 @@ export function voile(html, reste = false, sorte = '') {
   if (html) { const f = v.querySelector('.feuille'); f.scrollTop = haut; f.focus({ preventScroll: true }); }
 }
 
-export const ticket = (c) => `<button class="ticket" data-ticket="${c.id}">
-  <span class="qui">${c.livraison ? COLIS : c.canal === 'telephone' ? TEL : ''}${c.client}</span><b class="plat">${RECETTES[c.recette].nom}</b><span class="jauge"><i data-patience="${c.id}"></i></span></button>`;
+export const ticket = (c) => `<button class="ticket${c.special && c.special !== 'critique' ? ' vip' : ''}" data-ticket="${c.id}">
+  <span class="qui">${c.livraison ? COLIS : c.canal === 'telephone' ? TEL : ''}<span>${c.client}</span></span><b class="plat">${RECETTES[c.recette].nom}</b><span class="jauge"><i data-patience="${c.id}"></i></span></button>`;
 
-export const avisHtml = (a, i) => `<li class="avis" data-avis="${i}"><div class="ligne"><b>${a.client}</b>${etoiles(a.note)}</div><p>«&nbsp;${a.texte}&nbsp;»</p>${
-  a.reponse ? `<p class="reaction">${a.reaction}</p>` : a.note < 5 ? `<div class="reponses">${['poli', 'geste', 'piquant'].map((r) => `<button data-reponse="${r}" data-i="${i}"><small>${{ poli: 'Poli', geste: 'Pizza offerte, 8 €', piquant: 'Piquant' }[r]}</small>${REPONSES[r][i % REPONSES[r].length]}</button>`).join('')}</div>` : ''}</li>`;
+// enquete : ce soir, on peut signaler un avis qu'on croit faux.
+export const avisHtml = (a, i, enquete = 0) => `<li class="avis" data-avis="${i}"><div class="ligne"><b>${a.client}${a.poids ? ' <small>critique</small>' : ''}</b>${etoiles(a.note)}</div><p>«&nbsp;${a.texte}&nbsp;»</p>${enquete && a.note < 4 && !a.signale ? `<button class="signaler" data-signaler="${i}">Signaler un faux</button>` : ''}${
+  a.reponse ? `<p class="reaction">${a.reaction}</p>` : a.note < 5 ? `<div class="reponses">${['poli', 'geste', 'piquant'].map((r) => `<button data-reponse="${r}" data-i="${i}"><small>${{ poli: 'Poli : 3 chances sur 10 de gagner ★', geste: 'Pizza offerte, 8 € : ★ de plus, c’est sûr', piquant: 'Piquant : une chance sur deux, ★ de plus ou de moins' }[r]}</small>${REPONSES[r][i % REPONSES[r].length]}</button>`).join('')}</div>` : ''}</li>`;

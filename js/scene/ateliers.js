@@ -2,7 +2,7 @@
 import { THREE, scene, piece, boite, boule, cylindre, tore, groupe, fondre } from './base.js';
 const Y = 1.34, TX = -4, TZ = 2.1; // dessus de la table
 export const HAUT = Y;
-let pate, cercle, dechirure, eponge, taches = [], flammes = [], fumee = [], places = [], feu = .4, chantier, bouche, four, robot;
+let pate, cercle, dechirure, plaie, fissures = [], eponge, taches = [], flammes = [], fumee = [], places = [], feu = .4, chantier, bouche, four, robot;
 
 export function construireAteliers() {
   const t = groupe(TX, 0, TZ);
@@ -13,6 +13,10 @@ export function construireAteliers() {
   fondre(t);
   pate = groupe(TX, Y, TZ + .1); cylindre(.62, .66, .14, '#f7dca4', 0, .06, 0, pate, 40); const b = tore(.6, .075, '#efcf8c', 0, .12, 0, pate); b.rotation.x = Math.PI / 2;
   dechirure = boule(.16, '#c98d4e', .12, .14, .1, pate); dechirure.scale.set(.2, .02, .1);
+  // Fissures et grande déchirure : des formes plates aux bords en dents de scie, où l'on voit la table.
+  const fente = (l, e, n, c, y, g) => { const s = new THREE.Shape(), bord = (q, i) => [-l / 2 + l * i / n, q * (Math.sin(i / n * Math.PI) * e * (i % 2 ? 1 : .62) + .004)]; for (let i = 0; i <= n; i++) s[i ? 'lineTo' : 'moveTo'](...bord(1, i)); for (let i = n; i >= 0; i--) s.lineTo(...bord(-1, i + (i % 2 ? .35 : -.35) * (i > 0 && i < n))); const m = piece(new THREE.ShapeGeometry(s), c, 0, y, 0, g); m.rotation.x = -Math.PI / 2; m.castShadow = false; return m; };
+  fissures = [[-.3, -.2, .5], [.28, .12, -.4], [-.05, .34, 1.2], [.1, -.34, 2.4], [-.36, .16, 1.9]].map(([x, z, a]) => { const f = groupe(x, .136, z, pate); f.rotation.y = a; fente(.42, .035, 7, '#b98544', 0, f); return f; });
+  plaie = groupe(0, .14, 0, pate); plaie.rotation.y = .45; fente(1.2, .27, 11, '#d9a95c', 0, plaie); fente(1.1, .2, 11, '#a8703a', .008, plaie); plaie.visible = false;
   cercle = tore(1, .025, new THREE.MeshBasicMaterial({ color: '#d9f23c' }), TX, Y + .03, TZ + .1, scene); cercle.rotation.x = Math.PI / 2; cercle.castShadow = false;
   chantier = groupe(TX, Y, TZ + .1);
   eponge = groupe(TX, Y + .15, TZ); boite(.6, .2, .4, '#ffd45c', 0, 0, 0, eponge, .06); boite(.6, .08, .4, '#4fa35d', 0, -.12, 0, eponge, .03);
@@ -27,7 +31,7 @@ export function construireAteliers() {
   fondre(f);
   for (let i = 0; i < 6; i++) { const m = piece(new THREE.ConeGeometry(.15, .6, 8), new THREE.MeshBasicMaterial({ color: ['#ff7a1f', '#ffc93a', '#ff5a1f'][i % 3] }), -.68 + i * .27, 1.2, 1.36 + (i % 2) * .03, f); m.geometry.translate(0, .3, 0); m.castShadow = false; flammes.push(m); }
   fumee = [0, 1, 2, 3, 4].map(() => { const m = boule(.22, new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .7 }), 0, 3.6, -.4, f); m.castShadow = false; return m; });
-  places = [groupe(-.62, 1.22, 1.72, f), groupe(.05, 1.22, 2.05, f), groupe(.7, 1.22, 1.72, f), groupe(.04, 1.22, 1.36, f)];
+  places = [groupe(-.62, 1.22, 1.72, f), groupe(.05, 1.22, 2.05, f), groupe(.7, 1.22, 1.72, f), groupe(.04, 1.22, 1.36, f), groupe(-.98, 1.22, 1.36, f)];
   robot = groupe(TX, 0, TZ + 1.75); const r = groupe(0, 0, 0, robot); cylindre(.42, .46, .24, '#eef0f8', 0, .2, 0, r); cylindre(.3, .34, .08, '#2f9ae8', 0, .35, 0, r); for (const q of [-1, 1]) { boule(.075, '#241a4d', q * .13, .24, .42, r); boule(.03, '#ffffff', q * .13 + .02, .27, .48, r); } cylindre(.025, .025, .3, '#241a4d', 0, .52, -.1, r, 8); boule(.07, '#d9f23c', 0, .7, -.1, r); cylindre(.5, .5, .05, '#7ec8e3', 0, .05, 0, r); fondre(r);
   montrer('rien');
 }
@@ -36,7 +40,13 @@ export function montrer(quoi) {
   pate.visible = cercle.visible = quoi === 'pate'; chantier.visible = quoi === 'garniture'; eponge.visible = quoi === 'nettoyage';
   if (quoi !== 'nettoyage') { taches.forEach((x) => x.m.removeFromParent()); taches = []; }
 }
-export function reglerPate(ratio) { const r = ratio / .67; pate.scale.set(r, Math.max(.45, 1.5 - ratio), r); dechirure.visible = ratio > 1.12; cercle.material.color.set(ratio > 1.12 ? '#e8343f' : ratio >= .9 ? '#5fae2e' : '#fff6ea'); }
+// Des fissures apparaissent avec la tension, puis la pâte s'ouvre en deux.
+export function reglerPate({ r: ratio, tension = 0, dechiree = false }) {
+  const r = ratio / .67, trou = ratio > 1.12; pate.scale.set(r * (1 + tension * .05), Math.max(.45, 1.5 - ratio), r * (1 - tension * .05));
+  dechirure.visible = trou && !dechiree; plaie.visible = dechiree;
+  fissures.forEach((f, i) => { const k = Math.max(0, Math.min(1, (tension - .45 - i * .06) * 3)); f.visible = k > 0 && !dechiree; f.scale.set(k, 1, .5 + k * .7); });
+  cercle.material.color.set(trou || dechiree ? '#e8343f' : ratio >= .9 ? '#5fae2e' : '#fff6ea');
+}
 
 // --- Pizzas ---
 const semis = (n, r0, g, f) => { for (let i = 0; i < n; i++) { const a = i * 2.4 + n, r = r0 * Math.sqrt((i + .6) / n); f(Math.cos(a) * r, Math.sin(a) * r, i); } };
