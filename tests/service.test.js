@@ -56,9 +56,6 @@ test('téléphone : dès le jour 2, 10 s pour décrocher', () => {
   const s2 = neuf({ jour: 2 }); for (let i = 0; i < 1200 && !s2.appel; i++) S.avancer(s2, .05);
   const n = s2.avis.length; passer(s2, 10.2); assert.ok(!s2.appel); assert.ok(s2.avis.length > n);
 });
-test('4 fromages seulement si achetée', () => {
-  assert.ok(!S.carte(etatNeuf()).includes('fromages')); assert.ok(S.carte({ ...etatNeuf(), ameliorations: ['fromages'] }).includes('fromages'));
-});
 test('le service se termine toujours', () => {
   const s = neuf({ jour: 5 }); for (let i = 0; i < 20000 && !s.fini; i++) S.avancer(s, .05); assert.ok(s.fini); assert.equal(s.commandes.length, 0);
 });

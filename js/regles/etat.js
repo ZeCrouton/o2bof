@@ -1,7 +1,9 @@
 // État de la partie et sauvegarde sur l'appareil.
 export const CLE = 'o2bof.v1', SECOURS = 'o2bof.secours';
 const ILLISIBLE = 'o2bof.illisible', ANCIENNE = 'o2bof.ancienne';
-export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, associe: null, livreurs: [] });
+import { DE_BASE, RECETTES, reparerCarte } from './recettes.js';
+import { decoNeuve, lireDeco } from './deco.js';
+export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve() });
 
 const nombre = (x, defaut, min) => Number.isFinite(x) && x >= min ? x : defaut;
 const liste = (x, garde) => Array.isArray(x) ? x.filter(garde) : [];
@@ -19,16 +21,21 @@ function analyser(texte) {
   try {
     const n = etatNeuf(), e = JSON.parse(texte);
     if (!e || e.v !== 1) return null;
+    // Avant la 1.5, la 4 fromages était un article de la boutique.
+    const recettes = [...new Set([...liste(e.recettes, (r) => Object.hasOwn(RECETTES, r) && !DE_BASE.includes(r)), ...(e.ameliorations?.includes?.('fromages') ? ['fromages'] : [])])];
     return {
       v: 1,
       argent: nombre(e.argent, 0, 0),
       jour: Math.floor(nombre(e.jour, 1, 1)),
       vehicule: e.vehicule === 'camion' ? 'camion' : n.vehicule,
-      ameliorations: [...new Set(liste(e.ameliorations, (x) => typeof x === 'string').map((x) => ECHANGES[x] ?? x))],
+      ameliorations: [...new Set(liste(e.ameliorations, (x) => typeof x === 'string' && x !== 'fromages').map((x) => ECHANGES[x] ?? x))],
       avis: liste(e.avis, (a) => a && Number.isFinite(a.note) && typeof a.texte === 'string').map((a) => ({ ...a, note: Math.max(1, Math.min(5, Math.round(a.note))) })),
       sale: e.sale === true,
       son: e.son !== false,
       associe: lireAssocie(e.associe),
+      recettes,
+      carte: reparerCarte(Array.isArray(e.carte) ? e.carte : [...DE_BASE, ...recettes], recettes),
+      deco: lireDeco(e.deco),
       livreurs: [...new Set(liste(e.livreurs, (x) => ['velo', 'pied', 'scooter'].includes(x)))],
     };
   } catch { return null; }

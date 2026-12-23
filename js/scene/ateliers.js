@@ -47,6 +47,19 @@ const GARNIR = {
   jambon: (g) => semis(8, .66, g, (x, z, i) => { boite(.2, .035, .2, '#f29a9a', x, .175, z, g, .015).rotation.y = i; }),
   champignon: (g) => semis(7, .6, g, (x, z, i) => { cylindre(.11, .11, .035, '#e8d6bd', x + .06, .195, z, g, 12); boite(.06, .035, .12, '#cbb294', x + .06, .195, z + .12, g, .015); }),
   olive: (g) => semis(7, .64, g, (x, z) => { const o = tore(.065, .035, '#2e3326', x, .2, z - .05, g); o.rotation.x = Math.PI / 2; }),
+  creme: (g) => cylindre(.84, .84, .05, '#fff8e6', 0, .1, 0, g, 36),
+  anchois: (g) => semis(6, .6, g, (x, z, i) => { const b = boule(.1, '#7f93a8', x, .2, z, g); b.scale.set(.17, .035, .045); b.rotation.y = i * 1.1; }),
+  chorizo: (g) => semis(8, .68, g, (x, z) => { cylindre(.13, .13, .035, '#c0301f', x, .185, z, g, 14); for (const q of [-1, 1]) cylindre(.02, .02, .04, '#f6b8a0', x + q * .05, .19, z + q * .03, g, 6); }),
+  poivron: (g) => semis(8, .66, g, (x, z, i) => { const t = tore(.12, .025, i % 2 ? '#f0a020' : '#5fae2e', x, .19, z, g, Math.PI * 1.2); t.rotation.set(Math.PI / 2, 0, i); }),
+  ananas: (g) => semis(8, .64, g, (x, z, i) => { boite(.17, .07, .13, '#ffd23f', x, .2, z, g, .02).rotation.y = i * 1.4; }),
+  miel: (g) => { for (let i = 0; i < 3; i++) { const t = tore(.18 + i * .2, .022, '#f0a41c', 0, .215, 0, g, 5.2); t.rotation.set(Math.PI / 2, 0, i * 1.7); } },
+  roquette: (g) => semis(12, .7, g, (x, z, i) => { const b = boule(.1, i % 2 ? '#4c9a2e' : '#66b83e', x, .23, z, g); b.scale.set(.14, .025, .04); b.rotation.set(.2, i * 1.9, .25); }),
+  thon: (g) => semis(9, .66, g, (x, z, i) => { boite(.16, .08, .1, i % 2 ? '#e3b39c' : '#d49f86', x, .2, z, g, .03).rotation.y = i * 2; }),
+  oignon: (g) => semis(8, .66, g, (x, z, i) => { const t = tore(.1, .018, '#b867a6', x, .2, z, g); t.rotation.x = Math.PI / 2; if (i % 2) { const u = tore(.055, .014, '#d9a3cd', x, .2, z, g); u.rotation.x = Math.PI / 2; } }),
+  oeuf: (g) => { const b = boule(.1, '#ffffff', .02, .17, .02, g); b.scale.set(.34, .045, .3); boule(.13, '#ffab1a', .04, .2, 0, g).scale.set(.13, .09, .13); },
+  saumon: (g) => semis(6, .58, g, (x, z, i) => { const b = boite(.3, .035, .15, '#ff8a65', x, .2, z, g, .017); b.rotation.y = i * 1.2; const c = boite(.02, .04, .14, '#ffd2c0', x, .202, z, g, .005); c.rotation.y = i * 1.2; }),
+  patate: (g) => semis(8, .66, g, (x, z) => cylindre(.15, .15, .035, '#f0d488', x, .18, z, g, 14)),
+  truffe: (g) => semis(9, .66, g, (x, z, i) => { const c = cylindre(.1, .1, .03, '#2f221d', x, .21, z, g, 9); c.rotation.x = (i % 3 - 1) * .15; cylindre(.06, .06, .033, '#6a5348', x, .212, z, g, 7); }),
   chevre: (g) => semis(5, .58, g, (x, z) => cylindre(.17, .17, .06, '#fffaf0', x, .18, z, g, 14)),
   bleu: (g) => semis(9, .7, g, (x, z, i) => { boite(.12, .07, .12, i % 2 ? '#8aa6c9' : '#e6e9ee', x, .19, z + .05, g, .03).rotation.y = i; }),
   emmental: (g) => semis(7, .66, g, (x, z, i) => { boite(.24, .03, .12, '#ffd45c', x, .2, z, g, .012).rotation.y = i * 1.3; }),
@@ -54,12 +67,14 @@ const GARNIR = {
 const CRU = new THREE.Color('#f3d9a4'), DORE = new THREE.Color('#e0a04a'), NOIR = new THREE.Color('#24140c');
 function base(p) { const m = new THREE.MeshLambertMaterial({ color: CRU }); cylindre(1, 1.02, .1, m, 0, .05, 0, p, 40); const b = tore(.93, .085, m, 0, .11, 0, p); b.rotation.x = Math.PI / 2; p.userData.pate = m; }
 let chutes = [];
+// Chaque ingrédient tourne d'un angle à lui, pour ne pas tomber pile sur le précédent.
+const angle = (id) => Object.keys(GARNIR).indexOf(id) * .77;
 export function pizzaNeuve() { chantier.clear(); chutes = []; base(chantier); chantier.scale.setScalar(1); }
-export function garnir(id) { const g = groupe(0, 1.1, 0, chantier); g.name = id; GARNIR[id](g); chutes.push(g); }
+export function garnir(id) { const g = groupe(0, 1.1, 0, chantier); g.name = id; g.rotation.y = angle(id); GARNIR[id](g); chutes.push(g); }
 export function degarnir(id) { const g = chantier.getObjectByName(id); if (g) { chutes = chutes.filter((x) => x !== g); g.removeFromParent(); } }
 export function auFour(place, ingredients) {
   const g = places[place]; g.clear(); if (g.userData.pate) g.userData.pate.dispose(); g.userData.pate = null; if (!ingredients) return;
-  base(g); ingredients.forEach((i) => GARNIR[i](g)); g.scale.setScalar(.34);
+  base(g); ingredients.forEach((i) => { const c = groupe(0, 0, 0, g); c.rotation.y = angle(i); GARNIR[i](c); }); g.scale.setScalar(.34);
 }
 export function teinter(place, u) { const m = places[place].userData.pate; if (m) u < 1 ? m.color.lerpColors(CRU, DORE, u) : m.color.lerpColors(DORE, NOIR, Math.min(1, u - 1)); }
 
@@ -81,7 +96,7 @@ export function equiper(ameliorations) { robot.visible = ameliorations.includes(
 
 export const reglerFeu = (x) => { feu = x; };
 export function animer(dt, s) {
-  if (robot.visible) { const x = TX + .5 + Math.sin(s * .55) * 1.7, v = Math.cos(s * .55); robot.position.set(x, 0, TZ + 1.8 + Math.sin(s * 1.7) * .16); robot.rotation.y += (Math.max(-1, Math.min(1, v * 3)) * 1.25 - robot.rotation.y) * Math.min(1, dt * 5); }
+  if (robot.visible) { const x = TX + .1 + Math.sin(s * .55) * 1.5, v = Math.cos(s * .55); robot.position.set(x, 0, TZ + 1.8 + Math.sin(s * 1.7) * .16); robot.rotation.y += (Math.max(-1, Math.min(1, v * 3)) * 1.25 - robot.rotation.y) * Math.min(1, dt * 5); }
   flammes.forEach((f, i) => { const k = feu * (1.25 + Math.sin(s * 11 + i * 2) * .3); f.scale.set(.6 + feu * .6, Math.max(.02, k), .6); f.visible = feu > .03; });
   bouche.material.color.setRGB(.03 + feu * .3, .012 + feu * .06, .008);
   fumee.forEach((f, i) => { const u = (s * .3 + i / 5) % 1; f.position.set(Math.sin(u * 5) * .2, 3.6 + u * 2, -.4); f.scale.setScalar((.15 + u * .22) * (.6 + feu)); f.material.opacity = .65 * (1 - u) * Math.min(1, feu * 2); });

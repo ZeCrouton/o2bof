@@ -1,3 +1,4 @@
+export { VOIX } from './voix.js';
 // Tous les textes des clients. Écrits à la main, tirés au hasard par le jeu.
 export const CLIENTS = ['Josette', 'Gérard le râleur', 'Kevin', 'Mamie Paulette', 'Le facteur', 'Sandrine', 'Monsieur Pinson', 'Léa', 'Jean-Mi', 'Tatie Odile', 'Le prof de gym', 'Fatou', 'Marcel', 'Chloé et son chat', 'Le maire', 'Dylan'];
 export const TEXTES = {

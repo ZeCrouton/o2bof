@@ -1,0 +1,26 @@
+// Dessins des ingrédients.
+export const svg = (d) => `<svg viewBox="0 0 40 40" aria-hidden="true">${d}</svg>`;
+export const INGREDIENTS = {
+  tomate: ['Tomate', svg('<circle cx="20" cy="22" r="14" fill="#e8343f"/><path d="M20 12l-7-4 5 1 2-5 2 5 5-1z" fill="#3f8f2f"/><ellipse cx="14" cy="18" rx="3" ry="4" fill="#ff7a7a"/>')],
+  mozza: ['Mozza', svg('<circle cx="20" cy="20" r="14" fill="#fff" stroke="#d9d2ea" stroke-width="2"/><ellipse cx="15" cy="15" rx="4" ry="3" fill="#f1edfa"/>')],
+  basilic: ['Basilic', svg('<path d="M20 36C6 28 8 10 20 4c12 6 14 24 0 32z" fill="#3f9a34"/><path d="M20 8v26M20 18l-6-4M20 18l6-4M20 26l-6-4M20 26l6-4" stroke="#2a6e24" stroke-width="2" fill="none"/>')],
+  jambon: ['Jambon', svg('<path d="M6 20C6 9 20 5 29 10s7 20-3 23S6 32 6 20z" fill="#f29a9a" stroke="#fff" stroke-width="3"/><circle cx="24" cy="19" r="4" fill="#fff"/>')],
+  champignon: ['Champi', svg('<path d="M4 21C4 10 12 6 20 6s16 4 16 15z" fill="#c9a77f"/><rect x="14" y="20" width="12" height="15" rx="5" fill="#f3e6d2"/>')],
+  olive: ['Olive', svg('<ellipse cx="20" cy="20" rx="14" ry="12" fill="#39402c"/><circle cx="24" cy="18" r="5" fill="#e8343f"/>')],
+  chevre: ['Chèvre', svg('<path d="M5 15h30v12c0 4-30 4-30 0z" fill="#efe9da"/><ellipse cx="20" cy="15" rx="15" ry="6" fill="#fffdf6" stroke="#e2dac6"/>')],
+  bleu: ['Bleu', svg('<path d="M4 28L30 8l6 6v16H4z" fill="#eef1f5" stroke="#c5cfdd"/><g fill="#5f86bd"><circle cx="16" cy="25" r="2.5"/><circle cx="25" cy="18" r="3"/><circle cx="29" cy="26" r="2"/></g>')],
+  emmental: ['Emmental', svg('<path d="M4 28L30 8l6 6v16H4z" fill="#ffd45c"/><g fill="#e0a92e"><circle cx="16" cy="26" r="3"/><circle cx="26" cy="18" r="3.5"/><circle cx="30" cy="27" r="2"/></g>')],
+  creme: ['Crème', svg('<ellipse cx="20" cy="24" rx="16" ry="11" fill="#fffdf3" stroke="#e2d9bf" stroke-width="2"/><path d="M10 23c4-5 7 4 11 0s6-3 9 0" stroke="#e2d9bf" stroke-width="2.5" fill="none"/>')],
+  anchois: ['Anchois', svg('<path d="M3 20c8-9 18-9 25 0-7 9-17 9-25 0z" fill="#7f93a8"/><path d="M27 20l10-7v14z" fill="#66798d"/><circle cx="9" cy="18" r="2" fill="#241a4d"/><path d="M12 24c5 2 9 1 13-2" stroke="#c8d3de" stroke-width="2" fill="none"/>')],
+  chorizo: ['Chorizo', svg('<circle cx="20" cy="20" r="15" fill="#8f1d17"/><circle cx="20" cy="20" r="12" fill="#cf3a26"/><g fill="#f6b8a0"><circle cx="15" cy="16" r="2.4"/><circle cx="25" cy="17" r="2"/><circle cx="18" cy="26" r="2.2"/><circle cx="26" cy="25" r="1.7"/></g>')],
+  poivron: ['Poivron', svg('<path d="M9 14c-4 10 1 21 7 21 2 0 2-2 4-2s2 2 4 2c6 0 11-11 7-21-3-5-8-3-11-1-3-2-8-4-11 1z" fill="#f0a020"/><path d="M20 13c0-4 1-7 4-8" stroke="#3f8f2f" stroke-width="4" stroke-linecap="round" fill="none"/>')],
+  ananas: ['Ananas', svg('<path d="M20 3a17 17 0 1 0 .1 0zm0 11a6 6 0 1 1-.1 0z" fill="#ffd23f" fill-rule="evenodd"/><g stroke="#e0a010" stroke-width="2"><path d="M20 4v8M20 28v8M4 20h8M28 20h8M9 9l6 6M25 25l6 6M31 9l-6 6M15 25l-6 6"/></g>')],
+  miel: ['Miel', svg('<path d="M20 4c8 11 12 16 12 21a12 12 0 0 1-24 0c0-5 4-10 12-21z" fill="#f0a41c"/><path d="M14 24c0 5 3 7 6 8" stroke="#ffe0a0" stroke-width="3" stroke-linecap="round" fill="none"/>')],
+  roquette: ['Roquette', svg('<path d="M20 37c-1-8-2-12-7-13 4-1 3-5-1-7 5 0 5-4 2-8 5 1 6-1 6-6 0 5 1 7 6 6-3 4-3 8 2 8-4 2-5 6-1 7-5 1-6 5-7 13z" fill="#4c9a2e"/><path d="M20 10v24" stroke="#2f6e1c" stroke-width="2"/>')],
+  thon: ['Thon', svg('<path d="M6 13h28v13c0 6-28 6-28 0z" fill="#8fa3b8"/><ellipse cx="20" cy="13" rx="14" ry="6" fill="#e9b9a2"/><path d="M11 13c3-3 6 2 9 0s6-1 9 0" stroke="#c98a72" stroke-width="2" fill="none"/>')],
+  oignon: ['Oignon', svg('<g fill="none" stroke-width="3"><circle cx="20" cy="20" r="15" stroke="#a04a8c" fill="#fbeef8"/><circle cx="20" cy="20" r="10" stroke="#c98abb"/><circle cx="20" cy="20" r="5" stroke="#c98abb"/></g>')],
+  oeuf: ['Œuf', svg('<path d="M7 22c-4-8 5-17 14-15 8 1 16 8 13 17-2 8-8 10-15 9-5 0-10-5-12-11z" fill="#fff" stroke="#dcd6ea" stroke-width="2"/><circle cx="20" cy="20" r="7" fill="#ffb020"/><circle cx="18" cy="18" r="2" fill="#ffe1a0"/>')],
+  saumon: ['Saumon', svg('<path d="M4 24C8 10 26 6 36 12c-1 12-14 22-32 12z" fill="#ff8a65"/><g stroke="#ffd2c0" stroke-width="2.4" fill="none"><path d="M11 25c1-6 5-11 10-14M18 27c1-7 5-12 11-15M25 25c1-5 4-9 8-11"/></g>')],
+  patate: ['Patate', svg('<ellipse cx="20" cy="21" rx="16" ry="12" fill="#e2b45c" transform="rotate(-14 20 21)"/><g fill="#b98836"><circle cx="13" cy="19" r="1.7"/><circle cx="23" cy="25" r="1.7"/><circle cx="27" cy="16" r="1.7"/></g>')],
+  truffe: ['Truffe', svg('<path d="M6 22c-1-9 7-16 15-15 9 0 15 8 13 16-2 9-9 12-16 11-6-1-11-5-12-12z" fill="#3a2a24"/><path d="M13 17c4 3 8-3 12 1M12 25c5-2 8 3 14 0" stroke="#7a6254" stroke-width="2.4" fill="none"/>')],
+};

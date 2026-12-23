@@ -1,23 +1,18 @@
 // Le coup de feu : clients, téléphone, four. Aucune dépendance à l'affichage.
+import { RECETTES, carte } from './recettes.js';
 import { composerAvis, moyenne } from './avis.js';
 import { CLIENTS } from './textes.js';
 import { etatCuisson } from './cuisson.js';
 import { garage, rouler, LIVREURS, SUPPLEMENT, APPELS } from './livraison.js';
 import { equiper, travailler, lenteur, pateFraiche } from './associe.js';
 
-export const RECETTES = {
-  margherita: { nom: 'Margherita', prix: 8, ingredients: ['tomate', 'mozza', 'basilic'] },
-  reine: { nom: 'Reine', prix: 10, ingredients: ['tomate', 'mozza', 'jambon', 'champignon'] },
-  jardin: { nom: 'Du jardin', prix: 9, ingredients: ['tomate', 'mozza', 'champignon', 'olive'] },
-  fromages: { nom: '4 fromages', prix: 11, ingredients: ['mozza', 'chevre', 'bleu', 'emmental'] },
-};
+export { RECETTES, carte };
 export const DUREE = 150, SONNERIE = 10, PETRIN = 8;
 const PAS_MAX = .1;
 
 // Les clients sont de moins en moins patients : 45 s le premier jour, 35 s à partir du onzième.
 export const patience = (jour, canal) => Math.max(35, 45 - 1 * (jour - 1)) * (canal === 'livraison' ? 3 : canal === 'telephone' ? 1.5 : 1);
 
-export const carte = (etat) => Object.keys(RECETTES).filter((r) => r !== 'fromages' || etat.ameliorations.includes('fromages'));
 
 // La réputation attire la foule : 1 = normal, moins = clients plus rapprochés.
 export function affluence(avis) {
@@ -41,7 +36,7 @@ export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.
   };
 }
 
-const recents = (s) => [...s.etat.avis.slice(-15), ...s.avis].map((a) => a.texte);
+const recents = (s) => [...s.etat.avis.slice(-60), ...s.avis];
 
 function nouvelle(s, canal, livraison = false) {
   const choix = carte(s.etat), prendre = (t) => t[Math.min(t.length - 1, Math.floor(s.alea() * t.length))];
@@ -80,7 +75,7 @@ export function avancer(s, dt) {
     if (c.attente > c.patience) {
       s.commandes.splice(s.commandes.indexOf(c), 1);
       s.partis++; s.boites = s.boites.filter((b) => b.id !== c.id);
-      s.avis.push(composerAvis({ parti: true }, s.alea, c.client, recents(s)));
+      s.avis.push(composerAvis({ parti: true, recette: c.recette, secondes: Math.round(c.attente) }, s.alea, c.client, recents(s)));
     }
   }
   for (const p of s.four) if (p) p.temps += dt * s.chaleur;
@@ -121,15 +116,15 @@ export function sortir(s, place) {
   const cuisson = etatCuisson(p.temps), c = s.commandes.find((x) => x.id === p.id);
   if (!c) return { cuisson, perdue: true, vente: 0, erreurs: 0, avis: null };
   const attendus = RECETTES[p.recette].ingredients, mis = new Set(p.ingredients);
-  const erreurs = attendus.filter((i) => !mis.has(i)).length + [...mis].filter((i) => !attendus.includes(i)).length;
-  if (c.livraison) { c.etape = 'prete'; s.boites.push({ id: c.id, recette: p.recette, cuisson, erreurs }); return { cuisson, erreurs, prete: true, perdue: false, vente: 0, avis: null, id: c.id }; }
-  return encaisser(s, c, { recette: p.recette, cuisson, erreurs });
+  const manque = attendus.filter((i) => !mis.has(i)), trop = [...mis].filter((i) => !attendus.includes(i)), erreurs = manque.length + trop.length;
+  if (c.livraison) { c.etape = 'prete'; s.boites.push({ id: c.id, recette: p.recette, cuisson, erreurs, manque, trop }); return { cuisson, erreurs, prete: true, perdue: false, vente: 0, avis: null, id: c.id }; }
+  return encaisser(s, c, { recette: p.recette, cuisson, erreurs, manque, trop });
 }
 
 // La pizza est entre les mains du client : note, prix, pourboires.
-function encaisser(s, c, { recette, cuisson, erreurs }, { livreur, secouee = false } = {}) {
+function encaisser(s, c, { recette, cuisson, erreurs, manque = [], trop = [] }, { livreur, secouee = false } = {}) {
   const a = s.etat.ameliorations, q = LIVREURS[livreur];
-  const avis = composerAvis({ attenteRatio: c.attente / c.patience, cuisson, erreurs, secouee, livreur, sale: s.sale && !livreur, associe: !!s.associe }, s.alea, c.client, recents(s));
+  const avis = composerAvis({ attenteRatio: c.attente / c.patience, cuisson, erreurs, manque, trop, recette, secondes: Math.round(c.attente), secouee, livreur, sale: s.sale && !livreur, associe: !!s.associe }, s.alea, c.client, recents(s));
   const prix = Math.round(RECETTES[recette].prix * (s.etat.vehicule === 'camion' ? 1.2 : 1));
   const vente = prix + pateFraiche(s) + (a.includes('grandfour') ? 2 : 0) + (q ? SUPPLEMENT : 0) + (q?.pourboire && avis.note >= 4 ? q.pourboire : 0) + (avis.note === 5 ? 2 + (a.includes('enseigne') ? 2 : 0) : 0);
   s.commandes.splice(s.commandes.indexOf(c), 1);

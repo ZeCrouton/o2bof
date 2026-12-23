@@ -27,7 +27,7 @@ test('deux boîtes au plus par course, les plus urgentes d’abord', () => {
 });
 test('grouper est plus rapide que deux courses', () => { const s = avecBoites(2); envoyer(s, 'velo'); passer(s, 20); assert.equal(s.ventes, 2); assert.ok(s.livreurs.velo.course); passer(s, 14); assert.equal(s.livreurs.velo.course, null); });
 test('scooter : rapide mais secoue ; à pied : pourboire', () => {
-  const a = avecBoites(1, ['scooter'], () => .1); envoyer(a, 'scooter'); passer(a, 7.5); assert.equal(a.ventes, 1); assert.equal(a.avis.at(-1).note, 4); assert.ok(TEXTES.secouee.includes(a.avis.at(-1).texte));
+  const a = avecBoites(1, ['scooter'], () => .1); envoyer(a, 'scooter'); passer(a, 7.5); assert.equal(a.ventes, 1); assert.equal(a.avis.at(-1).note, 4); assert.ok(a.avis.at(-1).motif === 'secouee');
   const v = avecBoites(1, ['velo']), p = avecBoites(1, ['pied']); envoyer(v, 'velo'); envoyer(p, 'pied'); passer(v, 25); passer(p, 25); assert.equal(p.recette - v.recette, 6);
 });
 test('client parti pendant la route : pas de vente, un seul avis', () => {

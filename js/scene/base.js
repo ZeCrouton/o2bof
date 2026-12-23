@@ -16,24 +16,26 @@ export function piece(g, c, x = 0, y = 0, z = 0, p = scene) {
   const m = new THREE.Mesh(g, typeof c === 'string' ? mat(c) : c);
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; p.add(m); return m;
 }
-export const boite = (l, h, d, c, x, y, z, p, r = .12) => { r = Math.min(r, l / 2, h / 2, d / 2); return piece(geo(`b${l},${h},${d},${r}`, () => new RoundedBoxGeometry(l, h, d, 2, r)), c, x, y, z, p); };
-export const boule = (r, c, x, y, z, p) => { const m = piece(geo('s', () => new THREE.SphereGeometry(1, 20, 14)), c, x, y, z, p); m.scale.setScalar(r); return m; };
-export const cylindre = (a, b, h, c, x, y, z, p, n = 24) => piece(geo(`c${a},${b},${h},${n}`, () => new THREE.CylinderGeometry(a, b, h, n)), c, x, y, z, p);
-export const gelule = (r, l, c, x, y, z, p) => piece(geo(`g${r},${l}`, () => new THREE.CapsuleGeometry(r, l, 5, 14)), c, x, y, z, p);
-export const tore = (r, t, c, x, y, z, p, arc = Math.PI * 2) => piece(geo(`t${r},${t},${arc}`, () => new THREE.TorusGeometry(r, t, 10, 36, arc)), c, x, y, z, p);
+// Finesse selon la taille : un détail minuscule n'a pas besoin de centaines de facettes.
+export const boite = (l, h, d, c, x, y, z, p, r = .12) => { r = Math.min(r, l / 2, h / 2, d / 2); return piece(geo(`b${l},${h},${d},${r}`, () => r <= .03 ? new THREE.BoxGeometry(l, h, d) : new RoundedBoxGeometry(l, h, d, r >= .15 ? 2 : 1, r)), c, x, y, z, p); };
+export const boule = (r, c, x, y, z, p) => { const [a, b] = r < .07 ? [8, 6] : r < .2 ? [12, 8] : [20, 14], m = piece(geo(`s${a}`, () => new THREE.SphereGeometry(1, a, b)), c, x, y, z, p); m.scale.setScalar(r); return m; };
+export const cylindre = (a, b, h, c, x, y, z, p, n = Math.max(a, b) < .08 ? 8 : Math.max(a, b) < .25 ? 14 : 24) => piece(geo(`c${a},${b},${h},${n}`, () => new THREE.CylinderGeometry(a, b, h, n)), c, x, y, z, p);
+export const gelule = (r, l, c, x, y, z, p) => piece(geo(`g${r},${l}`, () => new THREE.CapsuleGeometry(r, l, r < .2 ? 3 : 5, r < .2 ? 10 : 16)), c, x, y, z, p);
+export const tore = (r, t, c, x, y, z, p, arc = Math.PI * 2) => piece(geo(`t${r},${t},${arc}`, () => new THREE.TorusGeometry(r, t, t < .06 ? 6 : 10, r < .3 ? 18 : 36, arc)), c, x, y, z, p);
 export const groupe = (x = 0, y = 0, z = 0, p = scene) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); return g; };
 
 // Fond un groupe immobile en un seul maillage coloré : un seul appel de dessin.
 const matFondu = new THREE.MeshLambertMaterial({ vertexColors: true });
 export function fondre(g) {
-  const P = [], N = [], C = [], v = new THREE.Vector3(), nm = new THREE.Matrix3(), garder = [];
+  const P = [], N = [], C = [], I = [], v = new THREE.Vector3(), nm = new THREE.Matrix3(), garder = [];
   const parent = g.parent; if (parent) parent.remove(g);
   const pos = g.position.clone(), rot = g.rotation.clone(), ech = g.scale.clone();
   g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
   const visite = (o) => {
     if (o.userData.libre) { garder.push(o); return; }
     if (o.isMesh) {
-      const q = o.geometry.index ? (o.geometry.userData.plat ??= o.geometry.toNonIndexed()) : o.geometry;
+      const q = o.geometry, k = P.length / 3;
+      if (q.index) for (const i of q.index.array) I.push(i + k); else for (let i = 0; i < q.attributes.position.count; i++) I.push(i + k);
       const a = q.attributes.position, b = q.attributes.normal, c = o.material.color; nm.getNormalMatrix(o.matrixWorld);
       for (let i = 0; i < a.count; i++) {
         v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); P.push(v.x, v.y, v.z);
@@ -46,18 +48,21 @@ export function fondre(g) {
   for (const o of garder) { o.updateWorldMatrix(true, false); o.matrixWorld.decompose(o.position, o.quaternion, o.scale); }
   g.clear();
   const f = new THREE.BufferGeometry();
-  f.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); f.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); f.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  f.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); f.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); f.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); f.setIndex(I);
   const m = new THREE.Mesh(f, matFondu); m.castShadow = m.receiveShadow = true; m.userData.fondu = true; g.add(m, ...garder);
   g.position.copy(pos); g.rotation.copy(rot); g.scale.copy(ech); if (parent) parent.add(g);
   return g;
 }
 export function detruire(g) { g.traverse((o) => { if (o.userData.fondu) o.geometry.dispose(); }); g.removeFromParent(); }
 
+export const hemi = new THREE.HemisphereLight(0xffffff, 0x9ab07a, 1.9), soleil = new THREE.DirectionalLight(0xfff3dc, 2.4);
 // Caméra : une position et un regard par moment du jeu. bas : part de l'écran cachée par le panneau.
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const VUES = {
   menu: [V(3.2, 4.2, 12), V(-.2, 2.1, -.5), .04],
   place: [V(.7, 6.2, 13), V(-.25, 1.5, 0), .2],
+  portrait: [V(-3.1, 3.3, 5.8), V(-4.05, 2, .4), .5],
+  vitrine: [V(1.2, 5, 13.2), V(-.7, 2.3, -.5), .5],
   four: [V(4.1, 3.1, 4.4), V(3.75, 1.35, -.6), .2],
   table: [V(-4, 5.7, 5.9), V(-4, 1.2, 1.9), .06],
   garniture: [V(-4, 4.9, 5.2), V(-4, 1.3, 1.95), .33],
@@ -79,8 +84,8 @@ export function init(el) {
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
   el.append(rendu.domElement);
   scene.fog = new THREE.Fog('#cfeefb', 38, 120);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x9ab07a, 1.9));
-  const s = new THREE.DirectionalLight(0xfff3dc, 2.4); s.position.set(7, 15, 11); s.castShadow = true;
+  scene.add(hemi);
+  const s = soleil; s.position.set(7, 15, 11); s.castShadow = true;
   s.shadow.mapSize.setScalar(1024); Object.assign(s.shadow.camera, { left: -11, right: 11, top: 11, bottom: -9, near: 1, far: 45 }); s.shadow.normalBias = .05;
   scene.add(s);
   addEventListener('resize', taille); taille();

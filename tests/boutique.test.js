@@ -4,7 +4,7 @@ import { etatNeuf } from '../js/regles/etat.js';
 test('achat, refus, double achat', () => {
   const e = { ...etatNeuf(), argent: 259 }; assert.equal(acheter(e, 'grandfour'), false); assert.equal(e.argent, 259);
   e.argent = 400; assert.equal(acheter(e, 'grandfour'), true); assert.equal(e.argent, 140); assert.equal(acheter(e, 'grandfour'), false); assert.equal(e.argent, 140); assert.equal(acheter(e, 'yacht'), false);
-  assert.equal(Object.keys(ARTICLES).length, 5);
+  assert.equal(Object.keys(ARTICLES).length, 4);
 });
 test('camion : trois seuils', () => {
   const avis = (n, note) => Array(n).fill({ note }), e = { ...etatNeuf(), argent: 1800, avis: avis(10, 5) };

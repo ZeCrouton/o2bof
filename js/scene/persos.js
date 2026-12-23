@@ -1,5 +1,6 @@
 import { boite, boule, gelule, cylindre, tore, groupe, fondre } from './base.js';
 import { CLIENTS } from '../regles/textes.js';
+import { RUBRIQUES } from '../regles/deco.js';
 
 export function corps(c, peau, p) {
   const g = groupe(0, 0, 0, p);
@@ -7,7 +8,7 @@ export function corps(c, peau, p) {
   boule(.38, peau, 0, 1.85, 0, g);
   for (const q of [-1, 1]) {
     boule(.08, '#ffffff', q * .13, 1.92, .325, g); boule(.045, '#241a4d', q * .13, 1.92, .385, g);
-    boite(.28, .2, .42, '#241a4d', q * .2, .11, .05, g);
+    const pied = groupe(q * .2, .03, -.12, g); pied.userData.libre = true; boite(.28, .2, .42, '#241a4d', 0, .08, .17, pied); (g.userData.pieds ??= []).push(pied);
     boule(.07, peau, q * .37, 1.84, 0, g);
     const b = groupe(q * .4, 1.3, 0, g); b.userData.libre = true;
     gelule(.11, .4, c, 0, -.26, 0, b); boule(.12, peau, 0, -.55, 0, b); b.rotation.z = q * .35;
@@ -18,20 +19,37 @@ export function corps(c, peau, p) {
 }
 
 // Grand, brun, barbu, en tablier.
-export const pizzaiolo = (p) => barbu('#2f6b5a', false, p);
+export const pizzaiolo = (choix, p) => barbu('#2f6b5a', false, choix, p);
 // Plus petit, brun, barbe courte, en tablier.
-export const associe = (p) => barbu('#8a3b4a', true, p);
-function barbu(c, court, p) {
-  const br = court ? '#3b2213' : '#4a2a17', lin = '#f1dfba', g = corps(c, '#ffcfa3', p);
+export const associe = (choix, p) => barbu('#8a3b4a', true, { tablier: choix?.tablier }, p);
+// Tabliers : couleur unie, ou [fond, motif].
+function tablier(g, id = 'lin') {
+  const m = RUBRIQUES.tablier.modeles[id].c, [f, x] = Array.isArray(m) ? m : [m, null], bord = id === 'lin' ? '#d9bd8a' : id === 'or' ? '#c98a12' : x ?? '#e9e2d3';
+  for (const q of [-1, 1]) boite(.07, .45, .06, f, q * .2, 1.33, .39, g, .02).rotation.z = q * .25;
+  boite(.66, .9, .1, f, 0, .82, .42, g, .05); boite(.36, .22, .05, bord, 0, .7, .48, g, .02); boite(.86, .09, .86, bord, 0, 1.05, 0, g, .04);
+  if (id === 'pois') for (let i = 0; i < 11; i++) { const y = .47 + Math.floor(i / 3) * .23, k = (i % 3 - 1) * .22 + (Math.floor(i / 3) % 2 ? .1 : 0); if (Math.abs(k) < .3 && !(y > .58 && y < .82 && Math.abs(k) < .2)) cylindre(.045, .045, .02, x, k, y, .475, g, 12).rotation.x = Math.PI / 2; }
+  if (id === 'raye') for (let i = 0; i < 4; i++) boite(.05, .86, .02, x, -.255 + i * .17, .82, .465, g, .005);
+}
+const COIFFES = {
+  casquette(g) { boule(.45, '#2f86e0', 0, 2.1, -.06, g).scale.y *= .84; boite(.5, .06, .36, '#1f5fae', 0, 2.17, .42, g, .03); boule(.05, '#ffffff', 0, 2.42, -.05, g); },
+  bandana(g) { boule(.45, '#e8343f', 0, 2.12, -.07, g).scale.y *= .8; for (const [x, z] of [[-.2, .3], [.05, .36], [.26, .24], [-.32, .06], [.34, -.02]]) boule(.035, '#ffffff', x, 2.2, z, g); boite(.1, .3, .05, '#e8343f', .12, 1.95, -.46, g, .02).rotation.z = .4; boite(.1, .26, .05, '#c92832', -.02, 1.95, -.47, g, .02).rotation.z = -.3; },
+  beret(g) { const b = boule(.5, '#2b2833', .08, 2.33, -.04, g); b.scale.y *= .3; b.rotation.z = -.15; cylindre(.02, .02, .12, '#2b2833', .1, 2.52, -.04, g, 6); },
+  paille(g) { cylindre(.74, .78, .05, '#e8c46a', 0, 2.24, -.03, g); boule(.4, '#efcf7c', 0, 2.27, -.04, g).scale.y *= .72; cylindre(.415, .42, .09, '#c8432f', 0, 2.3, -.04, g); },
+  lunettes(g) { for (const q of [-1, 1]) { cylindre(.145, .145, .05, '#17131f', q * .15, 1.93, .41, g, 18).rotation.x = Math.PI / 2; boite(.03, .04, .42, '#17131f', q * .34, 1.96, .2, g, .01); } boite(.12, .035, .04, '#17131f', 0, 1.96, .43, g, .01); },
+  fleurs(g) { const C = ['#f57fae', '#ffd23f', '#ffffff', '#b07cff', '#ff7a5a']; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; boule(.085, '#4fae3f', Math.sin(a) * .42, 2.16, Math.cos(a) * .4 - .05, g); boule(.095, C[i % 5], Math.sin(a) * .45, 2.21, Math.cos(a) * .43 - .05, g); } },
+  plongee(g) { boite(.62, .32, .1, '#27b3a7', 0, 1.94, .4, g, .1); boite(.52, .22, .06, '#a9ecf5', 0, 1.94, .45, g, .08); cylindre(.05, .05, .95, '#ff7a1f', .47, 2.12, .12, g, 10); boule(.075, '#ff7a1f', .47, 2.6, .12, g); boite(.9, .06, .9, '#17131f', 0, 1.99, 0, g, .03).scale.set(.9, 1, .9); },
+  couronne(g) { cylindre(.4, .37, .16, '#ffc93a', 0, 2.36, -.05, g, 24); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; cylindre(0, .1, .24, '#ffc93a', Math.sin(a) * .36, 2.54, Math.cos(a) * .36 - .05, g, 6); boule(.05, i % 2 ? '#e8343f' : '#2f86e0', Math.sin(a) * .4, 2.37, Math.cos(a) * .4 - .05, g); } },
+};
+function barbu(c, court, choix, p) {
+  const br = court ? '#3b2213' : '#4a2a17', g = corps(c, '#ffcfa3', p);
   boule(.41, br, 0, 2.02, -.08, g).scale.y *= .88;
-  for (const [x, y, z, r] of [[-.22, 2.19, .18, .15], [0, 2.24, .21, .17], [.22, 2.18, .17, .15], [-.08, 2.33, .02, .16], [.13, 2.32, -.02, .15]]) boule(r, br, x, y, z, g).scale.y *= .7;
+  if (!['casquette', 'bandana', 'beret', 'paille'].includes(choix?.tete)) for (const [x, y, z, r] of [[-.22, 2.19, .18, .15], [0, 2.24, .21, .17], [.22, 2.18, .17, .15], [-.08, 2.33, .02, .16], [.13, 2.32, -.02, .15]]) boule(r, br, x, y, z, g).scale.y *= .7;
   if (court) boule(.29, br, 0, 1.7, .115, g).scale.set(.315, .16, .275); else boule(.29, br, 0, 1.66, .14, g).scale.set(.325, .235, .29);
   for (const q of [-1, 1]) {
     boule(court ? .08 : .12, br, q * .31, 1.8, .11, g).scale.y = .17; boule(.1, br, q * .09, 1.735, .39, g).scale.set(.13, .055, .06);
     boite(.2, .05, .06, br, q * .13, 2.04, .36, g, .02);
-    boite(.07, .45, .06, lin, q * .2, 1.33, .39, g, .02).rotation.z = q * .25;
   }
-  boite(.66, .9, .1, lin, 0, .82, .42, g, .05); boite(.36, .22, .05, '#d9bd8a', 0, .7, .48, g, .02); boite(.86, .09, .86, '#d9bd8a', 0, 1.05, 0, g, .04);
+  tablier(g, choix?.tablier); COIFFES[choix?.tete]?.(g);
   g.scale.set(...(court ? [1.1, 1.08, 1.1] : [1.2, 1.36, 1.2]));
   return fondre(g);
 }

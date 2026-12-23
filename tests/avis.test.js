@@ -14,8 +14,8 @@ test('textes : au moins 6 par cas, sans doublon', () => {
   assert.ok(CLIENTS.length >= 12); for (const r of ['poli', 'geste', 'piquant']) assert.ok(REACTIONS[r].mieux.length);
 });
 test('le texte parle du défaut principal', () => {
-  assert.ok(TEXTES.cramee.includes(composerAvis({ ...ok, attenteRatio: .9, cuisson: 'cramee' }, () => 0).texte));
-  assert.ok(TEXTES.attente.includes(composerAvis({ ...ok, attenteRatio: .9 }, () => .99).texte));
+  assert.ok(composerAvis({ ...ok, attenteRatio: .9, cuisson: 'cramee' }, () => 0).motif === 'cramee');
+  assert.ok(composerAvis({ ...ok, attenteRatio: .9 }, () => .99).motif === 'attente');
 });
 test('moyenne sur les 30 derniers', () => {
   assert.equal(moyenne([]), null);

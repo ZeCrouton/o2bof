@@ -1,6 +1,8 @@
 import * as M from './scene/base.js';
 import { construireDecor, poserVehicule } from './scene/decor.js';
 import * as A from './scene/ateliers.js';
+import { RECETTES, CARTE_MAX, connue, apprendre, basculer } from './regles/recettes.js';
+import { RUBRIQUES, OBJETS, possede, porte, essayer, acheterDeco, mettre } from './regles/deco.js';
 import { garer, animerLivreurs } from './scene/livreurs.js';
 import { LIVREURS, CHARGE, envoyer, livreurOuvert, embaucher } from './regles/livraison.js';
 import { pizzaiolo, associe as creerAssocie, client as creerClient, alerte } from './scene/persos.js';
@@ -34,9 +36,14 @@ function photo() {
 
 const toile = M.init($('#jeu')), decor = construireDecor();
 A.construireAteliers(); installer();
-function installer() { poserVehicule(etat); A.equiper(etat.ameliorations); garer(etat.livreurs); }
-const chef = pizzaiolo(); chef.position.set(-4, 0, .25);
-const second = creerAssocie(); second.visible = false;
+function installer(deco = etat.deco) { poserVehicule(etat, deco); A.equiper(etat.ameliorations); garer(etat.livreurs); habiller(deco); }
+// Les deux pizzaiolos, refaits seulement quand leur tenue change.
+var chef, second, tenue;
+function habiller(deco) {
+  const t = `${deco.choix.tablier}/${deco.choix.tete}`; if (t === tenue) return; tenue = t;
+  const place = second?.position.clone(), vu = second?.visible ?? false; if (chef) { M.detruire(chef); M.detruire(second); }
+  chef = pizzaiolo(deco.choix); chef.position.set(-4, 0, .25); second = creerAssocie(deco.choix); second.visible = vu; if (place) second.position.copy(place);
+}
 const panneau = $('#panneau');
 
 // --- L'associé ---
@@ -78,6 +85,7 @@ function rencontre() {
 const JOURNEE = ['four', 'pate', 'service', 'nettoyage'];
 function hud() { $('#argent').textContent = euros(etat.argent + (service && phase === 'service' ? service.recette : 0)); $('#note').textContent = `${noteFr(moyenne(etat.avis))} ★`; }
 function commencer(p) {
+  if (essai) { essai = null; installer(); }
   if ((p === 'menu' || p === 'boutique') && appliquer(p)) return; // une nouvelle version attendait
   verrou(); attentes = []; finGeste(); finGeste = () => {}; tic = () => {}; phase = p; document.body.dataset.phase = p; document.body.classList.toggle('en-jeu', JOURNEE.includes(p)); voile(''); $('#tickets').innerHTML = ''; panneau.innerHTML = ''; $('#horloge').hidden = p !== 'service';
   ({ menu, four, pate, service: ouvrir, nettoyage, bilan: soir, boutique })[p](); hud(); if (p === 'boutique') oublierJournee(coffre); else photo();
@@ -184,7 +192,7 @@ function uiService() {
   if (c) {
     const r = S.RECETTES[c.recette], dispo = [...new Set(S.carte(etat).flatMap((x) => S.RECETTES[x].ingredients))];
     morceau('#bas', `<div class="carte" data-pour="${c.id}"><h2>${r.nom}</h2><p id="aide">${r.ingredients.map((i) => INGREDIENTS[i][0]).join(', ')}</p>
-      <div class="garnitures${dispo.length > 6 ? ' serre' : ''}">${dispo.map((i) => `<button data-ing="${i}">${INGREDIENTS[i][1]}<span>${INGREDIENTS[i][0]}</span></button>`).join('')}</div>
+      <div class="garnitures${dispo.length > 10 ? ' dense' : dispo.length > 6 ? ' serre' : ''}">${dispo.map((i) => `<button data-ing="${i}">${INGREDIENTS[i][1]}<span>${INGREDIENTS[i][0]}</span></button>`).join('')}</div>
       <div class="duo"><button data-a="reposer">Retour</button><button class="action" data-a="enfourner"></button></div></div>`);
     for (const b of panneau.querySelectorAll('[data-ing]')) b.setAttribute('aria-pressed', garniture.includes(b.dataset.ing));
     const go = panneau.querySelector('[data-a=enfourner]'), mot = !s.pates ? 'Plus de pâte' : plein ? 'Four plein !' : 'Au four !'; go.disabled = !garniture.length || !s.pates; go.classList.toggle('bloque', plein && !!s.pates); if (go.textContent !== mot) go.textContent = mot;
@@ -233,16 +241,42 @@ function afficherSoir(jour, b, s) {
 }
 
 // --- 6. La boutique ---
-function boutique() {
-  A.montrer('rien'); M.vue('menu'); const camion = etat.vehicule === 'camion', cond = conditionsCamion(etat);
-  const ligne = (acquis, html) => ({ acquis, html: `<li class="article">${html}</li>` }), bouton = (attr, eu, mot, ok, prix) => `<button ${attr} ${eu || !ok ? 'disabled' : ''}>${eu ? mot : prix}</button>`;
-  const lignes = [
-    ...(etat.associe ? Object.entries(LIVREURS).map(([id, l]) => { const eu = etat.livreurs.includes(id), ouvert = livreurOuvert(etat, id); return ligne(eu, `<span class="moyen">${MOYENS[id]}</span><div><b>${l.nom}, ${l.moyen}</b><p>${eu || ouvert ? l.effet : 'Embauche d’abord Lucien.'}</p></div>${bouton(`data-embaucher="${id}"`, eu, 'Embauché', ouvert && etat.argent >= l.prix, euros(l.prix))}`); }) : []),
+let onglet = 'atelier', rubrique = 'peinture', essai = null;
+const TOUTES = { ...Object.fromEntries(Object.entries(RUBRIQUES).map(([r, x]) => [r, x])), objets: { nom: 'Objets', modeles: OBJETS } };
+const onglets = () => `<div class="onglets" role="group" aria-label="Rayons"><button data-onglet="atelier" aria-pressed="${onglet === 'atelier'}">Améliorations</button><button data-onglet="deco" aria-pressed="${onglet === 'deco'}">Déco</button></div>`;
+function boutique() { A.montrer('rien'); onglet === 'deco' ? rayonDeco() : rayonAtelier(); }
+function changerOnglet(o) { if (essai) { essai = null; installer(); } onglet = o; $('#voile').innerHTML = ''; boutique(); }
+
+function rayonAtelier() {
+  M.vue('menu'); const camion = etat.vehicule === 'camion', cond = conditionsCamion(etat);
+  const ligne = (acquis, html) => ({ acquis, html: `<li class="article">${html}</li>` }), bouton = (attr, eu, mot, ok, prix) => `<button ${attr} ${eu || !ok ? 'disabled' : ''}>${eu ? mot : prix}</button>`, trier = (l) => l.sort((a, b) => a.acquis - b.acquis).map((x) => x.html).join('');
+  const equipe = etat.associe ? `<h3>L’équipe</h3><ul>${trier(Object.entries(LIVREURS).map(([id, l]) => { const eu = etat.livreurs.includes(id), ouvert = livreurOuvert(etat, id); return ligne(eu, `<span class="moyen">${MOYENS[id]}</span><div><b>${l.nom}, ${l.moyen}</b><p>${eu || ouvert ? l.effet : 'Embauche d’abord Lucien.'}</p></div>${bouton(`data-embaucher="${id}"`, eu, 'Embauché', ouvert && etat.argent >= l.prix, euros(l.prix))}`); }))}
+    <li class="article"><div><b>Ton associé</b><p class="niveaux">${Object.entries(POSTES).map(([id, p]) => `<span>${p[0]} ${pastilles(niveau(etat.associe.xp[id]))}</span>`).join('')}</p></div></li></ul>` : '';
+  const materiel = trier([
     ...Object.entries(ARTICLES).map(([id, a]) => { const eu = etat.ameliorations.includes(id); return ligne(eu, `<div><b>${a.nom}</b><p>${a.effet}</p></div>${bouton(`data-acheter="${id}"`, eu, 'Installé', etat.argent >= a.prix, euros(a.prix))}`); }),
     ligne(camion, `<div><b>Petit camion</b><p>${camion ? 'Il est à toi. Bravo, patron !' : '3 pizzas au four, une commande de plus à la fois, prix +20 %.'}</p>${camion ? '' : `<ul class="cond">${cond.map((c) => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? '✓' : '○'} ${c.texte}</li>`).join('')}</ul>`}</div>${camion ? '' : bouton('data-a="camion"', false, '', cond.every((c) => c.ok), 'Acheter')}`),
-  ].sort((a, b) => a.acquis - b.acquis); // ce qu'on peut encore acheter d'abord
-  const equipe = etat.associe ? `<li class="article"><div><b>Ton associé</b><p class="niveaux">${Object.entries(POSTES).map(([id, p]) => `<span>${p[0]} ${pastilles(niveau(etat.associe.xp[id]))}</span>`).join('')}</p></div></li>` : '';
-  voile(`<div class="ligne"><h2>Boutique</h2><b class="bourse">${euros(etat.argent)}</b></div><ul>${lignes.map((l) => l.html).join('')}${equipe}</ul><button class="action large colle" data-a="jouer">Ouvrir le jour ${etat.jour}</button><button class="large" data-a="accueil">Accueil</button>`, true);
+  ]);
+  const icones = (r) => r.ingredients.map((i) => `<span title="${INGREDIENTS[i][0]}">${INGREDIENTS[i][1]}</span>`).join('');
+  const sues = Object.keys(RECETTES).filter((id) => connue(etat, id)), nouvelles = Object.entries(RECETTES).filter(([id]) => !connue(etat, id));
+  voile(`<div class="ligne"><h2>Boutique</h2><b class="bourse">${euros(etat.argent)}</b></div>${onglets()}
+    <h3>Ta carte du jour <small>${etat.carte.length} sur ${CARTE_MAX}</small></h3><p class="note">Seules ces pizzas seront commandées. Touche pour en mettre ou en retirer (3 au moins).</p>
+    <div class="carte-jour">${sues.map((id) => `<button data-carte="${id}" aria-pressed="${etat.carte.includes(id)}"><b>${RECETTES[id].nom}</b><small>${RECETTES[id].prix} €</small></button>`).join('')}</div>
+    ${nouvelles.length ? `<h3>Recettes à apprendre</h3><ul>${nouvelles.map(([id, r]) => `<li class="article"><div><b>${r.nom}</b> <small>vendue ${r.prix} €</small><p class="ings">${icones(r)}</p></div><button data-recette="${id}" ${etat.argent < r.achat ? 'disabled' : ''}>${euros(r.achat)}</button></li>`).join('')}</ul>` : ''}
+    ${equipe}<h3>Le matériel</h3><ul>${materiel}</ul><button class="action large colle" data-a="jouer">Ouvrir le jour ${etat.jour}</button><button class="large" data-a="accueil">Accueil</button>`, true);
+}
+
+function rayonDeco() {
+  vider(); M.vue(rubrique === 'tete' || rubrique === 'tablier' ? 'portrait' : 'vitrine');
+  const m = TOUTES[rubrique].modeles, pastille = (c) => { const t = [c].flat(); return `<i style="background:${t.length > 1 ? `linear-gradient(90deg,${t.map((k, i) => `${k} ${i / t.length * 100}% ${(i + 1) / t.length * 100}%`).join(',')})` : t[0]}"></i>`; };
+  const choix = essai && essai.r === rubrique ? essai.id : null, x = choix && m[choix], manque = x ? x.prix - etat.argent : 0;
+  voile(`<div class="ligne">${onglets()}<b class="bourse">${euros(etat.argent)}</b></div><div class="rubriques">${Object.entries(TOUTES).map(([r, t]) => `<button data-rubrique="${r}" aria-pressed="${r === rubrique}">${t.nom}</button>`).join('')}</div>
+    <div class="tuiles">${Object.entries(m).map(([id, t]) => { const eu = possede(etat, rubrique, id), mis = porte(etat.deco, rubrique, id); return `<button data-deco="${id}" class="${id === choix ? 'essai' : ''}${mis ? ' mis' : ''}" aria-pressed="${mis}">${pastille(t.c)}<b>${t.nom}</b><small>${mis ? 'En place' : eu ? 'À toi' : euros(t.prix)}</small></button>`; }).join('')}</div>
+    ${x ? `<button class="action large" data-a="payerDeco" ${manque > 0 ? 'disabled' : ''}>${manque > 0 ? `Il te manque ${euros(manque)}` : `Acheter : ${euros(x.prix)}`}</button>` : `<button class="action large" data-a="jouer">Ouvrir le jour ${etat.jour}</button>`}`, true, 'decor');
+}
+function toucherDeco(id) {
+  if (possede(etat, rubrique, id)) { essai = null; mettre(etat, rubrique, id); garder(); installer(); son.pose(); }
+  else { essai = { r: rubrique, id }; installer(essayer(etat.deco, rubrique, id)); son.touche(); }
+  rayonDeco();
 }
 
 // --- Reprendre, sauvegarder ailleurs ---
@@ -273,6 +307,7 @@ const actions = {
   enfourner: () => {
     if (!service.four.includes(null)) { son.rate(); const f = $('#fours'); f.classList.remove('secoue'); void f.offsetWidth; f.classList.add('secoue'); return toast('Four plein ! Sors d’abord une pizza.', 'mal'); }
     const g = [...garniture], i = S.enfourner(service, choisi, g); if (i >= 0) { A.auFour(i, g); son.four(); reposer(); } },
+  payerDeco: () => { if (essai && acheterDeco(etat, essai.r, essai.id)) { const t = TOUTES[essai.r].modeles[essai.id]; essai = null; garder(); installer(); son.caisse(); son.super(); toast(`${t.nom} : à toi !`, 'bien'); verrou(); rayonDeco(); hud(); } },
   camion: () => { if (acheterCamion(etat)) { garder(); installer(); son.super(); son.caisse(); toast('Le camion est à toi !', 'bien'); verrou(); boutique(); hud(); } },
 };
 document.addEventListener('click', (e) => {
@@ -281,6 +316,11 @@ document.addEventListener('click', (e) => {
   if (d.a !== 'effacer') sur = 0;
   if (d.a) { if (!['souffler', 'enfourner', 'etaler'].includes(d.a)) son.touche(); actions[d.a]?.(b); }
   else if (d.ticket) choisir(+d.ticket); else if (d.ing) ingredient(d.ing); else if (d.sortir) sortirPizza(+d.sortir); else if (d.livreur) { if (envoyer(service, d.livreur)) son.four(); }
+  else if (d.onglet) changerOnglet(d.onglet);
+  else if (d.rubrique) { if (essai) { essai = null; installer(); } rubrique = d.rubrique; const z = $('.rubriques').scrollLeft; rayonDeco(); $('.rubriques').scrollLeft = z; $('.tuiles').scrollTop = 0; }
+  else if (d.deco) { const z = $('.rubriques').scrollLeft, t = $('.tuiles').scrollTop; toucherDeco(d.deco); $('.rubriques').scrollLeft = z; $('.tuiles').scrollTop = t; }
+  else if (d.carte) { if (basculer(etat, d.carte)) { garder(); son.pose(); boutique(); } else { son.bof(); toast(etat.carte.includes(d.carte) ? 'Garde au moins 3 pizzas à la carte.' : 'Carte pleine : retire d’abord une pizza.', 'mal'); } }
+  else if (d.recette) { if (apprendre(etat, d.recette)) { garder(); installer(); son.caisse(); son.super(); toast(`Recette apprise : ${RECETTES[d.recette].nom}${etat.carte.includes(d.recette) ? '' : '. Mets-la à ta carte !'}`, 'bien'); verrou(); boutique(); hud(); } }
   else if (d.embaucher) { if (embaucher(etat, d.embaucher)) { garder(); installer(); son.caisse(); son.super(); toast(`${LIVREURS[d.embaucher].nom} rejoint l’équipe !`, 'bien'); verrou(); boutique(); hud(); } }
   else if (d.poste) { if (changerPoste(service, d.poste)) { son.touche(); garder(); dire('poste'); } }
   else if (d.acheter) { if (acheter(etat, d.acheter)) { garder(); installer(); son.caisse(); verrou(); boutique(); hud(); } }
@@ -296,27 +336,34 @@ addEventListener('pointerup', () => navigator.storage?.persist?.().catch(() => {
 // --- Boucle ---
 const apres = (sec, f) => { const p = phase; attentes.push({ sec, f: () => { if (phase === p) f(); } }); };
 let temps = 0;
-// Le client trépigne, agite les bras, se tourne vers nous, et une alerte grossit au-dessus de lui.
+// Il tape du pied, regarde sa montre, croise les bras, puis fait signe. Des gestes lents : c'est son agacement qu'on doit lire.
+const GESTES = [
+  { corps: .25, penche: .05, bras: [[-1.45, .75], [-.1, .3]] },   // la montre
+  { corps: .1, penche: -.03, bras: [[-1.15, .8], [-1.2, -.8]] },  // bras croisés
+  { corps: .55, penche: .02, bras: [[-.15, -.3], [-2.75, .15]] }, // « hé ho ! »
+  { corps: -.35, penche: 0, bras: [[-.45, -.75], [-.45, .75]] },  // mains sur les hanches
+];
 function impatient(c, dt, s) {
-  const g = c.g, k = c.agite, v = 7 + k * 9, t = s * v + c.id;
-  g.position.y = Math.abs(Math.sin(t)) * (.06 + k * .2); g.rotation.y += (.35 + Math.sin(s * 3 + c.id) * .5 - g.rotation.y) * Math.min(1, dt * 6); g.rotation.z = Math.sin(t) * (.04 + k * .1);
-  g.userData.bras.forEach((b, i) => { const q = i ? 1 : -1; b.rotation.x = -.5 - k * 2 + Math.sin(t * 1.3 + i * Math.PI) * (.4 + k * .5); b.rotation.z = q * (.35 + k * .35); });
-  c.colere ??= alerte(g); c.colere.visible = true; c.colere.scale.setScalar((.55 + k * .6) * (1 + Math.sin(s * 12) * .12));
+  const g = c.g, k = c.agite, duree = 2.6 - k * .9, n = Math.floor(s / duree + c.id * .37), e = GESTES[(n + c.id) % GESTES.length], d = 1 - Math.exp(-7 * dt), signe = e === GESTES[2] ? Math.sin(s * 6) * .22 : 0;
+  g.position.y += (0 - g.position.y) * d; g.rotation.y += (e.corps - g.rotation.y) * d; g.rotation.z += (Math.sin(s * 1.3 + c.id) * .035 - g.rotation.z) * d; g.rotation.x += (e.penche - g.rotation.x) * d;
+  g.userData.bras.forEach((b, i) => { b.rotation.x += (e.bras[i][0] - b.rotation.x) * d; b.rotation.z += (e.bras[i][1] + (i ? signe : 0) - b.rotation.z) * d; });
+  g.userData.pieds[1].rotation.x = -Math.max(0, Math.sin(s * (7 + k * 4))) * (.3 + k * .15);
+  c.colere ??= alerte(g); c.colere.visible = true; c.colere.scale.setScalar(.6 + k * .5 + Math.sin(s * 3.5) * .04);
 }
 M.boucle((dt) => {
   if (pause) return; temps += dt; const s = temps;
   const prets = attentes.filter((a) => (a.sec -= dt) <= 0); attentes = attentes.filter((a) => a.sec > 0); prets.forEach((a) => a.f());
-  tic(dt); decor(dt); A.animer(dt, s); animerAssocie(dt, s); animerLivreurs(etat.livreurs, Object.fromEntries(etat.livreurs.map((id) => [id, service?.livreurs[id]?.course ?? null])), s);
+  tic(dt); decor(dt, s); A.animer(dt, s); animerAssocie(dt, s); animerLivreurs(etat.livreurs, Object.fromEntries(etat.livreurs.map((id) => [id, service?.livreurs[id]?.course ?? null])), s);
   const travaille = phase === 'pate' || (phase === 'service' && choisi) || phase === 'nettoyage';
   chef.position.y = Math.abs(Math.sin(s * 2.2)) * .04; chef.userData.bras.forEach((b, i) => { const q = i ? 1 : -1; b.rotation.x = travaille ? -.95 + Math.sin(s * 6 + i * 2) * .16 : -.15 + Math.sin(s * 2 + i) * .08; b.rotation.z = q * (travaille ? .12 : .32); });
   for (const [id, c] of gens) {
     c.t += dt; const g = c.g, dx = c.but[0] - g.position.x, dz = c.but[2] - g.position.z, d = Math.hypot(dx, dz), parti = c.etat !== 'la';
-    if (parti || !c.agite) { if (c.colere) c.colere.visible = false; g.rotation.z = 0; }
+    if (parti || !c.agite) { if (c.colere) c.colere.visible = false; if (g.rotation.x || g.rotation.z) { g.rotation.x = g.rotation.z = 0; g.userData.pieds[1].rotation.x = 0; g.userData.bras.forEach((b, i) => { b.rotation.set(0, 0, i ? .35 : -.35); }); } }
     if (parti && c.etat === 'content' && c.t < .7) { g.position.y = Math.abs(Math.sin(c.t * 9)) * .5; g.rotation.y += dt * 9; continue; }
-    if (d > .05) { const v = Math.min(d, dt * (parti ? 4 : 3.4)); g.position.x += dx / d * v; g.position.z += dz / d * v; g.position.y = Math.abs(Math.sin(s * 11 + id)) * .1; g.rotation.y = Math.atan2(dx, dz); g.userData.bras.forEach((b, i) => { b.rotation.x = Math.sin(s * 11 + i * Math.PI) * .7; }); }
+    if (d > .05) { const v = Math.min(d, dt * (parti ? 4 : 3.4)); g.position.x += dx / d * v; g.position.z += dz / d * v; g.position.y = Math.abs(Math.sin(s * 11 + id)) * .1; g.rotation.y = Math.atan2(dx, dz); g.userData.bras.forEach((b, i) => { b.rotation.x = Math.sin(s * 11 + i * Math.PI) * .7; }); g.userData.pieds.forEach((b, i) => { b.rotation.x = Math.sin(s * 11 + i * Math.PI) * .5; }); }
     else if (parti) { M.scene.remove(g); g.children[0].geometry.dispose(); gens.delete(id); }
     else if (c.agite > 0) impatient(c, dt, s);
-    else { g.position.y = Math.abs(Math.sin(s * 2 + id * 1.7)) * .05; const but = 1.55 + Math.sin(s * .7 + id * 2.3) * .75; g.rotation.y += (but - g.rotation.y) * Math.min(1, dt * 6); g.userData.bras.forEach((b) => { b.rotation.x *= .9; }); }
+    else { g.position.y = Math.abs(Math.sin(s * 2 + id * 1.7)) * .05; const but = 1.55 + Math.sin(s * .7 + id * 2.3) * .75; g.rotation.y += (but - g.rotation.y) * Math.min(1, dt * 6); g.userData.bras.forEach((b) => { b.rotation.x *= .9; }); g.userData.pieds.forEach((b) => { b.rotation.x *= .8; }); }
   }
 });
 

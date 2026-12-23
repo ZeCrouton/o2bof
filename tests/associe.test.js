@@ -33,7 +33,7 @@ test('pâte fraîche : 1 € de plus par pizza', () => {
   assert.equal(vendre('pate'), vendre('telephone') + 1);
 });
 test('téléphone : décroche seul et ralentit l’attente', () => {
-  const s = ouvrir(etat('telephone')); passer(s, 60, () => { s.commandes = s.commandes.filter((c) => c.canal === 'telephone'); }); assert.ok(!s.avis.some((a) => TEXTES.telephone.includes(a.texte))); assert.ok(s.evenements.some((x) => x.type === 'decroche'));
+  const s = ouvrir(etat('telephone')); passer(s, 60, () => { s.commandes = s.commandes.filter((c) => c.canal === 'telephone'); }); assert.ok(!s.avis.some((a) => a.motif === 'telephone')); assert.ok(s.evenements.some((x) => x.type === 'decroche'));
   const t = ouvrir(etat('telephone')), u = ouvrir(etat('pate')); passer(t, 10); passer(u, 10); assert.ok(t.commandes[0].attente < u.commandes[0].attente * .92);
 });
 test('changer de poste prend 1,5 s', () => {
@@ -50,6 +50,6 @@ test('sauvegarde : associé gardé ou réparé', () => {
 });
 test('textes de l’associé', () => {
   assert.ok(TEXTES.associe.length >= 6); for (const k of ['four', 'pate', 'telephone', 'gaffeFour', 'gaffePate', 'gaffeTelephone', 'rush', 'poste']) assert.ok(PHRASES[k].length >= 3, k);
-  assert.ok(TEXTES.associe.includes(composerAvis({ associe: true }, () => 0).texte)); assert.ok(!TEXTES.associe.includes(composerAvis({}, () => 0).texte));
+  assert.ok(composerAvis({ associe: true }, () => 0).motif === 'associe'); assert.ok(composerAvis({}, () => 0).motif === 'super');
   assert.equal(POSTES.length, 3);
 });
