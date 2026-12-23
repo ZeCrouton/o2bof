@@ -36,7 +36,7 @@ test('panne : la cuisson s’arrête jusqu’à huit coups de soufflet', () => {
 });
 test('tablée : trois mêmes pizzas et une prime', () => { const x = e({ jour: 8 }), s = jouer(jour(x, 'tablee')), t = s.imprevu; assert.equal(t.ok, 3); const b = cloturer(x, s, 1); assert.ok(b.extras.some((k) => /tablée/.test(k.nom) && k.montant === 40)); });
 test('hygiène : prime ou amende, jamais de caisse négative', () => {
-  for (const [sale, m] of [[false, 40], [true, -60]]) { const x = e({ jour: 8, sale, argent: 0 }), s = jour(x, 'hygiene'); s.fini = true; const b = cloturer(x, s, 1); assert.equal(b.extras.find((k) => /hygiène/.test(k.nom)).montant, m); assert.ok(x.argent >= 0); }
+  for (const [sale, m] of [[false, 40], [true, -60]]) { const x = e({ jour: 8, sale: !sale, argent: 0 }), s = jour(x, 'hygiene'); s.fini = true; const b = cloturer(x, s, sale ? .5 : 1); assert.equal(b.sale, sale); assert.equal(b.extras.find((k) => /hygiène/.test(k.nom)).montant, m); assert.ok(x.argent >= 0); }
 });
 test('faux avis : deux, démasquables, deux essais', () => {
   const x = e({ jour: 8 }), s = jouer(jour(x, 'faux')), n = s.avis.length, b = cloturer(x, s, 1), f = x.avis.filter((a) => a.faux); assert.equal(f.length, 2); assert.equal(s.avis.length, n + 2); assert.equal(b.signalements, 2);

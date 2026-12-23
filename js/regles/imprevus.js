@@ -56,9 +56,10 @@ export function reagir(s, c, avis) {
   if (c.special === 'tablee' && avis.note >= 4) s.imprevu.ok++;
 }
 // Le soir : primes, amendes et faux avis. mult : rang du véhicule.
-export function soiree(s, mult) {
+// sale : la table telle que le joueur la laisse ce soir.
+export function soiree(s, mult, sale = false) {
   const q = s.imprevu, l = []; if (!q) return l;
-  if (q.id === 'hygiene') l.push(s.sale ? { nom: 'Amende d’hygiène', montant: -60 * mult } : { nom: 'Prime d’hygiène', montant: 40 * mult });
+  if (q.id === 'hygiene') l.push(sale ? { nom: 'Amende d’hygiène', montant: -60 * mult } : { nom: 'Prime d’hygiène', montant: 40 * mult });
   if (q.id === 'tablee' && q.ok === 3) l.push({ nom: 'Prime de la tablée', montant: 40 * mult });
   if (q.id === 'critique' && q.note === 5) l.push({ nom: 'Article élogieux', montant: 60 * mult });
   if (q.id === 'faux') { const t = [...FAUX]; for (const client of ['Un client mystère', 'Anonyme 4812']) { const texte = prendre(t, s.alea); t.splice(t.indexOf(texte), 1); s.avis.splice(Math.floor(s.alea() * (s.avis.length + 1)), 0, { client: s.alea() < .5 ? client : prendre(['Josette', 'Kevin', 'Sandrine', 'Le facteur', 'Marcel'], s.alea), note: 1, texte, faux: true }); } }

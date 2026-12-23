@@ -22,9 +22,10 @@ export function corps(c, peau, p) {
 export const pizzaiolo = (choix, p) => barbu('#2f6b5a', false, choix, p);
 // Plus petit, brun, barbe courte, en tablier.
 export function associe(choix, p, oreillette = false) {
-  const g = barbu('#8a3b4a', true, { tablier: choix?.tablier, tete: choix?.assoc }, p, oreillette), [g0, d] = g.userData.bras;
+  const g = barbu('#8a3b4a', true, { tablier: choix?.tablier, tete: choix?.assoc }, p, oreillette), [g0] = g.userData.bras;
   // Ses outils, tenus en main : la pelle à four et le combiné. Le pâton, lui, est posé devant.
-  const pelle = groupe(0, -.55, .02, d); pelle.rotation.x = -.8; cylindre(.035, .035, 1.5, '#a5763f', 0, -.45, 0, pelle, 8); const plat = cylindre(.34, .34, .035, '#c9cdd8', 0, -1.45, 0, pelle, 20); plat.rotation.x = Math.PI / 2;
+  // La pelle a sa propre place : droite à côté de lui au repos, à plat devant la bouche du four quand il s'en sert.
+  const pelle = groupe(.62, .95, .4, g); cylindre(.035, .035, 1.75, '#a5763f', 0, .45, 0, pelle, 8); boite(.52, .56, .035, '#c9cdd8', 0, 1.55, 0, pelle, .017); boite(.12, .2, .05, '#a5763f', 0, 1.24, 0, pelle, .02);
   const combine = groupe(.02, -.62, .06, g0); boite(.11, .4, .11, '#d23a28', 0, 0, 0, combine, .05); for (const q of [-1, 1]) boule(.095, '#a81d33', 0, q * .17, .05, combine);
   const paton = groupe(0, 1.28, .62, g); boule(.26, '#f7dca4', 0, 0, 0, paton).scale.y = .19; const f = boule(.3, '#fff6e4', 0, -.1, 0, paton); f.scale.y = .03;
   g.userData.outils = { pelle, combine, paton }; for (const o of [pelle, combine, paton]) o.visible = false;

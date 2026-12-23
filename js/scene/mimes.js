@@ -49,6 +49,14 @@ export function mimerChef(g, dt, s, { libre, travaille, ditOups }) {
   prendre(g, travaille ? { bras: [[-.95 + Math.sin(s * 6) * .16, -.12], [-.95 + Math.sin(s * 6 + 2) * .16, .12]], y: Math.abs(Math.sin(s * 2.2)) * .04 } : { bras: [[-.15 + Math.sin(s * 2) * .08, -.32], [-.15 + Math.sin(s * 2 + 1) * .08, .32]], y: Math.abs(Math.sin(s * 2.2)) * .04, ry: Math.sin(s * .5) * .1 }, dt, 14);
 }
 
+// p : 0 pelle droite à côté de lui, 1 pelle à plat, enfoncée dans la bouche du four.
+const BOUCHE = 2.3; // il pivote face au four pour y glisser la pelle
+function tenirPelle(o, p, dt) {
+  const k = 1 - Math.exp(-11 * dt), h = Math.min(1, p * 2.2); // elle se couche d'abord, puis avance
+  o.rotation.x += (h * Math.PI / 2 - o.rotation.x) * k; o.position.x += (.62 - h * .5 - o.position.x) * k; o.position.y += (.95 + h * .62 - o.position.y) * k; o.position.z += (.4 + Math.max(0, p - .45) * 1.1 - o.position.z) * k;
+}
+function enfourner(g, pelle, p, dt) { tenirPelle(pelle, p, dt); prendre(g, { bras: [[-1.5 - p * .1, .35], [-1.5 - p * .1, -.15]], ry: BOUCHE, rx: Math.max(0, p - .4) * .14 }, dt, 12); }
+
 // --- L'associé --- angle : vers où regarde son poste. sonne : le téléphone sonne.
 export function mimerAssocie(g, dt, s, { poste, actif, angle, sonne, brule }) {
   const a = second, o = g.userData.outils; a.t += dt; a.appel -= dt;
@@ -63,16 +71,19 @@ export function mimerAssocie(g, dt, s, { poste, actif, angle, sonne, brule }) {
       return prendre(g, t < .8 ? { bras: [[-2.4 + Math.sin(t * 20) * .5, -.3], [-1.9 + Math.sin(t * 20 + 2) * .5, .3]], ry: .5 } : { bras: TETE, ry: .7, rx: .16 }, dt, 14);
     }
     if (a.acte === 'gaffeTelephone' && t < 2.4) return prendre(g, t < 1.3 ? { bras: [[-1.55, -.7], [-.4, .5]], ry: angle + .5, rz: -.12 } : { bras: [[-.8, -.95], [-.8, .95]], ry: angle, y: .07 }, dt, 11); // le combiné loin de l'oreille, puis les épaules
+    if (a.acte === 'sortie') { if (t < 1.1) return enfourner(g, o.pelle, Math.cos(t / 1.1 * Math.PI / 2), dt); a.acte = 'fier'; a.t = 0; }
+    tenirPelle(o.pelle, 0, dt);
     if (a.acte === 'fier' && t < 1) return prendre(g, { bras: [[-.4, -.7], [-2.7, .2]], ry: angle * .4, y: Math.abs(Math.sin(t * 9)) * .12 }, dt, 13);
     a.acte = null;
   }
   const rebond = Math.abs(Math.sin(s * 2.6)) * .035;
   if (!actif) return prendre(g, { bras: REPOS, y: rebond, ry: Math.sin(s * .8) * .12 }, dt, 7);
   if (poste === 'four') {
-    const u = s % 7; // il surveille, tourne une pizza, s'éponge le front
-    if (u > 3 && u < 4.7 && brule) { const p = Math.sin((u - 3) / 1.7 * Math.PI); return prendre(g, { bras: [[-1.05 - p * .35, .35], [-1.05 - p * .35, -.1]], ry: angle, rx: p * .16 }, dt, 12); }
-    if (u >= 5.2 && u < 6.5) return prendre(g, { bras: [[-2.45, .5 + Math.sin(s * 9) * .15], [-.7, .15]], ry: angle * .6, y: rebond }, dt, 10);
-    return prendre(g, { bras: [[-.75, .3], [-.8, .05]], ry: angle + Math.sin(s * 1.1) * .1, rx: brule ? .1 : 0, y: rebond }, dt, 9);
+    const u = s % 7; // il surveille, tourne une pizza à la pelle, s'éponge le front
+    if (u > 3 && u < 5 && brule) return enfourner(g, o.pelle, Math.sin((u - 3) / 2 * Math.PI), dt);
+    tenirPelle(o.pelle, 0, dt);
+    if (u >= 5.6 && u < 6.7) return prendre(g, { bras: [[-2.45, .5 + Math.sin(s * 9) * .15], [-.75, .3]], ry: angle * .5, y: rebond }, dt, 10);
+    return prendre(g, { bras: [[-.2, -.32], [-.75, .3]], ry: angle + Math.sin(s * 1.1) * .15, rx: brule ? .06 : 0, y: rebond }, dt, 9);
   }
   if (poste === 'pate') { // il pétrit de tout son poids, une main après l'autre
     const u = s % 8, f = Math.sin(s * 6.5); o.paton.scale.set(1 + f * .1, 1 - f * .14, 1 + f * .1);

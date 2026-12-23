@@ -27,14 +27,14 @@ export function bilan(s, lieu = 'village', ameliorations = []) {
 }
 export function cloturer(etat, s, proprete) {
   const b = bilan(s, etat.lieu, etat.ameliorations), t = etat.totaux, d = etat.matin?.jour === etat.jour ? etat.matin.defi : null, st = s.stats, vrais = s.avis.length;
-  if (s.imprevu) b.extras.push(...soiree(s, rang(etat)));
+  if (s.imprevu) b.extras.push(...soiree(s, rang(etat), proprete < PROPRE));
   if (d && st) { const v = valeurDefi(d, s); b.defi = { texte: texteDefi(d), valeur: v, but: d.but, reussi: v >= d.but }; if (b.defi.reussi) { b.extras.push({ nom: 'Défi réussi', montant: d.gain }); t.defis++; } }
   if (s.imprevu?.id === 'faux') b.signalements = 2;
   if (s.imprevu?.id === 'critique') b.critique = s.imprevu.note ?? null;
   b.net += b.extras.reduce((x, y) => x + y.montant, 0);
   etat.argent = Math.max(0, etat.argent + b.net);
   etat.avis = [...etat.avis, ...s.avis].slice(-100);
-  etat.sale = proprete < PROPRE;
+  etat.sale = b.sale = proprete < PROPRE;
   progresser(etat, s);
   t.jours++; t.avis += vrais; t.pizzas += s.ventes; t.gains += Math.max(0, s.recette); t.meilleur = Math.max(t.meilleur, s.recette);
   if (st) { t.parfaites += st.parfaites; t.livrees += st.livrees; t.serie = Math.max(t.serie, st.serieMax); if (!s.partis && !st.rates && s.ventes >= 5) t.sansDepart++; }

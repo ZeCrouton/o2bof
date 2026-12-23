@@ -94,6 +94,15 @@ export function salir(n = 9) {
   for (let i = 0; i < n; i++) { const x = TX - 1.2 + (i % 3) * 1.2 + (Math.random() - .5) * .5, z = TZ - .6 + Math.floor(i / 3) * .72 + (Math.random() - .5) * .3, m = groupe(x, Y - .01, z);
     for (let k = 0; k < 3; k++) boule(.2, c[i % 4], (Math.random() - .5) * .3, 0, (Math.random() - .5) * .24, m).scale.set(.13 + Math.random() * .12, .022, .1 + Math.random() * .1); m.children.forEach((o) => { o.castShadow = false; }); taches.push({ m, x, z, reste: 1 }); }
 }
+// La table laissée sale la veille se voit pendant tout le service, mouches comprises.
+let crasse;
+export function table(sale) {
+  if (sale && !crasse) {
+    crasse = groupe(TX, Y - .01, TZ); [[-1.05, .7, '#a5281b'], [-.2, .95, '#4a6a28'], [.75, .8, '#7a3a1a'], [1.15, .1, '#a5281b'], [-1.3, -.1, '#7a3a1a'], [.2, .35, '#a5281b']].forEach(([x, z, c], i) => { for (let k = 0; k < 3; k++) boule(.2, c, x + Math.cos(i + k * 2) * .13, 0, z + Math.sin(i + k * 2) * .1, crasse).scale.set(.17, .022, .13); });
+    fondre(crasse); crasse.userData.mouches = [0, 1, 2, 3].map(() => { const m = groupe(0, 0, 0, crasse); boule(.03, '#17131f', 0, 0, 0, m).scale.z = .045; for (const q of [-1, 1]) boule(.03, '#c9d3e0', q * .035, .025, -.01, m).scale.set(.034, .006, .022); m.children.forEach((o) => { o.castShadow = false; }); return m; });
+  }
+  if (crasse) crasse.visible = sale;
+}
 export function frotter(x, z, force) {
   x = Math.max(TX - 1.6, Math.min(TX + 1.6, x)); z = Math.max(TZ - 1.2, Math.min(TZ + 1.2, z)); eponge.position.set(x, Y + .15, z);
   let fini = 0; for (const t of taches) { if (t.reste > 0 && Math.hypot(t.x - x, t.z - z) < .5) { t.reste -= force; t.m.scale.setScalar(Math.max(.001, .35 + .65 * t.reste)); if (t.reste <= 0) { t.m.visible = false; fini++; } } }
@@ -119,6 +128,7 @@ export function equiper(ameliorations) {
 
 export const reglerFeu = (x) => { feu = x; };
 export function animer(dt, s) {
+  if (crasse?.visible) crasse.userData.mouches.forEach((m, i) => { const a = s * (2.1 + i * .4) + i * 1.7; m.position.set(Math.cos(a) * (1.3 + Math.sin(a * 3.1) * .12), .3 + Math.sin(a * 2.3) * .12, .1 + Math.sin(a) * 1.05); m.rotation.y = -a; });
   if (robot.visible) { const x = TX + .1 + Math.sin(s * .55) * 1.5, v = Math.cos(s * .55); robot.position.set(x, 0, TZ + 1.8 + Math.sin(s * 1.7) * .16); robot.rotation.y += (Math.max(-1, Math.min(1, v * 3)) * 1.25 - robot.rotation.y) * Math.min(1, dt * 5); }
   flammes.forEach((f, i) => { const k = feu * (1.25 + Math.sin(s * 11 + i * 2) * .3); f.scale.set(.6 + feu * .6, Math.max(.02, k), .6); f.visible = feu > .03; });
   bouche.material.color.setRGB(.03 + feu * .3, .012 + feu * .06, .008);

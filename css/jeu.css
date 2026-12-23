@@ -98,6 +98,7 @@ h3{font:400 19px/1.2 "Lilita One",Nunito,sans-serif;margin:20px 0 2px;color:var(
 .signaler{margin-top:8px;min-height:44px;font-size:14px;background:#ffe9b8;box-shadow:0 4px 0 #dcb75a}.vip:not(.presse){background:#ffe9b8}
 #panne{min-height:60px;font:400 21px/1.1 "Lilita One",Nunito,sans-serif;animation:braise .6s infinite alternate}@keyframes braise{to{background:#ff6a2a}}.eteint .place{opacity:.55}
 .petits{gap:5px}.petits .place{font-size:12.5px}.petits .pleine{padding:7px 6px 11px}
+.encart.sale{background:#ffd9d6}.seuil{position:relative}.seuil u{position:absolute;left:80%;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--encre)}#enjeu{margin-top:10px;padding:9px 12px 10px;border-radius:14px;font-size:14px}#enjeu b{display:block;font-size:16px}#enjeu.mauvais{background:#ffd9d6;color:var(--rouge2)}#enjeu.bon{background:#e6f7b0;color:#23651f}
 details{border-top:2px solid #e6e2f5;margin-top:4px}summary{padding:13px 0;min-height:44px;cursor:pointer;font-size:15px}
 @media (max-width:379px){#hud{gap:6px}#hud .puce{padding:9px 10px 10px;font-size:15px}#muet,#pause{width:44px;padding:10px}}
 @media (max-height:680px) and (orientation:portrait){.carte{padding:9px 12px 11px}.garnitures{margin:6px 0 9px}.ticket .qui{height:15px}.ticket .qui span{display:block;white-space:nowrap}h2{font-size:20px}.patons:has(+#bas .garnitures.dense){display:none}.dense svg{width:22px;height:22px}}
