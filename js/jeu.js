@@ -104,7 +104,7 @@ const duMatin = () => etat.matin?.jour === etat.jour ? etat.matin : null;
 function carteDuMatin() {
   if (preparerMatin(etat)) garder();
   const m = duMatin(), q = m.imprevu && IMPREVUS[m.imprevu], sp = m.special && SPECIALES[m.special];
-  voile(`<h2>Jour ${etat.jour}</h2><p>${LIEUX[etat.lieu].nom}</p>${etat.sale ? '<div class="encart sale"><h3>La table est restée sale</h3><p>Aujourd’hui, chaque client au comptoir te retire une étoile. Nettoie bien ce soir !</p></div>' : ''}${sp ? `<div class="encart special"><h3>${sp.nom} !</h3><p>${sp.annonce}</p><b>À gagner : ${euros(sp.prime * rang(etat))}</b></div>` : ''}${q ? `<div class="encart imprevu"><h3>${q.nom}</h3><p>${q.annonce}</p></div>` : ''}<div class="encart"><h3>Défi du jour</h3><p>${texteDefi(m.defi)}</p><b>Récompense : ${euros(m.defi.gain)}</b></div>${peutRelayer(etat) ? `<div class="encart"><h3>Qui prend le four ?</h3><div class="duo egal choix"><button data-a="roleLui" aria-pressed="${!m.relais}">Lui</button><button data-a="roleMoi" aria-pressed="${!!m.relais}">Moi</button></div><p>${m.relais ? '<ol class="emploi"><li><i class="demo"></i>Enfourne la pizza qu’il a garnie.</li><li><i class="demo tourne"></i>Le côté près des flammes dore : touche la pizza pour la retourner.</li><li><i class="demo cuite"></i>Les deux moitiés vertes : touche « Sortir ».</li><li><i class="demo feu"></i>Ajoute une bûche quand le feu faiblit.</li></ol>+3 € par pizza cuite régulièrement.' : 'Il reste au four, comme d’habitude.'}</p></div>` : ''}<button class="action large" data-a="allumer">${etat.ameliorations.includes('bruleur') ? 'Au boulot !' : 'Allumer le four'}</button>`);
+  voile(`<h2>Jour ${etat.jour}</h2><p>${LIEUX[etat.lieu].nom}</p>${etat.sale ? '<div class="encart sale"><h3>La table est restée sale</h3><p>Aujourd’hui, chaque client au comptoir te retire une étoile. Nettoie bien ce soir !</p></div>' : ''}${sp ? `<div class="encart special"><h3>${sp.nom} !</h3><p>${sp.annonce}</p><b>À gagner : ${euros(sp.prime * rang(etat))}</b></div>` : ''}${q ? `<div class="encart imprevu"><h3>${q.nom}</h3><p>${q.annonce}</p></div>` : ''}<div class="encart"><h3>Défi du jour</h3><p>${texteDefi(m.defi)}</p><b>Récompense : ${euros(m.defi.gain)}</b></div>${peutRelayer(etat) ? `<div class="encart"><h3>Qui prend le four ?</h3><div class="duo egal choix"><button data-a="roleLui" aria-pressed="${!m.relais}">Lui</button><button data-a="roleMoi" aria-pressed="${!!m.relais}">Moi</button></div><p>${m.relais ? '<ol class="emploi"><li><i class="demo"></i>Enfourne la pizza qu’il a garnie.</li><li><i class="demo tourne"></i>Le côté près des flammes dore : touche la pizza pour la retourner.</li><li><i class="demo cuite"></i>Les deux bords verts : touche « Sortir ».</li><li><i class="demo feu"></i>Ajoute une bûche quand le feu faiblit.</li></ol>+3 € par pizza cuite régulièrement.' : 'Il reste au four, comme d’habitude.'}</p></div>` : ''}<button class="action large" data-a="allumer">${etat.ameliorations.includes('bruleur') ? 'Au boulot !' : 'Allumer le four'}</button>`);
 }
 // Remet les trophées mérités et les annonce.
 function feter() { const n = decerner(etat); if (n.length) { son.super(); toast(`Trophée : ${TROPHEES[n[0]].nom}${n.length > 1 ? ` et ${n.length - 1} autre${n.length > 2 ? 's' : ''}` : ''}`, 'bien'); } return n.length; }
@@ -233,9 +233,10 @@ function uiService() {
   uiTickets(s);
   uiLivraisons(s);
   const plein = !s.four.includes(null); $('#fours').classList.toggle('plein', plein); $('#four-plein').hidden = !plein || !!s.panne; $('#panne').hidden = !s.panne; $('#fours').classList.toggle('eteint', !!s.panne); if (s.panne) morceau('#panne', `Rallume le four ! Souffle ${s.panne} fois`);
-  s.four.forEach((p, i) => morceau(`#place-${i}`, p && s.relais ? `<div class="place pleine chef" data-pizza="${p.id}"><button class="disque" data-tourner="${i}" aria-label="Retourner la pizza"><i></i><i></i></button><b id="mot-${i}">Ça cuit…</b><button class="sortir" data-sortir="${i}">Sortir</button><span class="num">${i + 1}</span></div>` : p ? `<button class="place pleine" data-sortir="${i}" data-pizza="${p.id}"><b id="mot-${i}">Ça cuit…</b>${jauge(`four-${i}`, 100 * PARFAITE / 16, 100 * s.cramee / 16)}</button>` : `<div class="place">${s.four.length > 3 ? 'Libre' : 'Four libre'}</div>`));
+  s.four.forEach((p, i) => morceau(`#place-${i}`, p && s.relais ? `<div class="place pleine chef" data-pizza="${p.id}"><button class="disque" data-tourner="${i}" aria-label="Retourner la pizza"><i></i><i></i></button><b id="mot-${i}">Ça cuit…</b><button class="sortir" data-sortir="${i}">Sortir</button><span class="num">${i + 1}</span></div>` : p ? `<button class="place pleine" data-sortir="${i}" data-pizza="${p.id}"><i class="vue" aria-hidden="true"></i><b id="mot-${i}">Ça cuit…</b>${jauge(`four-${i}`, 100 * PARFAITE / 16, 100 * s.cramee / 16)}</button>` : `<div class="place">${s.four.length > 3 ? 'Libre' : 'Four libre'}</div>`));
   $('#patons').textContent = `${s.pates} pâte${s.pates > 1 ? 's prêtes' : ' prête'}`; $('#petrir').disabled = s.petrin > 0; morceau('#petrir', s.petrin > 0 ? (s.associe ? '…' : 'Abaissage…') : s.associe ? 'Abaisser' : 'Abaisser des pâtons');
   if (s.relais) { uiRelais(s); return; }
+  s.four.forEach((p, i) => { const v = p && $(`#place-${i} .vue`); if (v) montrerPizza(v, p.ingredients, p.temps, s.cramee); });
   if (s.associe) for (const b of panneau.querySelectorAll('[data-poste]')) b.setAttribute('aria-pressed', postes(etat).includes(b.dataset.poste));
   const c = s.commandes.find((x) => x.id === choisi);
   if (c) {
@@ -257,12 +258,17 @@ function uiCommun(s) {
 }
 function uiFin(s) { $('#horloge i').style.width = `${Math.min(100, s.t / S.DUREE * 100)}%`; hud(); }
 // Le chef au four : le feu, les deux moitiés de chaque pizza, et celles qu'il te tend.
-const CUIT = (t, cramee) => t > cramee ? '#3a2416' : t >= PARFAITE ? '#5fae2e' : t >= PARFAITE * .6 ? '#e0a04a' : '#f3d9a4';
+const CUIT = (t, cramee) => t > cramee ? '#3a2416' : t >= PARFAITE ? '#5fae2e' : t >= PARFAITE * .6 ? '#e0a04a' : '#d9d4e8';
+// La pizza telle qu'elle est : sa recette, dorée ou brûlée selon la cuisson.
+function montrerPizza(e, ingredients, t, cramee) {
+  const d = t > cramee ? 2 : t >= PARFAITE * .6 ? 1 : 0, cle = `${ingredients.join()}|${d}`;
+  if (e.dataset.vue !== cle) { e.dataset.vue = cle; e.style.backgroundImage = `url(${A.portrait(ingredients, d)})`; e.classList.toggle('brulee', d === 2); }
+}
 function uiRelais(s) {
   $('#j-feu-s').style.left = `${Math.min(98, s.feu)}%`; const mot = s.feu > FEU.haut ? 'Feu trop fort' : s.feu < FEU.bas ? 'Feu faible' : 'Feu parfait'; if ($('#mot-feu').textContent !== mot) $('#mot-feu').textContent = mot;
   s.four.forEach((p, i) => {
     if (!p) return; const [gauche, droite] = $(`#place-${i}`).querySelectorAll('i'), devant = p.faces[p.devant], fond = p.faces[1 - p.devant];
-    droite.style.background = CUIT(devant, s.cramee); gauche.style.background = CUIT(fond, s.cramee);
+    for (const [moitie, t] of [[gauche, fond], [droite, devant]]) { montrerPizza(moitie, p.ingredients, t, s.cramee); moitie.style.borderColor = CUIT(t, s.cramee); }
     const e = etatPizza(p, s.cramee), m = $(`#mot-${i}`), texte = { crue: 'Attends', tourne: 'Retourne !', parfaite: 'Cuite !', cramee: 'Ça brûle !' }[e];
     if (m.textContent !== texte) m.textContent = texte; m.parentElement.dataset.cuisson = e;
   });

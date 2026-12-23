@@ -132,3 +132,12 @@ details{border-top:2px solid #e6e2f5;margin-top:4px}summary{padding:13px 0;min-h
 .demo.cuite{background:#5fae2e}
 .demo.feu{background:radial-gradient(circle at 50% 65%,#ffd23f 25%,#ff7a1f 55%,#c2410c)}
 .chef[data-cuisson=cramee] b{color:#fff}.chef[data-cuisson=cramee] .sortir{background:#fff;color:var(--rouge)}.chef[data-cuisson=cramee] .num{color:#fff}
+
+/* La vraie pizza dans les cases du four */
+.chef .disque{width:58px;height:58px}
+.chef .disque i{box-sizing:border-box;border:4px solid #d9d4e8;background-color:transparent;background-size:200% 100%;background-origin:border-box;background-repeat:no-repeat}
+.chef .disque i:first-child{border-right:1px solid #fff;background-position:left}
+.chef .disque i:last-child{border-left:0;background-position:right;box-shadow:5px 0 0 0 #ff7a1f}
+.place .vue{display:block;width:44px;height:44px;margin:0 auto 2px;background-size:contain;pointer-events:none}
+.disque i.brulee,.vue.brulee{filter:brightness(.55)}
+.demo.cuite{background:#f3d9a4;border:4px solid #5fae2e;box-sizing:border-box}

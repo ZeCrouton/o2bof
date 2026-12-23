@@ -112,3 +112,14 @@ export function viser(px, py, y, cible = new THREE.Vector3()) {
   pt.set(px / dimensions.l * 2 - 1, 1 - py / dimensions.h * 2); rayon.setFromCamera(pt, camera);
   return rayon.ray.intersectPlane(plan.set(new THREE.Vector3(0, 1, 0), -y), cible);
 }
+
+// Photo d'un objet vu de dessus, avec la même lumière que la scène : ce que montre le panneau du four.
+export function photographier(objet, demi, taille = 128) {
+  const s = new THREE.Scene(), cam = new THREE.OrthographicCamera(-demi, demi, demi, -demi, .1, 10), h = new THREE.HemisphereLight(0xffffff, 0x9ab07a, 1.9), l = new THREE.DirectionalLight(0xfff3dc, 1.6);
+  l.position.set(-2, 4, 1.5); cam.position.set(0, 4, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); s.add(h, l, objet);
+  const cible = new THREE.WebGLRenderTarget(taille, taille, { samples: 4 }), px = new Uint8Array(taille * taille * 4), avant = rendu.getRenderTarget(), fond = rendu.getClearColor(new THREE.Color()), alpha = rendu.getClearAlpha();
+  rendu.setRenderTarget(cible); rendu.setClearColor(0, 0); rendu.clear(); rendu.render(s, cam); rendu.readRenderTargetPixels(cible, 0, 0, taille, taille, px); rendu.setRenderTarget(avant); rendu.setClearColor(fond, alpha); cible.dispose();
+  const v = document.createElement('canvas'); v.width = v.height = taille; const c = v.getContext('2d'), img = c.createImageData(taille, taille);
+  for (let y = 0; y < taille; y++) for (let x = 0; x < taille; x++) { const i = (y * taille + x) * 4, j = ((taille - 1 - y) * taille + x) * 4; for (let k = 0; k < 3; k++) img.data[i + k] = Math.round(255 * Math.min(1, px[j + k] / 255) ** (1 / 2.2)); img.data[i + 3] = px[j + 3]; }
+  c.putImageData(img, 0, 0); return v.toDataURL();
+}

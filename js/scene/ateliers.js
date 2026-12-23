@@ -1,5 +1,5 @@
 // Table de travail, pizzas et four : ce que le joueur manipule.
-import { THREE, scene, piece, boite, boule, cylindre, tore, groupe, fondre, detruire } from './base.js';
+import { THREE, scene, piece, boite, boule, cylindre, tore, groupe, fondre, detruire, photographier } from './base.js';
 const Y = 1.34, TX = -4, TZ = 2.1; // dessus de la table
 export const HAUT = Y;
 let pate, cercle, dechirure, plaie, fissures = [], eponge, taches = [], flammes = [], fumee = [], places = [], feu = .4, chantier, bouche, four, robot;
@@ -85,6 +85,13 @@ export function degarnir(id) { const g = chantier.getObjectByName(id); if (g) { 
 export function auFour(place, ingredients) {
   const g = places[place]; g.clear(); if (g.userData.pate) g.userData.pate.dispose(); g.userData.pate = null; if (!ingredients) return;
   base(g); ingredients.forEach((i) => { const c = groupe(0, 0, 0, g); c.rotation.y = angle(i); GARNIR[i](c); }); g.scale.setScalar(.34);
+}
+const portraits = new Map();
+// La vraie pizza, avec ses garnitures, à un degré de cuisson : 0 crue, 1 dorée, 2 brûlée.
+export function portrait(ingredients, degre) {
+  const cle = `${ingredients.join()}|${degre}`; if (portraits.has(cle)) return portraits.get(cle);
+  const g = new THREE.Group(); base(g); g.userData.pate.color.copy([CRU, DORE, NOIR][degre]); ingredients.forEach((i) => { const c = groupe(0, 0, 0, g); c.rotation.y = angle(i); GARNIR[i](c); });
+  const url = photographier(g, 1.04); g.userData.pate.dispose(); g.removeFromParent(); portraits.set(cle, url); return url;
 }
 export function teinter(place, u) { const m = places[place].userData.pate; if (m) u < 1 ? m.color.lerpColors(CRU, DORE, u) : m.color.lerpColors(DORE, NOIR, Math.min(1, u - 1)); }
 
