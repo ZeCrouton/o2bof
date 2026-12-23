@@ -89,7 +89,7 @@ function rencontre() {
   engager(etat); garder(); poserAssocie(); son.super();
   voile(`<h2>Un inconnu en tablier</h2><div class="recit"><p>Il s’arrête devant le camion. Il goûte une part. Il ferme les yeux.</p><p>Il en reprend une. Puis quatre.</p><p>« Bon. Je commence quand ? »</p></div>
     <h2>Ton associé</h2><p>Il tient un poste à la fois. Change-le quand tu veux pendant le service. Plus il garde un poste, moins il fait de gaffes.</p>
-    <ul class="postes-aide"><li>${POSTES.four[1]}<span><b>Four</b> : il sort les pizzas.</span></li><li>${POSTES.pate[1]}<span><b>Pâte</b> : il refait des pâtons, 1 € de plus par pizza.</span></li><li>${POSTES.telephone[1]}<span><b>Téléphone</b> : il décroche et fait patienter les clients.</span></li></ul>
+    <ul class="postes-aide"><li>${POSTES.four[1]}<span><b>Four</b> : il sort les pizzas.</span></li><li>${POSTES.pate[1]}<span><b>Pâte</b> : il abaisse les pâtons, 1 € de plus par pizza.</span></li><li>${POSTES.telephone[1]}<span><b>Téléphone</b> : il décroche et fait patienter les clients.</span></li></ul>
     <button class="action large" data-a="jouer">Au boulot, à deux !</button>`);
 }
 
@@ -154,16 +154,16 @@ function four() {
   };
 }
 
-// --- 2. Étaler la pâte ---
+// --- 2. Abaisser les pâtons ---
 function pate() {
   matin.pates = 0;
-  M.vue('table'); A.montrer('pate'); let tour = 0, marbre = etat.ameliorations.includes('rouleau'), p = creerPate(marbre), attend = false, bruit = 0, prevenue = 0; const vitesses = [1, 1.35, .8].sort(() => Math.random() - .5), AIDE = 'Frotte la pâte sans te presser. Lâche quand elle touche le cercle.';
-  consigne('Étale la pâte', AIDE, `<div class="jauge verte" aria-hidden="true"><i id="j-tension"></i></div><div class="ligne serree"><b id="tour">Pâte 1 sur 3</b><b id="stock">0 pâton prêt</b></div><div class="duo egal"><button data-a="etaler">Étaler</button><button data-a="cbon">C’est bon</button></div>`);
+  M.vue('table'); A.montrer('pate'); let tour = 0, marbre = etat.ameliorations.includes('rouleau'), p = creerPate(marbre), attend = false, bruit = 0, prevenue = 0; const vitesses = [1, 1.35, .8].sort(() => Math.random() - .5), AIDE = 'Abaisse le pâton sans te presser : frotte, et lâche quand il touche le cercle.';
+  consigne('Abaisse les pâtons', AIDE, `<div class="jauge verte" aria-hidden="true"><i id="j-tension"></i></div><div class="ligne serree"><b id="tour">Série 1 sur 3</b><b id="stock">0 pâte prête</b></div><div class="duo egal"><button data-a="etaler">Abaisser</button><button data-a="cbon">C’est bon</button></div>`);
   A.reglerPate(p);
   const valider = () => {
     if (attend) return; attend = true; const x = resultatPate(p); matin.pates += x.nb; x.nb >= 5 ? son.super() : x.nb === 3 ? son.bof() : son.rate();
-    toast({ parfaite: `Parfaite : ${x.nb} pâtons`, petite: 'Trop petite : 3 pâtons', trouée: 'Trop grande : 2 pâtons', déchirée: 'Déchirée ! 2 pâtons' }[x.nom], x.nb >= 5 ? 'bien' : x.nb === 2 ? 'mal' : ''); $('#stock').textContent = `${matin.pates} pâtons prêts`;
-    apres(p.dechiree ? 1.6 : 1.1, () => { if (++tour === 3) return suite(); p = creerPate(marbre); attend = false; A.reglerPate(p); $('#tour').textContent = `Pâte ${tour + 1} sur 3`; });
+    toast({ parfaite: `Parfaite : ${x.nb} pâtes`, petite: 'Trop petite : 3 pâtes', trouée: 'Trop grande : 2 pâtes', déchirée: 'Déchirée ! 2 pâtes' }[x.nom], x.nb >= 5 ? 'bien' : x.nb === 2 ? 'mal' : ''); $('#stock').textContent = `${matin.pates} pâtes prêtes`;
+    apres(p.dechiree ? 1.6 : 1.1, () => { if (++tour === 3) return suite(); p = creerPate(marbre); attend = false; A.reglerPate(p); $('#tour').textContent = `Série ${tour + 1} sur 3`; });
   };
   const etirer = (d) => { if (attend) return; tirer(p, d * vitesses[tour]); A.reglerPate(p); if (p.dechiree || p.r > 1.25) valider(); };
   finGeste = suivre(toile, { bouge(x, y, d) { etirer(d / Math.min(M.dimensions.l, 480) * .16); if (!attend && (bruit += d) > 90) { bruit = 0; son.frotte(); } }, fin() { if (p.r >= .7) valider(); } });
@@ -227,7 +227,7 @@ function uiService() {
   uiLivraisons(s);
   const plein = !s.four.includes(null); $('#fours').classList.toggle('plein', plein); $('#four-plein').hidden = !plein || !!s.panne; $('#panne').hidden = !s.panne; $('#fours').classList.toggle('eteint', !!s.panne); if (s.panne) morceau('#panne', `Rallume le four ! Souffle ${s.panne} fois`);
   s.four.forEach((p, i) => morceau(`#place-${i}`, p ? `<button class="place pleine" data-sortir="${i}" data-pizza="${p.id}"><b id="mot-${i}">Ça cuit…</b>${jauge(`four-${i}`, 100 * PARFAITE / 16, 100 * s.cramee / 16)}</button>` : `<div class="place">${s.four.length > 3 ? 'Libre' : 'Four libre'}</div>`));
-  $('#patons').textContent = `${s.pates} pâton${s.pates > 1 ? 's' : ''}`; $('#petrir').disabled = s.petrin > 0; morceau('#petrir', s.petrin > 0 ? (s.associe ? '…' : 'Pétrissage…') : s.associe ? 'Pétrir' : 'Refaire de la pâte');
+  $('#patons').textContent = `${s.pates} pâte${s.pates > 1 ? 's prêtes' : ' prête'}`; $('#petrir').disabled = s.petrin > 0; morceau('#petrir', s.petrin > 0 ? (s.associe ? '…' : 'Abaissage…') : s.associe ? 'Abaisser' : 'Abaisser des pâtons');
   if (s.associe) for (const b of panneau.querySelectorAll('[data-poste]')) b.setAttribute('aria-pressed', postes(etat).includes(b.dataset.poste));
   const c = s.commandes.find((x) => x.id === choisi);
   if (c) {
@@ -412,7 +412,7 @@ M.boucle((dt) => {
   const prets = attentes.filter((a) => (a.sec -= dt) <= 0); attentes = attentes.filter((a) => a.sec > 0); prets.forEach((a) => a.f());
   tic(dt); decor(dt, s); A.animer(dt, s); animerAssocie(dt, s); animerLivreurs(etat.livreurs, Object.fromEntries(etat.livreurs.map((id) => [id, service?.livreurs[id]?.course ?? null])), s);
   const travaille = phase === 'pate' || (phase === 'service' && choisi) || phase === 'nettoyage';
-  mimerChef(chef, dt, s, { travaille: !!travaille, libre: (phase === 'menu' || (phase === 'service' && !service?.panne)) && !travaille, ditOups: () => { son.pose(); direChef('chefOups'); if (second.visible) apres(.9, () => { bavard = 12; dire('moqueur'); }); } });
+  mimerChef(chef, dt, s, { travaille: !!travaille || service?.petrin > 0, libre: (phase === 'menu' || (phase === 'service' && !service?.panne)) && !travaille && !(service?.petrin > 0), ditOups: () => { son.pose(); direChef('chefOups'); if (second.visible) apres(.9, () => { bavard = 12; dire('moqueur'); }); } });
   for (const [id, c] of gens) {
     c.t += dt; const g = c.g, dx = c.but[0] - g.position.x, dz = c.but[2] - g.position.z, d = Math.hypot(dx, dz), parti = c.etat !== 'la';
     if (parti || !c.agite) { if (c.colere) c.colere.visible = false; if (g.rotation.x || g.rotation.z) { g.rotation.x = g.rotation.z = 0; g.userData.pieds[1].rotation.x = 0; g.userData.bras.forEach((b, i) => { b.rotation.set(0, 0, i ? .35 : -.35); }); } }

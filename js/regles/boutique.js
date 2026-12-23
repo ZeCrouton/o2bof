@@ -3,11 +3,11 @@ import { VEHICULES, rang } from './vehicules.js';
 export const ARTICLES = {
   parasol: { nom: 'Parasol', prix: 120, effet: 'À l’ombre, les clients patientent 20 % de plus.' },
   combine: { nom: 'Téléphone sans fil', prix: 140, effet: 'Il sonne 15 secondes au lieu de 10 : tu rates moins d’appels.' },
-  rouleau: { nom: 'Rouleau en marbre', prix: 160, effet: 'La pâte se déchire moins vite, et une pâte parfaite donne 6 pâtons au lieu de 5.' },
+  rouleau: { nom: 'Rouleau en marbre', prix: 160, effet: 'La pâte se déchire moins vite, et un pâton parfaitement abaissé donne 6 pâtes au lieu de 5.' },
   robot: { nom: 'Robot laveur', prix: 180, effet: 'Il fait le ménage à ta place, tous les soirs.' },
   grandfour: { nom: 'Grand four', prix: 260, effet: 'Une place de plus au four, et de plus grandes pizzas : +2 € chacune.' },
   enseigne: { nom: 'Guirlande lumineuse', prix: 280, effet: '2 € de pourboire en plus par pizza parfaite.' },
-  petrin: { nom: 'Pétrin électrique', prix: 320, effet: '3 pâtons de plus à l’ouverture. Refaire de la pâte prend 5 secondes au lieu de 8 et donne 4 pâtons au lieu de 3.' },
+  petrin: { nom: 'Presse à pâtons', prix: 320, effet: '3 pâtes prêtes de plus à l’ouverture. Abaisser prend 5 secondes au lieu de 8 et donne 4 pâtes au lieu de 3.' },
   isolation: { nom: 'Four isolé', prix: 600, effet: 'La zone verte dure plus longtemps, et chaque pizza bien cuite rapporte 1 € de plus.' },
   bruleur: { nom: 'Brûleur à gaz', prix: 700, rang: 2, effet: 'Le four est déjà brûlant le matin : plus besoin de l’allumer. En panne, il repart deux fois plus vite.' },
   frigo: { nom: 'Grand frigo', prix: 750, rang: 2, effet: 'Tu achètes en gros : 1,50 € d’ingrédients par pizza au lieu de 2,50 €.' },

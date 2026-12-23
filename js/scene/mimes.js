@@ -19,7 +19,7 @@ export const occupe = () => chef.acte === 'lancer' || chef.acte === 'rate';
 export function calmer() { chef = { acte: null, t: 0, bientot: hasard(3, 6) }; second = { acte: null, t: 0, appel: 0 }; if (galette) galette.visible = boulette.visible = false; }
 
 const DUREES = { desole: 2.6, honte: 2, joie: 1.3 };
-// libre : il a les mains libres et on le voit. travaille : il garnit, étale ou frotte. ditOups : appelé quand la pâte lui retombe dessus.
+// libre : il a les mains libres et on le voit. travaille : il garnit, abaisse ou frotte. ditOups : appelé quand la pâte lui retombe dessus.
 export function mimerChef(g, dt, s, { libre, travaille, ditOups }) {
   if (!galette) {
     galette = groupe(); cylindre(.5, .52, .06, '#f7dca4', 0, 0, 0, galette, 28); tore(.5, .05, '#efcf8c', 0, .02, 0, galette).rotation.x = Math.PI / 2; for (const [x, z] of [[.2, .1], [-.25, .05], [.02, -.26]]) boule(.05, '#fff6e4', x, .035, z, galette).scale.y = .012; fondre(galette); galette.visible = false;
@@ -85,10 +85,16 @@ export function mimerAssocie(g, dt, s, { poste, actif, angle, sonne, brule }) {
     if (u >= 5.6 && u < 6.7) return prendre(g, { bras: [[-2.45, .5 + Math.sin(s * 9) * .15], [-.75, .3]], ry: angle * .5, y: rebond }, dt, 10);
     return prendre(g, { bras: [[-.2, -.32], [-.75, .3]], ry: angle + Math.sin(s * 1.1) * .15, rx: brule ? .06 : 0, y: rebond }, dt, 9);
   }
-  if (poste === 'pate') { // il pétrit de tout son poids, une main après l'autre
-    const u = s % 8, f = Math.sin(s * 6.5); o.paton.scale.set(1 + f * .1, 1 - f * .14, 1 + f * .1);
-    if (u > 6.8) { o.paton.visible = false; return prendre(g, { bras: [[-2 + Math.sin(s * 16) * .25, .3], [-2 + Math.sin(s * 16) * .25, -.3]], ry: angle, y: rebond }, dt, 12); } // il farine
-    return prendre(g, { bras: [[-1.1 + f * .22, .22], [-1.1 - f * .22, -.22]], ry: angle, rx: .12 + f * .05, y: Math.abs(f) * .03, rz: f * .025 }, dt, 14);
+  if (poste === 'pate') { // il abaisse un pâton du centre vers les bords, puis la fait sauter
+    const u = s % 4.2;
+    if (u < 3) { // trois pressions : la boule s'aplatit et s'élargit
+      const k = u / 3, f = Math.abs(Math.sin(u * Math.PI * 1.5));
+      o.paton.position.y = 1.55; o.paton.rotation.y = 0; o.paton.scale.set(.7 + k * .6, 1.5 - k * .8, .7 + k * .6);
+      return prendre(g, { bras: [[-1.1 + f * .14, .08 + f * (.15 + k * .35)], [-1.1 + f * .14, -.08 - f * (.15 + k * .35)]], ry: angle, rx: .08 + f * .07 }, dt, 14);
+    }
+    const v = (u - 3) / 1.2, h = Math.sin(v * Math.PI); // elle s'envole en tournant
+    o.paton.position.y = 1.55 + h * 1.1; o.paton.rotation.y = v * 14; o.paton.scale.set(1.3, .7, 1.3);
+    return prendre(g, { bras: h > .5 ? [[-2.6, .12], [-2.6, -.12]] : [[-1.7, .1], [-1.7, -.1]], ry: angle, rx: -.05 }, dt, 14);
   }
   if (dit) return prendre(g, { bras: [[-2.55, .28], sonne ? [-.4, .6] : [-1.1 + Math.sin(s * 5) * .45, .35 + Math.sin(s * 3.1) * .25]], ry: angle + Math.sin(s * 1.7) * .2, rz: Math.sin(s * 2.3) * .04, y: rebond }, dt, 11); // il parle avec les mains
   prendre(g, { bras: [[-1.15, .75], [-1.25 + Math.sin(s * 8) * .05, -.75]], ry: angle + Math.sin(s * .9) * .3, y: rebond, pied: Math.max(0, Math.sin(s * 8)) * .35 }, dt, 8); // il attend en tapant du pied

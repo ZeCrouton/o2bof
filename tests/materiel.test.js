@@ -32,3 +32,9 @@ test('rien ne dévoile la suite : matériel, livreurs, trophées', async () => {
   for (const t of ['livreur', 'facteur', 'luxe', 'critique', 'detective']) assert.equal(secret(x, t), true, t); for (const [i, t] of Object.entries(TROPHEES)) if (!secret(x, i)) assert.ok(!/associé|livre |camion|critique|faux/i.test(t.texte), i);
   x.trophees = ['luxe']; assert.equal(secret(x, 'luxe'), false); x.vehicule = 'camion'; x.ameliorations = ['oreillette']; assert.equal(visible(x, 'oreillette'), true); assert.equal(visible(x, 'sacs'), false); assert.equal(visible(x, 'vitrine'), false);
 });
+
+test('on abaisse des pâtons, on ne pétrit plus', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const f of ['js/jeu.js', 'js/regles/boutique.js']) assert.doesNotMatch(await readFile(new URL(`../${f}`, import.meta.url), 'utf8'), /pétri[rst]|Pétri[rns]|refaire de la pâte|Étale/i, f);
+  const { ARTICLES } = await import('../js/regles/boutique.js'); assert.equal(ARTICLES.petrin.nom, 'Presse à pâtons');
+});
