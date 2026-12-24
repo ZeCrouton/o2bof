@@ -12,5 +12,5 @@ test('l’ancien part, le nouveau arrive et s’arrête pile à sa place', () =>
 });
 test('chaque véhicule achetable annonce trois avantages, l’associé seulement s’il existe', () => {
   for (const v of ['camion', 'gros', 'luxe']) assert.equal(AVANTAGES(v, true).length, 3);
-  assert.ok(!AVANTAGES('luxe', false).some((x) => /associé/.test(x)));
+  assert.ok(!AVANTAGES('luxe', false).some((x) => /Mr\.N/.test(x)));
 });

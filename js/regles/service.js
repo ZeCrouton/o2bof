@@ -1,4 +1,5 @@
 // Le coup de feu : clients, téléphone, four. Aucune dépendance à l'affichage.
+import { PATIENCE, POURBOIRE } from './show.js';
 import { RECETTES, carte } from './recettes.js';
 import { composerAvis, moyenne } from './avis.js';
 import { CLIENTS } from './textes.js';
@@ -36,6 +37,7 @@ export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.
   const a = etat.ameliorations.includes.bind(etat.ameliorations);
   const sp = etat.matin?.jour === etat.jour ? etat.matin.special : null, f = effetsSpeciale(sp);
   const s = {
+    curieux: etat.matin?.jour === etat.jour ? etat.matin.curieux ?? 0 : 0,
     special: ouvrirSpeciale(sp, carte(etat), alea),
     cramee: CRAMEE + (a('isolation') ? 1.5 : 0), sonnerie: SONNERIE + (a('combine') ? 5 : 0), charge: CHARGE + (a('sacs') ? 1 : 0),
     t: 0, etat, alea, pates: pates + (a('petrin') ? 3 : 0), chaleur: chaleur * (a('rotatif') ? 1.2 : 1), sale: etat.sale, max: Math.min(7, v.max + (moyenne(etat.avis) >= 4.5 ? 1 : 0) + (etat.livreurs.length ? 1 : 0)), foule: affluence(etat.avis) * (etat.associe ? .85 : 1) * l.foule * x.foule * f.foule, calme: l.patience * x.patience * f.patience, appels: l.appels * x.appels, prix: v.prix * l.prix, panne: 0, stats: statsNeuves(), associe: equiper(etat), boites: [], livreurs: garage(etat), evenements: [],
@@ -55,6 +57,7 @@ function nouvelle(s, canal, livraison = false, voulu = marquer(s, canal)) {
   const absents = CLIENTS.filter((n) => !s.commandes.some((c) => c.client === n)), nouveaux = absents.filter((n) => !s.venus.includes(n)), libres = nouveaux.length ? nouveaux : absents;
   const c = { id: ++s.id, recette: voulu.recette ?? prendre(choix), client: voulu.client ?? prendre(libres), ...(voulu.special && { special: voulu.special }), canal, livraison, attente: 0, auFour: false,
     patience: patience(s.etat.jour, livraison ? 'livraison' : canal) * (s.etat.ameliorations.includes('parasol') ? 1.2 : 1) * s.calme * (voulu.patience ?? 1) };
+  if (s.curieux > 0 && canal === 'comptoir' && !c.special) { s.curieux--; c.curieux = true; c.patience *= PATIENCE; }
   s.commandes.push(c); s.venus.push(c.client); arrivee(s);
   return c;
 }
@@ -150,7 +153,7 @@ function encaisser(s, c, { recette, cuisson, erreurs, manque = [], trop = [], re
   const prix = Math.round(RECETTES[recette].prix * s.prix);
   const dessert = !livreur && c.canal === 'comptoir' && avis.note >= 4 && a.includes('vitrine') && s.alea() < 1 / 3;
   const vente = prix + (uni ? 3 : 0) + (dessert ? 6 : 0) + pateFraiche(s) + (a.includes('grandfour') ? 2 : 0) + (a.includes('rotatif') ? 3 : 0) + (a.includes('isolation') && cuisson === 'parfaite' ? 1 : 0) + (q ? SUPPLEMENT + (a.includes('sacs') ? 3 : 0) : 0) + (q?.pourboire && avis.note >= 4 ? q.pourboire : 0) + (avis.note === 5 ? 2 + (a.includes('enseigne') ? 2 : 0) : 0);
-  const fete = servie(s, c, avis.note);
+  const fete = servie(s, c, avis.note) + (c.curieux && avis.note >= 4 ? POURBOIRE(VEHICULES[s.etat.vehicule].rang) : 0);
   s.commandes.splice(s.commandes.indexOf(c), 1);
   if (c.special) reagir(s, c, avis);
   noterVente(s, c, { avis, cuisson, recette, livreur });

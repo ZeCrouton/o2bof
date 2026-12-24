@@ -3,12 +3,13 @@ import { rang } from './vehicules.js';
 export const DUREE = 45, DEPART = [0, 1.45, 8.9], G = 12, Y_TABLE = 1.2, Y_TOIT = 4.25, FACADE = -1.55;
 // Trois rangées : plus c'est loin, plus ça paie. Le client est derrière sa table.
 export const TABLES = [
-  { x: -1.35, z: 5.3, gain: 5 }, { x: 1.5, z: 4.5, gain: 5 }, { x: -3, z: 2.1, gain: 10 }, { x: .45, z: 1.9, gain: 10 }, { x: 2.75, z: .9, gain: 15 }, { x: -1.05, z: .4, gain: 15 },
+  { x: -1.35, z: 5.3, gain: 5 }, { x: 1.5, z: 4.5, gain: 5 }, { x: -3, z: 2.1, gain: 10 }, { x: .45, z: 1.9, gain: 10 }, { x: 2.75, z: .9, gain: 15 }, { x: -1.05, z: .8, gain: 15 },
 ];
 // Où se tient le client du toit, à côté de l'enseigne de chaque véhicule. y : hauteur du toit.
 export const TOITS = { roulotte: { x: 1, z: -2.8, y: 4 }, camion: { x: 1.4, z: -2.4, y: 3.89 }, gros: { x: 1.75, z: -2.3, y: 4.1 }, luxe: { x: 1.75, z: -2.3, y: 4.1 } };
 export const GAIN_TOIT = 40, PARASOLS = [{ x: -3.2, z: 4.8 }, { x: 2.8, z: 4.2 }];
-export const R_TABLE = .82, R_PARASOL = .8, H_PARASOL = 2.75;
+// Le client se tient derrière sa table, sans la toucher.
+export const RECUL = 1.2, R_TABLE = .82, R_PARASOL = .8, H_PARASOL = 2.75;
 export const hauteur = (z) => z < -1.7 ? Y_TOIT : Y_TABLE;
 // Force du geste (0 à 1) → profondeur visée.
 export const profondeur = (u) => 6.2 - Math.max(0, Math.min(1, u)) * 9.4;
@@ -31,7 +32,7 @@ export function avancer(p, dt, { clients = [], toit = null } = {}) {
     if (r < R_PARASOL + .15 && p.y < h && p.y > h - .45) { p.y = h; p.vy = 4.6; p.vx = p.vx * .55 + (p.x - o.x) * 1.4; p.vz = p.vz * .55; p.rebonds++; return { quoi: 'parasol' }; }
   }
   if (toit && Math.hypot(p.x - toit.x, p.z - toit.z) < 1 && p.y < Y_TOIT + .5 && p.y > Y_TOIT - .4) return { quoi: 'toit' };
-  for (const i of clients) { const c = TABLES[i], r = Math.hypot(p.x - c.x, p.z - c.z + 1.05); if (r < .5 && p.y < 2.45 && p.y > .8) return { quoi: p.vy < 0 && p.y > 2.1 ? 'chapeau' : 'figure', table: i }; }
+  for (const i of clients) { const c = TABLES[i], r = Math.hypot(p.x - c.x, p.z - c.z + RECUL); if (r < .5 && p.y < 2.45 && p.y > .8) return { quoi: p.vy < 0 && p.y > 2.1 ? 'chapeau' : 'figure', table: i }; }
   if (p.vy < 0 && p.y <= Y_TABLE && p.y > Y_TABLE - .35) for (let i = 0; i < TABLES.length; i++) { const r = Math.hypot(p.x - TABLES[i].x, p.z - TABLES[i].z); if (r < R_TABLE) return { quoi: 'table', table: i, r }; }
   // Le bord de la table : la pizza tape la tranche, bascule et tombe à côté.
   if (p.vy < 0 && !p.bord && p.y <= Y_TABLE && p.y > Y_TABLE - .3) for (const t of TABLES) { const dx = p.x - t.x, dz = p.z - t.z, r = Math.hypot(dx, dz); if (r < R_TABLE + .3) { p.bord = true; p.vy = 1.9; p.vx = p.vx * .2 + dx / r * 1.5; p.vz = p.vz * .2 + dz / r * 1.5; return { quoi: 'bord' }; } }

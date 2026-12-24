@@ -12,7 +12,7 @@ export const ARTICLES = {
   bruleur: { nom: 'Brûleur à gaz', prix: 700, rang: 2, effet: 'Le four est déjà brûlant le matin : plus besoin de l’allumer. En panne, il repart deux fois plus vite.' },
   frigo: { nom: 'Grand frigo', prix: 750, rang: 2, effet: 'Tu achètes en gros : 1,50 € d’ingrédients par pizza au lieu de 2,50 €.' },
   sacs: { nom: 'Grands sacs isothermes', prix: 850, rang: 2, avec: 'livreur', effet: 'Chaque livreur emporte 3 boîtes au lieu de 2, et une pizza livrée chaude rapporte 3 € de plus.' },
-  oreillette: { nom: 'Oreillette', prix: 900, rang: 2, avec: 'associe', effet: 'Tu guides ton associé à distance : moitié moins de gaffes, et il apprend deux fois plus vite.' },
+  oreillette: { nom: 'Oreillette', prix: 900, rang: 2, avec: 'associe', effet: 'Tu guides Mr.N à distance : moitié moins de gaffes, et il apprend deux fois plus vite.' },
   cafe: { nom: 'Machine à café', prix: 1300, rang: 2, effet: 'Quand l’attente s’allonge, un client du comptoir prend un café : +2 €, et il patiente 8 secondes de plus.' },
   vitrine: { nom: 'Vitrine à desserts', prix: 2400, rang: 4, effet: 'Au comptoir, un client content sur trois prend un tiramisu : +6 €.' },
   rotatif: { nom: 'Four rotatif', prix: 6000, rang: 7, effet: 'La sole tourne : tout cuit 20 % plus vite, et chaque pizza rapporte 3 € de plus.' },

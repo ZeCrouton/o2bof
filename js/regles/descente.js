@@ -41,7 +41,7 @@ export const primeDescente = (points, mult) => Math.min(200, Math.round(points /
 export const AVIS_MAX = 6;
 const AU_VOL = [
   'Livrée à soixante à l’heure, encore chaude. Le facteur n’a qu’à bien se tenir.', 'J’ai vu passer un camion, un barbu, un chien. Et j’avais une pizza dans les mains.', 'Je n’avais rien commandé. Je ne regrette rien.',
-  'Service rapide. Très rapide. Trop rapide ? Non.', 'Il a crié « attrape ! ». J’ai attrapé. C’était délicieux.', 'Ma poubelle a disparu, mais quelle pizza !', 'Le pizzaiolo surfait sur le toit. La pâte, elle, était parfaitement stable.',
+  'Service rapide. Très rapide. Trop rapide ? Non.', 'Il a crié « attrape ! ». J’ai attrapé. C’était délicieux.', 'Ma poubelle a disparu, mais quelle pizza !', 'Mr.B surfait sur le toit. La pâte, elle, était parfaitement stable.',
   'J’ai voulu payer. Il était déjà trois rues plus bas.', 'Cinq étoiles, une par virage.', 'Pizza reçue en plein vol, sans renverser une olive. Du grand art.', 'La vache du voisin en parle encore.', 'Meilleure livraison de ma vie. La plus courte aussi.',
   'Mon mari dit que j’ai rêvé. Il reste pourtant la croûte.', 'Je sortais juste étendre le linge. Je recommande.', 'Un type accroché à l’arrière m’a fait coucou avec les pieds. Service impeccable.', 'On m’avait promis une rue calme. J’ai eu mieux.',
   'Le chien m’a doublé, le camion m’a doublé, la pizza m’a trouvé.', 'Elle est arrivée avant que j’aie faim. Chapeau.', 'Freins : zéro. Pizza : vingt sur vingt.', 'J’habite en bas de la pente. Vivement la prochaine panne.',

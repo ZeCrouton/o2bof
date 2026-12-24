@@ -8,8 +8,9 @@ import { TROPHEES, DEFIS, totauxNeufs } from './succes.js';
 import { decoNeuve, lireDeco } from './deco.js';
 import { SPECIALES } from './speciales.js';
 import { terrasseNeuve, lireTerrasse } from './lancer.js';
+import { showNeuf, lireShow, lireShowDuMatin } from './show.js';
 import { descenteNeuve, lireDescente } from './descente.js';
-export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, musique: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null, speciale: null, terrasse: terrasseNeuve(), descente: descenteNeuve() });
+export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, musique: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null, speciale: null, terrasse: terrasseNeuve(), descente: descenteNeuve(), show: showNeuf() });
 
 const nombre = (x, defaut, min) => Number.isFinite(x) && x >= min ? x : defaut;
 const liste = (x, garde) => Array.isArray(x) ? x.filter(garde) : [];
@@ -22,7 +23,7 @@ function lireTotaux(e) {
 }
 function lireMatin(m) {
   const d = m?.defi; if (!Number.isFinite(m?.jour) || !d || !Object.hasOwn(DEFIS, d.id) || !Number.isFinite(d.but) || !Number.isFinite(d.gain) || (d.id === 'recette' && !Object.hasOwn(RECETTES, d.r))) return null;
-  return { jour: m.jour, imprevu: typeof m.imprevu === 'string' && Object.hasOwn(IMPREVUS, m.imprevu) ? m.imprevu : null, defi: { id: d.id, but: d.but, r: d.r ?? null, gain: d.gain }, ...(m.relais === true && { relais: true }), ...(Object.hasOwn(SPECIALES, m.special) && { special: m.special }) };
+  return { jour: m.jour, imprevu: typeof m.imprevu === 'string' && Object.hasOwn(IMPREVUS, m.imprevu) ? m.imprevu : null, defi: { id: d.id, but: d.but, r: d.r ?? null, gain: d.gain }, ...(m.relais === true && { relais: true }), ...lireShowDuMatin(m), ...(Object.hasOwn(SPECIALES, m.special) && { special: m.special }) };
 }
 function lireAssocie(a) {
   if (!a || typeof a !== 'object') return null;
@@ -62,6 +63,7 @@ function analyser(texte) {
       matin: lireMatin(e.matin),
       terrasse: lireTerrasse(e.terrasse),
       descente: lireDescente(e.descente),
+      show: lireShow(e.show),
       speciale: Number.isFinite(e.speciale?.jour) && Object.hasOwn(SPECIALES, e.speciale.id) ? { jour: e.speciale.jour, id: e.speciale.id } : null,
       livreurs: [...new Set(liste(e.livreurs, (x) => ['velo', 'pied', 'scooter'].includes(x)))],
     };

@@ -66,6 +66,7 @@ const VUES = {
   vitrine: [V(1.2, 5, 13.2), V(-.7, 2.3, -.5), .5],
   parade: [V(2.2, 4.6, 11.4), V(-1.6, 2.5, -2.6), .08],
   descente: [V(0, 14, 13), V(0, .6, -6.5), 0],
+  show: [V(0, 3.5, 11.2), V(0, 2.75, 1.5), .02],
   terrasse: [V(0, 8.7, 14.3), V(0, 1.1, 2.9), 0],
   four: [V(4.1, 3.1, 4.4), V(3.75, 1.35, -.6), .2],
   table: [V(-4, 5.7, 5.9), V(-4, 1.2, 1.9), .06],
@@ -73,7 +74,9 @@ const VUES = {
 };
 let but = VUES.menu, decalage = .1;
 const regard = but[1].clone(); camera.position.copy(but[0]);
-const large = () => but === VUES.terrasse || but === VUES.descente;
+// Pendant le show, la caméra recule pour garder le pizzaiolo et la pâte à l'écran. h : hauteur à montrer.
+export function cadrer(h) { const bas = -1.7, e = Math.max(14.2, h + 2.6 - bas), y = bas + e / 2; VUES.show[0].set(0, y, 3.45 + e / 2 / Math.tan(Math.PI * 66 / 360)); VUES.show[1].set(0, y - .25, 3.45); }
+const large = () => but === VUES.terrasse || but === VUES.show || but === VUES.descente;
 export function vue(nom) { const avant = large(); but = VUES[nom]; if (avant !== large()) taille(); }
 
 export const dimensions = { l: 1, h: 1, paysage: false };
@@ -102,7 +105,7 @@ export function boucle(f) {
   rendu.setAnimationLoop((t) => {
     const dt = Math.max(0, Math.min(.05, (t - avant) / 1000)); avant = t;
     f(dt, t / 1000);
-    const k = calme.matches ? 1 : 1 - Math.exp(-5 * dt), { l, h, paysage } = dimensions;
+    const k = calme.matches ? 1 : 1 - Math.exp(-(but === VUES.show ? 3.2 : 5) * dt), { l, h, paysage } = dimensions;
     camera.position.lerp(but[0], k); regard.lerp(but[1], k); camera.lookAt(regard); decalage += (but[2] - decalage) * k;
     if (paysage && !large()) camera.setViewOffset(l, h, 170, 0, l, h); else camera.setViewOffset(l, h, 0, h * decalage * .5, l, h);
     rendu.render(scene, camera);

@@ -33,7 +33,7 @@ export function voile(html, reste = false, sorte = '') {
   if (html) { const f = v.querySelector('.feuille'); f.scrollTop = haut; f.focus({ preventScroll: true }); }
 }
 
-export const ticket = (c) => `<button class="ticket${c.special && c.special !== 'critique' ? ' vip' : ''}" data-ticket="${c.id}">
+export const ticket = (c) => `<button class="ticket${c.special && c.special !== 'critique' ? ' vip' : c.curieux ? ' curieux' : ''}" data-ticket="${c.id}">
   <span class="qui">${c.livraison ? COLIS : c.canal === 'telephone' ? TEL : ''}<span>${c.client}</span></span><b class="plat">${RECETTES[c.recette].nom}</b><span class="jauge"><i data-patience="${c.id}"></i></span></button>`;
 
 // enquete : ce soir, on peut signaler un avis qu'on croit faux.

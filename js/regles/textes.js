@@ -28,8 +28,8 @@ export const TEXTES = {
     'Ils se chamaillent pour un champignon et ça finit en chef-d’œuvre.',
     'Le petit a goûté ma part « pour vérifier ». Il a bien fait, elle était parfaite.',
     'J’ai demandé qui était le patron. Ils ont répondu « moi » en même temps.',
-    'Le grand étale, le petit commente. Un spectacle, avec de la mozza.',
-    'L’associé m’a raconté sa vie. La pizza était si bonne que j’ai écouté.',
+    'Mr.B étale, Mr.N commente. Un spectacle, avec de la mozza.',
+    'Mr.N m’a raconté sa vie. La pizza était si bonne que j’ai écouté.',
   ],
   velo: [
     'Lucien est arrivé à vélo, frais comme un gardon. La pizza aussi. Enfin, chaude.',

@@ -3,6 +3,7 @@ import { progresser } from './associe.js';
 import { LIEUX, rang } from './vehicules.js';
 import { tirerImprevu, soiree } from './imprevus.js';
 import { tirerSpeciale, verdict } from './speciales.js';
+import { tirerShow } from './show.js';
 import { possede } from './deco.js';
 import { tirerDefi, valeurDefi, texteDefi, decerner, donnerDeco } from './succes.js';
 const PHASES = ['four', 'pate', 'service', 'nettoyage', 'bilan', 'boutique'];
@@ -21,6 +22,7 @@ export function preparerMatin(etat, alea = Math.random) {
   if (special) etat.speciale = { jour: etat.jour, id: special };
   if (imprevu) etat.derniers = [...etat.derniers, imprevu].slice(-3);
   etat.matin = { jour: etat.jour, imprevu, defi, ...(special && { special }) };
+  if (tirerShow(etat, { special, imprevu }, alea)) etat.matin.show = 'pret';
   return true;
 }
 

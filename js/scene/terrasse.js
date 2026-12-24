@@ -19,7 +19,7 @@ function monter() {
   const g = groupe(t.x, 0, t.z, G), R = L.R_TABLE; cylindre(.07, .07, 1.1, '#5a3a24', 0, .55, 0, g); cylindre(.36, .4, .08, '#5a3a24', 0, .1, 0, g);
   cylindre(R, R, .1, '#fff6ea', 0, 1.1, 0, g, 36); cylindre(R + .02, R - .04, .26, ['#e8343f', '#2f86e0', '#2f8f3f'][i % 3], 0, .98, 0, g, 36); cylindre(.5, .44, .04, '#ffffff', 0, 1.17, 0, g, 32); fondre(g);
   const a = piece(new THREE.RingGeometry(.52, .68, 40), anneauM(), 0, 1.2, 0, g); a.rotation.x = -Math.PI / 2; a.castShadow = a.receiveShadow = false;
-  const c = client(NOMS[i], G); c.position.set(t.x, 0, t.z - 1.05); return { ...t, i, g, a, c, faim: true, dans: 0, joie: 0, colle: null };
+  const c = client(NOMS[i], G); c.position.set(t.x, 0, t.z - L.RECUL); return { ...t, i, g, a, c, faim: true, dans: 0, joie: 0, colle: null };
 });
   toit = client('Dylan', G); toit.visible = false; repere = piece(new THREE.TorusGeometry(.75, .07, 8, 36), new THREE.MeshBasicMaterial({ color: '#ffc93a' }), 0, 0, 0, G); repere.castShadow = false; repere.visible = false;
   for (const o of L.PARASOLS) { const p = groupe(o.x, 0, o.z, G); cylindre(.05, .05, 3.1, '#fff6ea', 0, 1.55, 0, p, 10); cylindre(.24, .28, .14, '#c9c4bb', 0, .15, 0, p); for (let i = 0; i < 8; i++) piece(new THREE.ConeGeometry(L.R_PARASOL, .42, 2, 1, true, i * Math.PI / 4, Math.PI / 4), i % 2 ? '#fff6ea' : '#ffb02e', 0, 2.96, 0, p); fondre(p); o.g = p; o.b = 0; }

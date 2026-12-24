@@ -1,6 +1,6 @@
 // Les déplacements de Doudou : elle contourne tables, clients et parasols. Aucune dépendance à l'affichage.
-import { TABLES, PARASOLS } from './lancer.js';
-export const OBSTACLES = [...TABLES.flatMap((t) => [{ x: t.x, z: t.z, r: .84 }, { x: t.x, z: t.z - 1.05, r: .45 }]), ...PARASOLS.map((o) => ({ ...o, r: .28 })), { x: -1.6, z: 9.7, r: .6 }, { x: -.9, z: -2.8, r: 1.6 }];
+import { TABLES, PARASOLS, RECUL } from './lancer.js';
+export const OBSTACLES = [...TABLES.flatMap((t) => [{ x: t.x, z: t.z, r: .84 }, { x: t.x, z: t.z - RECUL, r: .45 }]), ...PARASOLS.map((o) => ({ ...o, r: .28 })), { x: -1.6, z: 9.7, r: .6 }, { x: -.9, z: -2.8, r: 1.6 }];
 const PAS = .2, X0 = -4, Z0 = -.4, NX = 41, NZ = 41, MARGE = .52;
 export const libre = (x, z, m = MARGE) => OBSTACLES.every((o) => Math.hypot(x - o.x, z - o.z) >= o.r + m);
 const px = (i) => X0 + (i % NX) * PAS, pz = (i) => Z0 + Math.floor(i / NX) * PAS;
@@ -21,7 +21,7 @@ export function chemin(x, z, cx, cz) {
   return droit([x, z], s[1] ?? s[0]) && s.length > 1 ? s.slice(1) : s;
 }
 // Corps de Doudou : poitrail et croupe. Vrai si rien ne la touche dans cette direction (0 = vers -z).
-export const tientLa = (x, z, a, m = .24) => [.68, .34, 0, -.34, -.6].every((k) => libre(x - Math.sin(a) * k, z - Math.cos(a) * k, m));
+export const tientLa = (x, z, a, m = .2) => [.68, .34, 0, -.34, -.6].every((k) => libre(x - Math.sin(a) * k, z - Math.cos(a) * k, m));
 // Écarte Doudou de ce que son corps touche, du museau à la croupe.
 export function ecarter(x, z, a, m = .29) {
   for (let n = 0; n < 6; n++) { let bouge = false; for (const k of [.68, .34, 0, -.34, -.6]) for (const o of OBSTACLES) { const dx = x - Math.sin(a) * k - o.x, dz = z - Math.cos(a) * k - o.z, d = Math.hypot(dx, dz) || .01, e = o.r + m - d; if (e > .001) { x += dx / d * e; z += dz / d * e; bouge = true; } } if (!bouge) break; }

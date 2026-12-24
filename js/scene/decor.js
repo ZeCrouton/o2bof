@@ -15,10 +15,13 @@ const AMBIANCES = {
   pluie: { ciel: ['#b7c4cf', '#8b9cac', '#5d6e82'], brume: '#aebcc8', hemi: ['#dde6f0', '#7f8a8a', 1.7], soleil: ['#d5e0ec', .9], sombre: .7, gouttes: 1 },
   neige: { ciel: ['#eef4fa', '#cfdeeb', '#9fb6cd'], brume: '#e6eff7', hemi: ['#ffffff', '#c3d0de', 2.2], soleil: ['#f4f8ff', 1.6], sombre: 1.25, flocons: ['#ffffff', .17], tapis: 1 },
 };
+// Vers l'espace, de 0 (la place) à 1 (la Lune).
+let duJour = 'jour'; const ESPACE = ['#33407c', '#141d4d', '#050818'].map(C), melange = C('#000');
+export function altitudeCiel(u) { const a = AMBIANCES[duJour] ?? AMBIANCES.jour; ['bas', 'milieu', 'haut'].forEach((k, i) => cielU[k].value.copy(melange.set(a.ciel[i])).lerp(ESPACE[i], u)); cielU.etoiles.value = Math.max(a.etoiles ?? 0, u); }
 let flocons, gouttes, lampes, solM;
 function flocon() { const v = document.createElement('canvas'); v.width = v.height = 32; const c = v.getContext('2d'); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(16, 16, 13, 0, 7); c.fill(); return new THREE.CanvasTexture(v); }
 export function ambiance(nom) {
-  const a = AMBIANCES[nom] ?? AMBIANCES.jour; ['bas', 'milieu', 'haut'].forEach((k, i) => cielU[k].value.set(a.ciel[i])); cielU.etoiles.value = a.etoiles ?? 0; cielU.sombre.value = a.sombre ?? 1;
+  duJour = nom; const a = AMBIANCES[nom] ?? AMBIANCES.jour; ['bas', 'milieu', 'haut'].forEach((k, i) => cielU[k].value.set(a.ciel[i])); cielU.etoiles.value = a.etoiles ?? 0; cielU.sombre.value = a.sombre ?? 1;
   scene.fog.color.set(a.brume); hemi.color.set(a.hemi[0]); hemi.groundColor.set(a.hemi[1]); hemi.intensity = a.hemi[2]; soleil.color.set(a.soleil[0]); soleil.intensity = a.soleil[1];
   if (!lampes) { lampes = [[-.9, 3, .6, 14], [3.75, 2, 1, 12], [-4, 3.6, 2.6, 12]].map(([x, y, z, f]) => { const l = new THREE.PointLight('#ffb765', f, 9, 1.4); l.position.set(x, y, z); scene.add(l); return l; }); }
   lampes.forEach((l) => { l.visible = !!a.lampes; }); solM.visible = !!a.tapis;

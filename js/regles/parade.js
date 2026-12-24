@@ -13,6 +13,6 @@ export function AVANTAGES(vehicule, associe) {
   return {
     camion: ['3 pizzas au four', 'Une commande de plus à la fois', 'Prix +20 %'],
     gros: ['4 pizzas au four', 'Prix +40 %', 'Un nouvel endroit où t’installer'],
-    luxe: ['Prix +70 %', associe ? 'Ton associé tient deux postes' : 'Néons, chromes et terrasse', 'Un nouvel endroit t’attend'],
+    luxe: ['Prix +70 %', associe ? 'Mr.N tient deux postes' : 'Néons, chromes et terrasse', 'Un nouvel endroit t’attend'],
   }[vehicule] ?? [];
 }

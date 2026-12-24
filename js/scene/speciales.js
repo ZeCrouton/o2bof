@@ -1,6 +1,7 @@
 // Le décor des journées pas comme les autres : on doit voir tout de suite que ce n'est pas un jour ordinaire.
 import { THREE, groupe, boite, boule, cylindre, tore, piece, fondre, detruire } from './base.js';
 import { corps } from './persos.js';
+import { reculer } from './livreurs.js';
 
 let decor = null, pose = null, bougent = [];
 function pancarte(texte, fond, encre, l, x, y, z, p) {
@@ -30,7 +31,7 @@ const DECORS = {
     cylindre(.06, .14, .28, '#e0b04a', .25, 1.1, .05, t); boule(.17, '#ffc93a', .25, 1.34, .05, t);
   },
   tonio(g) {
-    const c = groupe(2.05, 0, 4.9, g); c.rotation.y = -.25;
+    const c = groupe(2.05, 0, 5, g); c.rotation.y = -.12;
     boite(1.9, 1.05, .9, '#0f7a3f', 0, .85, 0, c, .12); boite(1.3, .5, .05, '#173d2a', -.1, .98, .46, c, .03); boite(1.5, .08, .35, '#f4f4ec', -.1, .7, .55, c, .03);
     for (let i = 0; i < 6; i++) boite(.25, .06, .45, i % 2 ? '#ffffff' : '#0f7a3f', -.73 + i * .25, 1.36, .62, c, .02).rotation.x = .35;
     for (const x of [-.6, .6]) { const r = cylindre(.26, .26, .16, '#241a4d', x, .28, .42, c, 20); r.rotation.x = Math.PI / 2; }
@@ -40,7 +41,7 @@ const DECORS = {
   },
 };
 export function decorer(id) {
-  if (id === pose) return; pose = id; bougent = []; if (decor) { decor.traverse((o) => { if (o.material?.map) { o.material.map.dispose(); o.material.dispose(); o.geometry.dispose(); } }); detruire(decor); decor = null; }
+  if (id === pose) return; pose = id; reculer(DECORS[id] && id !== 'fete' ? .8 : 0); bougent = []; if (decor) { decor.traverse((o) => { if (o.material?.map) { o.material.map.dispose(); o.material.dispose(); o.geometry.dispose(); } }); detruire(decor); decor = null; }
   if (DECORS[id]) { decor = groupe(); DECORS[id](decor); }
 }
 export function animerSpeciale(s) {

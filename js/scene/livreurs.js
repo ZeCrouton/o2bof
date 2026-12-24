@@ -26,20 +26,22 @@ const MODELES = {
   },
 };
 // Au premier plan, là où ils ne cachent ni les clients ni l'associé.
-const PLACES = { velo: [-1.35, 5.55], pied: [.3, 5.7], scooter: [1.85, 5.45] }, ECHELLE = .8;
-const flotte = {};
+const PLACES = { velo: [-1.5, 5.55], pied: [-.02, 5.75], scooter: [2, 5.45] }, ECHELLE = .8;
+const flotte = {}; let recul = 0;
+// Les journées spéciales installent leur décor devant la file : les livreurs se garent un cran plus bas.
+export const reculer = (r) => { recul = r; for (const [id, g] of Object.entries(flotte)) g.position.z = PLACES[id][1] + r; };
 
 let grands = false;
 export function garer(ids, sacs = false) {
   if (sacs !== grands) { grands = sacs; for (const id of Object.keys(flotte)) { detruire(flotte[id]); delete flotte[id]; } }
-  for (const id of ids) if (!flotte[id]) { const g = groupe(); MODELES[id](g); fondre(g); g.scale.setScalar(ECHELLE); g.position.set(PLACES[id][0], 0, PLACES[id][1]); flotte[id] = g; } for (const [id, g] of Object.entries(flotte)) g.visible = ids.includes(id); }
+  for (const id of ids) if (!flotte[id]) { const g = groupe(); MODELES[id](g); fondre(g); g.scale.setScalar(ECHELLE); g.position.set(PLACES[id][0], 0, PLACES[id][1] + recul); flotte[id] = g; } for (const [id, g] of Object.entries(flotte)) g.visible = ids.includes(id); }
 // courses : { id: { t, fin } | null }
 export function animerLivreurs(ids, courses, s) {
   for (const id of ids) {
     const g = flotte[id], k = courses[id], [x, z] = PLACES[id]; if (!g) continue; const v = id === 'pied' ? 3.2 : id === 'velo' ? 5 : 9, loin = 13, duree = (loin - x) / v;
     let px = x, sens = 1, roule = false;
     if (k && k.t < duree) { px = x + v * k.t; roule = true; } else if (k && k.fin - k.t < duree) { px = x + v * (k.fin - k.t); sens = -1; roule = true; } else if (k) px = 40;
-    g.visible = px < loin + 1; g.position.set(px, roule ? Math.abs(Math.sin(s * (id === 'pied' ? 11 : 17))) * (id === 'pied' ? .12 : .035) : 0, z); g.rotation.y = sens < 0 ? Math.PI : 0; g.rotation.z = roule && id === 'scooter' ? .09 : 0;
+    g.visible = px < loin + 1; g.position.set(px, roule ? Math.abs(Math.sin(s * (id === 'pied' ? 11 : 17))) * (id === 'pied' ? .12 : .035) : 0, z + recul); g.rotation.y = sens < 0 ? Math.PI : 0; g.rotation.z = roule && id === 'scooter' ? .09 : 0;
   }
 }
 
