@@ -16,6 +16,8 @@ import { PARADE, glissade, AVANTAGES } from './regles/parade.js';
 import { ouvrirParade } from './ui/parade.js';
 import { glisser } from './scene/decor.js';
 import { ouvrirTerrasse, lancerTerrasse, fermerTerrasse, avancerTerrasse, coulisses } from './scene/terrasse.js';
+import { ouvrirDescente, partir, avancerDescente, fermerDescente, coulissesDescente } from './scene/descente.js';
+import { tirerDescente, encaisserDescente } from './regles/descente.js';
 import { terrasseOuverte, encaisserTerrasse } from './regles/lancer.js';
 import { etatPizza, conseil, peutRelayer, tourner, ajouterBuche, FEU } from './regles/four.js';
 import { niveau, doitArriver, engager, changerPoste, postes } from './regles/associe.js';
@@ -23,7 +25,7 @@ import { PHRASES } from './regles/textes.js';
 import { ARTICLES, acheter, visible } from './regles/boutique.js';
 import { rang, VEHICULES, LIEUX, suivant, conditions, changerVehicule, lieuOuvert, sInstaller } from './regles/vehicules.js';
 import { IMPREVUS, souffler as raviver, signaler } from './regles/imprevus.js';
-import { DEFIS, TROPHEES, texteDefi, valeurDefi, progres, decerner, tropheeDe, secret, nomDeco, cadeauPret, prochainCadeau, ouvrirCadeau } from './regles/succes.js';
+import { DEFIS, TROPHEES, texteDefi, valeurDefi, progres, decerner, tropheeDe, secret, nomDeco, cadeauPret, prochainCadeau, ouvrirCadeau, RESERVES } from './regles/succes.js';
 import { PROPRE, phaseSuivante, premierePhase, preparerMatin, cloturer, figerJournee, lireJournee, oublierJournee } from './regles/journee.js';
 import { creerPate, tirer, relacher, resultatPate, SENSIBLE } from './regles/pate.js';
 import { PARFAITE, etatCuisson } from './regles/cuisson.js';
@@ -104,7 +106,7 @@ function rencontre() {
 }
 
 // --- Le matin : où l'on est, l'imprévu et le défi ---
-const recompense = (g) => typeof g === 'number' ? euros(g) : nomDeco(g);
+const recompense = (g) => typeof g === 'number' ? euros(g) : RESERVES.has(g) && !etat.deco.achats.includes(g) ? 'Surprise' : nomDeco(g);
 const duMatin = () => etat.matin?.jour === etat.jour ? etat.matin : null;
 function carteDuMatin() {
   if (preparerMatin(etat)) garder();
@@ -125,13 +127,13 @@ function cadeau() {
 }
 
 // --- Commun ---
-const JOURNEE = ['four', 'pate', 'service', 'nettoyage'], enCours = () => JOURNEE.includes(phase) || phase === 'terrasse';
+const HORS_PLACE = ['terrasse', 'descente'], JOURNEE = ['four', 'pate', 'service', 'nettoyage'], enCours = () => JOURNEE.includes(phase) || HORS_PLACE.includes(phase);
 function hud() { $('#argent').textContent = euros(etat.argent + (service && phase === 'service' ? service.recette : 0)); $('#note').textContent = `${noteFr(moyenne(etat.avis))} ★`; }
 function commencer(p) {
   if (essai) { essai = null; installer(); }
   if ((p === 'menu' || p === 'boutique') && appliquer(p)) return; // une nouvelle version attendait
-  if (phase === 'terrasse') { fermerTerrasse(); A.ranger(false); installer(); poserAssocie(); } if (p !== 'service') decorer(null); verrou(); attentes = []; calmer(); A.table(false); chefReste = 0; finGeste(); finGeste = () => {}; tic = () => {}; phase = p; document.body.dataset.phase = p; document.body.classList.toggle('en-jeu', enCours()); voile(''); $('#tickets').innerHTML = ''; panneau.innerHTML = ''; $('#horloge').hidden = p !== 'service' && p !== 'terrasse'; ambiance(JOURNEE.includes(p) && duMatin()?.imprevu === 'pluie' ? 'pluie' : etat.deco.choix.ambiance);
-  ({ menu, four, pate, service: ouvrir, nettoyage, bilan: soir, boutique, terrasse })[p](); hud(); musique({ humeur: ['four', 'pate', 'nettoyage'].includes(p) ? 'atelier' : p === 'service' ? 'service' : p === 'terrasse' ? 'rush' : 'calme', sourd: false }); if (p === 'boutique') oublierJournee(coffre); else photo();
+  if (HORS_PLACE.includes(phase)) { fermerTerrasse(); fermerDescente(); A.ranger(false); installer(); poserAssocie(); } if (p !== 'service') decorer(null); verrou(); attentes = []; calmer(); A.table(false); chefReste = 0; finGeste(); finGeste = () => {}; tic = () => {}; phase = p; document.body.dataset.phase = p; document.body.classList.toggle('en-jeu', enCours()); voile(''); $('#tickets').innerHTML = ''; panneau.innerHTML = ''; $('#horloge').hidden = p !== 'service' && !HORS_PLACE.includes(p); ambiance(JOURNEE.includes(p) && duMatin()?.imprevu === 'pluie' ? 'pluie' : etat.deco.choix.ambiance);
+  ({ menu, four, pate, service: ouvrir, nettoyage, bilan: soir, boutique, terrasse, descente })[p](); hud(); musique({ humeur: ['four', 'pate', 'nettoyage'].includes(p) ? 'atelier' : p === 'service' ? 'service' : HORS_PLACE.includes(p) ? 'rush' : 'calme', sourd: false }); if (p === 'boutique') oublierJournee(coffre); else photo();
 }
 function suite() { const p = phaseSuivante(phase, etat.ameliorations); if (phase === 'service' && p === 'bilan') propre = 1; commencer(p); }
 const consigne = (titre, texte, reste = '') => { panneau.innerHTML = `<div class="carte"><h2>${titre}</h2><p id="aide">${texte}</p>${reste}</div>`; };
@@ -318,13 +320,13 @@ function nettoyage() {
 let duJour = [];
 function soir() {
   if (reprise) { const { jour, b, ventes, avis } = reprise; duJour = avis ? etat.avis.slice(-avis) : []; A.montrer('rien'); M.vue('menu'); return afficherSoir(jour, b, { ventes }); }
-  const s = service, jour = etat.jour, b = cloturer(etat, s, propre); garder(); duJour = s.avis; service = null; A.montrer('rien'); M.vue('menu');
+  const s = service, jour = etat.jour, b = cloturer(etat, s, propre); if (tirerDescente(etat, jour, !!s.special)) b.descente = 'prete'; garder(); duJour = s.avis; service = null; A.montrer('rien'); M.vue('menu');
   afficherSoir(jour, b, s);
 }
 let dernierSoir;
 function afficherSoir(jour, b, s) {
   dernierSoir = [jour, b, s]; photo(); const enquete = b.signalements ?? 0, m = moyenne(etat.avis);
-  voile(`<h2>Jour ${jour} terminé</h2>${terrasseOuverte(etat, jour) ? `<div class="encart terrasse"><h3>La terrasse a encore faim !</h3><p>${etat.terrasse.jour ? 'Lance les dernières pizzas aux clients et ramasse les pourboires.' : 'Des clients s’attardent dehors. Le plus rapide, c’est de leur lancer les pizzas…'}</p>${etat.terrasse.record ? `<b>Ton record : ${points(etat.terrasse.record)}</b>` : ''}<button class="action large" data-a="terrasse">Lancer les pizzas</button></div>` : ''}<table class="compte"><tr><td>${s.ventes} pizza${s.ventes > 1 ? 's' : ''} vendue${s.ventes > 1 ? 's' : ''}</td><td>${euros(b.recette)}</td></tr><tr><td>Ingrédients</td><td>−${euros(b.ingredients)}</td></tr><tr><td>Emplacement</td><td>−${euros(b.emplacement)}</td></tr>${(b.extras ?? []).map((x) => `<tr class="${x.montant < 0 ? 'moins' : 'plus'}"><td>${x.nom}</td><td>${x.montant < 0 ? '−' : '+'}${euros(Math.abs(x.montant))}</td></tr>`).join('')}<tr class="total"><td>${b.net >= 0 ? 'Bénéfice' : 'Perte'}</td><td>${euros(b.net)}</td></tr></table>
+  voile(`<h2>Jour ${jour} terminé</h2>${b.descente === 'prete' ? `<div class="encart descente"><h3>Le frein a lâché !</h3><p>${etat.descente.record ? 'Et c’est reparti ! Tout le quartier est aux fenêtres.' : 'Le camion part tout seul dans la pente… avec toi sur le toit !'}</p>${etat.descente.record ? `<b>Ton record : ${points(etat.descente.record)}</b>` : ''}<button class="action large" data-a="descente">Accroche-toi !</button></div>` : !b.descente && terrasseOuverte(etat, jour) ? `<div class="encart terrasse"><h3>La terrasse a encore faim !</h3><p>${etat.terrasse.jour ? 'Lance les dernières pizzas aux clients et ramasse les pourboires.' : 'Des clients s’attardent dehors. Le plus rapide, c’est de leur lancer les pizzas…'}</p>${etat.terrasse.record ? `<b>Ton record : ${points(etat.terrasse.record)}</b>` : ''}<button class="action large" data-a="terrasse">Lancer les pizzas</button></div>` : ''}<table class="compte"><tr><td>${s.ventes} pizza${s.ventes > 1 ? 's' : ''} vendue${s.ventes > 1 ? 's' : ''}</td><td>${euros(b.recette)}</td></tr><tr><td>Ingrédients</td><td>−${euros(b.ingredients)}</td></tr><tr><td>Emplacement</td><td>−${euros(b.emplacement)}</td></tr>${(b.extras ?? []).map((x) => `<tr class="${x.montant < 0 ? 'moins' : 'plus'}"><td>${x.nom}</td><td>${x.montant < 0 ? '−' : '+'}${euros(Math.abs(x.montant))}</td></tr>`).join('')}<tr class="total"><td>${b.net >= 0 ? 'Bénéfice' : 'Perte'}</td><td>${euros(b.net)}</td></tr></table>
     ${b.defi && !b.defi.reussi ? `<p class="rate">Défi raté : ${b.defi.texte}${b.defi.but > 1 ? ` (${b.defi.valeur}/${b.defi.but})` : ''}</p>` : ''}${b.critique ? `<div class="encart imprevu"><h3>L’inconnu était le critique</h3><p>Il t’a mis ${b.critique} étoile${b.critique > 1 ? 's' : ''}, et son avis compte cinq fois.</p></div>` : ''}${b.trophees?.length ? `<div class="encart trophee"><h3>${b.trophees.length > 1 ? `${b.trophees.length} trophées gagnés` : 'Trophée gagné'}</h3>${b.trophees.map((id) => `<p class="ligne"><b>${TROPHEES[id].nom}</b><span>${recompense(TROPHEES[id].gain)}</span></p>`).join('')}</div>` : ''}
     ${b.special ? `<div class="encart special"><h3>${b.special.nom} : ${b.special.gagne ? 'gagné !' : 'raté'}</h3><p>${b.special.mot}</p>${b.special.tablier ? `<b>Un tablier rien que pour toi : « ${TOUTES.tablier.modeles[b.special.tablier].nom} ». Retrouve-le dans la boutique.</b>` : ''}</div>` : ''}
     ${b.sale ? '<div class="encart sale"><h3>Table laissée sale</h3><p>Demain, chaque client au comptoir te retirera une étoile.</p></div>' : ''}
@@ -334,9 +336,12 @@ function afficherSoir(jour, b, s) {
 // --- La terrasse du soir : facultative, une fois par jour ---
 const points = (n) => `${n.toLocaleString('fr-FR')} point${n > 1 ? 's' : ''}`;
 const choixGeste = () => `<div class="duo egal choix" role="group" aria-label="Façon de lancer"><button data-geste="doigt" aria-pressed="${etat.terrasse.geste === 'doigt'}">Coup de doigt</button><button data-geste="fronde" aria-pressed="${etat.terrasse.geste === 'fronde'}">Lance-pierre</button></div><p class="note">${etat.terrasse.geste === 'doigt' ? 'Glisse la pizza d’un coup sec vers une table.' : 'Tire la pizza vers le bas, vise, et lâche.'}</p>`;
+// Le véhicule seul, sans ses accessoires : tout le reste s'efface.
+function quitterPlace() { vider(); A.ranger(true); poserVehicule({ ...etat, ameliorations: etat.ameliorations.filter((x) => x !== 'parasol') }, { ...etat.deco, objets: [] }); montrerLivreurs(false); $('#bulle').hidden = $('#bulle-chef').hidden = true; }
+const surPoints = (n) => { $('#argent').textContent = points(n); }, garnitures = () => etat.carte.map((r) => RECETTES[r].ingredients);
 function terrasse() {
-  vider(); A.ranger(true); poserVehicule({ ...etat, ameliorations: etat.ameliorations.filter((x) => x !== 'parasol') }, { ...etat.deco, objets: [] }); montrerLivreurs(false); $('#bulle').hidden = $('#bulle-chef').hidden = true; M.vue('terrasse');
-  ouvrirTerrasse({ toile, chef, second: etat.associe ? second : null, vehicule: etat.vehicule, geste: etat.terrasse.geste, recettes: etat.carte.map((r) => RECETTES[r].ingredients), surPoints: (n) => { $('#argent').textContent = points(n); }, surFin: finTerrasse });
+  quitterPlace(); M.vue('terrasse');
+  ouvrirTerrasse({ toile, chef, second: etat.associe ? second : null, vehicule: etat.vehicule, geste: etat.terrasse.geste, recettes: garnitures(), surPoints, surFin: finTerrasse });
   if (etat.terrasse.jour) apres(.6, () => lancerTerrasse(etat.terrasse.geste)); else presenter();
 }
 function presenter() { voile(`<h2>La terrasse a faim !</h2><p>45 secondes pour lancer des pizzas aux clients qui font signe. Plus c’est loin, plus ça paie. Gare à Doudou&nbsp;!</p><h3>Ta façon de lancer</h3>${choixGeste()}<button class="action large" data-a="lancer">C’est parti</button>`); }
@@ -345,12 +350,23 @@ function finTerrasse(n, st) {
   const lignes = [['Clients servis', `${st.servis} sur ${st.lances} lancer${st.lances > 1 ? 's' : ''}`], ['Pile dans l’assiette', st.pile], ['Meilleure série', st.serie], ['Plus long lancer', st.loin ? `${st.loin.toFixed(1).replace('.', ',')} m` : '–'], ['Ricochets', st.ricochets], ['En pleine figure', st.nez], ['Mangées par Doudou', st.doudou]];
   voile(`<h2>${g.record && n ? 'Nouveau record !' : 'La terrasse est repue'}</h2><p class="lot">${points(n)}</p><p>Pourboires : <b>+${euros(g.montant)}</b></p><table class="compte">${lignes.map(([q, v]) => `<tr><td>${q}</td><td>${v}</td></tr>`).join('')}</table><button class="action large" data-a="finTerrasse">Retour à la caisse</button>`);
 }
+// --- « Le frein a lâché ! » : la surprise du soir, une fois par semaine environ ---
+function descente() {
+  quitterPlace(); M.vue('descente'); ouvrirDescente({ toile, chef, second: etat.associe ? second : null, vehicule: etat.vehicule, recettes: garnitures(), surPoints, surFin: finDescente });
+  if (etat.descente.record) apres(.9, partir);
+  else voile('<h2>Le frein a lâché !</h2><p><b>Le camion suit ton doigt.</b> Les pizzas partent toutes seules.</p><p>Frôle les clients pour les servir pile dans les mains. Explose poubelles, caisses et barrières. Évite seulement les voitures et la vache.</p><p>Plus tu sers de clients, plus on parle de toi aux Avis Glouglou.</p><button class="action large" data-a="lacher">Lâcher prise</button>');
+}
+function finDescente(n, st) {
+  const g = encaisserDescente(etat, dernierSoir[1], n, st.servis); if (!g) return commencerSoir(); duJour = [...duJour, ...g.avis]; const gagnes = decerner(etat); garder(); figerSoir(); verrou(700); g.record && n || gagnes.length ? son.fanfare() : son.super(); if (g.montant) son.caisse();
+  const lignes = [['Clients servis', st.servis], ['Pile dans les mains', st.pile], ['Trucs explosés', st.casses], ['Sauts', st.sauts], ['Meilleure série', st.serie], ['Gros chocs', st.chocs]];
+  voile(`<h2>${g.record && n ? 'Nouveau record !' : 'Ouf, le camion est entier'}</h2><p class="lot">${points(n)}</p><p>Prime : <b>+${euros(g.montant)}</b></p>${g.avis.length ? `<div class="encart trophee"><h3>${g.avis.length} Avis Glouglou 5 étoiles</h3><p>«&nbsp;${g.avis[0].texte}&nbsp;»</p></div>` : ''}${gagnes.map((id) => `<div class="encart special"><h3>Trophée : ${TROPHEES[id].nom}</h3><p>Gagné : ${recompense(TROPHEES[id].gain)}${typeof TROPHEES[id].gain === 'number' ? '' : '. Retrouve ton prix dans la boutique, rayon Déco.'}</p></div>`).join('')}<table class="compte">${lignes.map(([q, v]) => `<tr><td>${q}</td><td>${v}</td></tr>`).join('')}</table><button class="action large" data-a="finTerrasse">Retour à la caisse</button>`);
+}
 const figerSoir = () => figerJournee(coffre, etat, { phase: 'bilan', matin: null, soir: soirGarde() });
 const soirGarde = () => ({ jour: dernierSoir[0], b: dernierSoir[1], ventes: dernierSoir[2].ventes, avis: duJour.length });
 function commencerSoir() { reprise = soirGarde(); commencer('bilan'); reprise = null; }
 
 // --- 6. La boutique ---
-const CACHES = new Set(Object.values(SPECIALES).map((x) => x.tablier));
+const CACHES = new Set([...Object.values(SPECIALES).map((x) => `tablier.${x.tablier}`), ...RESERVES]);
 let onglet = 'atelier', rubrique = 'peinture', essai = null;
 const TOUTES = { ...Object.fromEntries(Object.entries(RUBRIQUES).map(([r, x]) => [r, x])), objets: { nom: 'Objets', modeles: OBJETS } };
 const onglets = () => `<div class="onglets" role="group" aria-label="Rayons"><button data-onglet="atelier" aria-pressed="${onglet === 'atelier'}">Améliorations</button><button data-onglet="deco" aria-pressed="${onglet === 'deco'}">Déco</button></div>`;
@@ -383,7 +399,7 @@ function rayonDeco() {
   const m = TOUTES[rubrique].modeles, pastille = (c) => { const t = [c].flat(); return `<i style="background:${t.length > 1 ? `linear-gradient(90deg,${t.map((k, i) => `${k} ${i / t.length * 100}% ${(i + 1) / t.length * 100}%`).join(',')})` : t[0]}"></i>`; };
   const choix = essai && essai.r === rubrique ? essai.id : null, x = choix && m[choix], manque = x ? x.prix - etat.argent : 0;
   voile(`<div class="ligne">${onglets()}<b class="bourse">${euros(etat.argent)}</b></div><div class="rubriques">${Object.entries(TOUTES).filter(([r]) => r !== 'assoc' || etat.associe).map(([r, t]) => `<button data-rubrique="${r}" aria-pressed="${r === rubrique}">${t.nom}</button>`).join('')}</div>
-    <div class="tuiles">${Object.entries(m).filter(([id]) => rubrique !== 'tablier' || !CACHES.has(id) || possede(etat, rubrique, id)).map(([id, t]) => { const eu = possede(etat, rubrique, id), mis = porte(etat.deco, rubrique, id); return `<button data-deco="${id}" class="${id === choix ? 'essai' : ''}${mis ? ' mis' : ''}" aria-pressed="${mis}">${pastille(t.c)}<b>${t.nom}</b><small>${mis ? 'En place' : eu ? 'À toi' : t.prix === Infinity ? 'À gagner' : euros(t.prix)}</small></button>`; }).join('')}</div>
+    <div class="tuiles">${Object.entries(m).filter(([id]) => !CACHES.has(`${rubrique}.${id}`) || possede(etat, rubrique, id)).map(([id, t]) => { const eu = possede(etat, rubrique, id), mis = porte(etat.deco, rubrique, id); return `<button data-deco="${id}" class="${id === choix ? 'essai' : ''}${mis ? ' mis' : ''}" aria-pressed="${mis}">${pastille(t.c)}<b>${t.nom}</b><small>${mis ? 'En place' : eu ? 'À toi' : t.prix === Infinity ? 'À gagner' : euros(t.prix)}</small></button>`; }).join('')}</div>
     ${x && x.prix === Infinity ? `<p class="gagner">${gagnerPar(`${rubrique}.${choix}`)}</p>` : x ? `<button class="action large" data-a="payerDeco" ${manque > 0 ? 'disabled' : ''}>${manque > 0 ? `Il te manque ${euros(manque)}` : `Acheter : ${euros(x.prix)}`}</button>` : `<button class="action large" data-a="jouer">Ouvrir le jour ${etat.jour}</button>`}`, true, 'decor');
 }
 function toucherDeco(id) {
@@ -411,7 +427,7 @@ function sauvegardes(message = '') {
 let sur = 0;
 const actions = {
   roleLui: () => { delete etat.matin.relais; garder(); carteDuMatin(); }, roleMoi: () => { etat.matin.relais = true; garder(); carteDuMatin(); }, buche: () => { if (ajouterBuche(service)) son.feu(); },
-  terrasse: () => commencer('terrasse'), lancer: () => { voile(''); lancerTerrasse(etat.terrasse.geste); }, finTerrasse: commencerSoir,
+  terrasse: () => commencer('terrasse'), descente: () => commencer('descente'), lacher: () => { voile(''); partir(); }, lancer: () => { voile(''); lancerTerrasse(etat.terrasse.geste); }, finTerrasse: commencerSoir,
   jouer: () => { if (doitArriver(etat)) { verrou(); rencontre(); } else if (etat.jour === 1) commencer('four'); else { if (essai) { essai = null; installer(); } verrou(); carteDuMatin(); } }, allumer: () => { const p = premierePhase(etat.ameliorations); if (p === 'pate') { service = null; matin = { pates: 0, chaleur: 1 }; vider(); A.reglerFeu(.85); } commencer(p); }, trophees, cadeau,
   rallumer: () => { son.feu(); raviver(service); }, boutique: () => commencer('boutique'), accueil: () => commencer('menu'), suite, reglages, fermer: () => { voile(''); }, reprendre: () => { pause = false; musique({ pause: false }); voile(''); },
   quitter: () => { photo(); pause = false; musique({ pause: false }); commencer('menu'); }, continuer, sauvegardes: () => sauvegardes(),
@@ -450,8 +466,8 @@ document.addEventListener('click', (e) => {
 });
 $('#pause').onclick = () => { if (enCours()) mettreEnPause(); else if (phase === 'menu') reglages(); };
 let titrePause = 'Pause';
-function menuPause() { voile(`<h2>${titrePause}</h2><p>Les clients aussi font une pause.</p>${phase === 'terrasse' ? '' : ligneDefi(service ?? { stats: { recettes: {} }, ventes: 0 })}<button class="action large" data-a="reprendre">Reprendre</button><button class="large" data-a="son">Son : ${etat.son ? 'activé' : 'coupé'}</button><button class="large" data-a="musique" ${etat.son ? '' : 'disabled'}>Musique : ${etat.musique ? 'activée' : 'coupée'}</button><button class="large" data-a="quitter">Quitter, je reprendrai plus tard</button>`); }
-function mettreEnPause(titre = 'Pause') { if (pause || !enCours() || (phase === 'terrasse' && !$('#voile').hidden)) return; pause = true; titrePause = titre; musique({ pause: true }); menuPause(); }
+function menuPause() { voile(`<h2>${titrePause}</h2><p>Les clients aussi font une pause.</p>${HORS_PLACE.includes(phase) ? '' : ligneDefi(service ?? { stats: { recettes: {} }, ventes: 0 })}<button class="action large" data-a="reprendre">Reprendre</button><button class="large" data-a="son">Son : ${etat.son ? 'activé' : 'coupé'}</button><button class="large" data-a="musique" ${etat.son ? '' : 'disabled'}>Musique : ${etat.musique ? 'activée' : 'coupée'}</button><button class="large" data-a="quitter">Quitter, je reprendrai plus tard</button>`); }
+function mettreEnPause(titre = 'Pause') { if (pause || !enCours() || (HORS_PLACE.includes(phase) && !$('#voile').hidden)) return; pause = true; titrePause = titre; musique({ pause: true }); menuPause(); }
 $('#muet').onclick = () => { etat.son = !etat.son; reglerSon(); garder(); if (etat.son) son.pose(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { photo(); mettreEnPause(); musique({ pause: true }); } else if (!pause) musique({ pause: false }); });
 addEventListener('pagehide', photo);
@@ -508,7 +524,7 @@ function impatient(c, dt, s) {
 M.boucle((dt) => {
   if (pause) return; temps += dt; const s = temps;
   const prets = attentes.filter((a) => (a.sec -= dt) <= 0); attentes = attentes.filter((a) => a.sec > 0); prets.forEach((a) => a.f());
-  if (phase === 'terrasse') { decor(dt, s); avancerTerrasse(dt, s); return; }
+  if (HORS_PLACE.includes(phase)) { decor(dt, s); phase === 'terrasse' ? avancerTerrasse(dt, s) : avancerDescente(dt, s); return; }
   tic(dt); if (parade) animerParade(dt); decor(dt, s); animerSpeciale(s); A.animer(dt, s); animerAssocie(dt, s); animerLivreurs(etat.livreurs, Object.fromEntries(etat.livreurs.map((id) => [id, service?.livreurs[id]?.course ?? null])), s);
   const travaille = phase === 'pate' || (phase === 'service' && choisi) || phase === 'nettoyage';
   const auFour = relais(); chef.position.set(...(auFour ? CHEF_FOUR : CHEF)); geste += dt;
@@ -526,7 +542,7 @@ M.boucle((dt) => {
   }
 });
 
-if (location.hash === '#coulisses') window.coulisses = coulisses;
+if (location.hash === '#coulisses') window.coulisses = { ...coulisses, descente: { ...coulissesDescente, avancerDescente } };
 const revenu = retour(); commencer(revenu === 'boutique' ? 'boutique' : 'menu');
 if (revenu) toast(`Jeu mis à jour : version ${VERSION}`, 'bien');
 // Jamais pendant une journée ni devant la caisse du soir : la version attend le prochain passage à l'accueil ou à la boutique.

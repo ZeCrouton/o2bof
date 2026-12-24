@@ -1,0 +1,22 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { tracer, touche, VOIES, LONGUEUR, allure, service, aServir, portee, OBSTACLES } from '../js/regles/descente.js';
+const tirage = (n) => () => (n = n * 16807 % 2147483647) / 2147483647;
+test('chaque rangée laisse une voie sans danger, à une voie au plus de la précédente', () => { for (let k = 1; k < 60; k++) { const rangs = new Map(); for (const o of tracer(tirage(k * 997))) if (o.genre === 'obstacle') rangs.set(o.d, [...(rangs.get(o.d) ?? []), o]);
+  let ici = new Set(VOIES); for (const [d, l] of rangs) { const ok = new Set(VOIES.filter((x) => !l.some((o) => !OBSTACLES[o.quoi].leger && touche(o, x, d)) && [...ici].some((y) => Math.abs(x - y) < 2.8))); assert.ok(ok.size, `tirage ${k}, ${d}`); ici = ok; } } });
+test('rien de lourd au départ, et de quoi réagir entre deux rangées', () => { const d = [...new Set(tracer(tirage(7)).filter((o) => o.genre === 'obstacle' && !OBSTACLES[o.quoi].leger).map((o) => o.d))]; assert.ok(d[0] > 75); d.slice(1).forEach((x, i) => assert.ok((x - d[i]) / allure(d[i]) > 1.5)); });
+test('des clients des deux côtés, jamais collés, tous avant l\'arrivée', () => { const c = tracer(tirage(5)).filter((o) => o.genre === 'client'); assert.ok(c.length > 22); assert.ok(c.some((o) => o.cote < 0) && c.some((o) => o.cote > 0)); assert.ok(c.at(-1).d < LONGUEUR); });
+test('plus on roule près du client, mieux il est servi', () => { assert.equal(service(1, 2.7), 'pile'); assert.equal(service(1, 0), 'servi'); assert.equal(service(1, -2.7), null); assert.equal(service(-1, -2.7), 'pile'); const c = { d: 100 }; assert.equal(aServir([c], 100 - portee(10) + .5, 10), c); assert.equal(aServir([c], 80, 10), undefined); });
+test('un saut passe au-dessus', () => { const o = { quoi: 'voiture', x: 0, d: 10 }; assert.equal(touche(o, 0, 10), true); assert.equal(touche(o, 0, 10, 2), false); });
+import { tirerDescente, encaisserDescente, avisDescente, lireDescente, descenteNeuve, primeDescente, AVIS_MAX } from '../js/regles/descente.js';
+import { etatNeuf, charger } from '../js/regles/etat.js'; import { decerner, TROPHEES, RESERVES, secret } from '../js/regles/succes.js'; import { possede } from '../js/regles/deco.js';
+test('une surprise du jour 8, puis toutes les 5 à 8 journées, jamais un jour spécial', () => {
+  const e = etatNeuf(), a = tirage(77), l = []; assert.equal(tirerDescente(e, 8, true, a), false); for (let j = 1; j < 400; j++) if (tirerDescente(e, j, false, a)) l.push(j); assert.equal(l[0], 8);
+  l.slice(1).forEach((x, i) => assert.ok(x - l[i] >= 5 && x - l[i] <= 8)); assert.ok(l.length > 50 && l.length < 72);
+});
+test('les gains : prime, avis 5 étoiles et record, une seule fois', () => {
+  const e = { ...etatNeuf(), jour: 9, argent: 10 }, b = { extras: [], net: 0, descente: 'prete' }, g = encaisserDescente(e, b, 1400, 27, tirage(3)); assert.equal(g.montant, 100); assert.equal(g.avis.length, 5); assert.ok(g.avis.every((a) => a.note === 5)); assert.equal(e.argent, 110); assert.equal(e.totaux.avis, 5); assert.equal(e.descente.record, 1400); assert.equal(b.net, 100);
+  assert.equal(encaisserDescente(e, b, 1400, 27), null); assert.equal(encaisserDescente(e, { extras: [], net: 0 }, 1400, 27), null); assert.equal(avisDescente(99).length, AVIS_MAX); assert.equal(avisDescente(3).length, 0); assert.equal(primeDescente(99999, 2), 400);
+});
+test('des avis différents, même après plusieurs descentes', () => { let l = []; for (let i = 0; i < 3; i++) l = [...l, ...avisDescente(30, l, tirage(9 + i))]; assert.equal(new Set(l.map((a) => a.texte)).size, 18); assert.equal(new Set(l.slice(0, 6).map((a) => a.client)).size, 6); });
+test('trois trophées cachés, chacun son souvenir', () => { const e = etatNeuf(); for (const id of ['bronze', 'argent', 'or']) { assert.ok(secret(e, id)); assert.ok(RESERVES.has(TROPHEES[id].gain)); } e.descente.record = 2300; assert.ok(['bronze', 'argent', 'or'].every((x) => decerner({ ...e, trophees: [], deco: e.deco }).includes(x))); decerner(e); for (const [r, i] of [['tete', 'pilote'], ['motif', 'brasier'], ['objets', 'foin']]) assert.ok(possede(e, r, i)); });
+test('les parties d’avant la descente restent lisibles', () => { const v = { ...etatNeuf(), jour: 40 }; delete v.descente; const e = charger({ getItem: () => JSON.stringify(v) }); assert.equal(e.jour, 40); assert.deepEqual(e.descente, descenteNeuve()); assert.deepEqual(lireDescente({ jour: 'a', record: -2 }), descenteNeuve()); });

@@ -55,11 +55,17 @@ export const TROPHEES = {
   detective: t('Détective', 'Démasque 6 faux avis', 6, (e) => e.totaux.faux, 'tete.detective'),
   defis: t('Joueur', 'Réussis 10 défis', 10, (e) => e.totaux.defis, 300),
   champion: t('Champion', 'Réussis 50 défis', 50, (e) => e.totaux.defis, 'tablier.champion'),
+  bronze: t('Pilote de bronze', 'Marque 900 points dans la descente', 900, (e) => e.descente.record, 'tete.pilote'),
+  argent: t('Pilote d’argent', 'Marque 1 600 points dans la descente', 1600, (e) => e.descente.record, 'motif.brasier'),
+  or: t('Pilote d’or', 'Marque 2 300 points dans la descente', 2300, (e) => e.descente.record, 'objets.foin'),
   luxe: t('Le grand luxe', 'Achète le camion de luxe', 7, (e) => rang(e), 'objets.licorne'),
 };
 // Un trophée qui dévoilerait une évolution du jeu reste secret jusqu'à ce que le joueur l'ait découverte.
-const SECRETS = { livreur: (e) => e.livreurs.length, facteur: (e) => e.livreurs.length, luxe: (e) => rang(e) >= 4, critique: (e) => e.jour >= 4, detective: (e) => e.jour >= 4 };
+const pente = (e) => e.descente.record > 0;
+const SECRETS = { bronze: pente, argent: pente, or: pente, livreur: (e) => e.livreurs.length, facteur: (e) => e.livreurs.length, luxe: (e) => rang(e) >= 4, critique: (e) => e.jour >= 4, detective: (e) => e.jour >= 4 };
 export const secret = (etat, id) => !etat.trophees.includes(id) && !!SECRETS[id] && !SECRETS[id](etat);
+// Les lots de la descente : on sait qu'il y en a un, jamais lequel.
+export const RESERVES = new Set(['tete.pilote', 'motif.brasier', 'objets.foin']);
 export const progres = (etat, id) => Math.min(TROPHEES[id].but, Math.floor(TROPHEES[id].valeur(etat)));
 export const donnerDeco = (etat, cle) => { if (!etat.deco.achats.includes(cle)) etat.deco = { ...etat.deco, achats: [...etat.deco.achats, cle] }; };
 export const nomDeco = (cle) => { const [r, id] = cle.split('.'); const x = (r === 'objets' ? OBJETS : RUBRIQUES[r].modeles)[id].nom; return ['objets', 'tete'].includes(r) ? x : `${RUBRIQUES[r].nom} ${x.toLowerCase()}`; };

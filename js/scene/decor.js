@@ -80,6 +80,7 @@ const FORMES = {
   etoiles: () => forme(Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .22 : .5; return [Math.cos(a) * r, Math.sin(a) * r]; })),
   coeurs: () => forme([[0, -.48], [-.75, .05, -.45, .62, 0, .25], [.45, .62, .75, .05, 0, -.48]]),
   flammes: () => forme([[-.5, -.5], [-.6, .1, -.2, .1, -.28, .75], [.1, .5, .05, .1, .12, .1], [.2, .3, .16, .4, .22, .5], [.6, .1, .55, -.2, .5, -.5]]),
+  brasier: () => forme([[-.5, -.5], [-.6, .1, -.2, .1, -.28, .75], [.1, .5, .05, .1, .12, .1], [.2, .3, .16, .4, .22, .5], [.6, .1, .55, -.2, .5, -.5]]),
 };
 // Le motif suit une bande sur le flanc, et décore aussi la cabine.
 function peindreMotif(g, id, { x: [x0, x1], l, z, cabine }) {
@@ -89,11 +90,13 @@ function peindreMotif(g, id, { x: [x0, x1], l, z, cabine }) {
     else if (id === 'rayures') plat(new THREE.PlaneGeometry(.42, 1.15), C[0], x, y, t).rotation.z = -.35;
     else if (id === 'damier') for (const [a, b, c] of [[-.25, .25, 0], [.25, .25, 1], [-.25, -.25, 1], [.25, -.25, 0]]) plat(new THREE.PlaneGeometry(.5, .5), C[c], x + a * t, y + b * t, t);
     else if (id === 'fleurs') { for (let k = 0; k < 5; k++) plat(new THREE.CircleGeometry(.2, 12), C[0], x + Math.cos(k * 1.257 + i) * .27 * t, y + Math.sin(k * 1.257 + i) * .27 * t, t); plat(new THREE.CircleGeometry(.17, 12), C[1], x, y, t, .01); }
-    else { const e = id === 'etoiles' && i % 2 ? .7 : 1; plat(FORMES[id](), C[0], x, y, t * e); if (id === 'flammes') plat(FORMES[id](), C[1], x, y - t * .16, t * .6, .01); }
+    else { const e = id === 'etoiles' && i % 2 ? .7 : 1; plat(FORMES[id](), C[0], x, y, t * e); if (id === 'flammes' || id === 'brasier') plat(FORMES[id](), C[1], x, y - t * .16, t * .6, .01); }
   };
   for (const [y, t] of l) { const n = Math.round((x1 - x0) / (id === 'damier' ? t : t * 1.45)); for (let i = 0; i <= n; i++) poser(x0 + (x1 - x0) * i / n, y, t * 1.02, i); if (cabine) for (const q of [-.45, .1]) poser(cabine + q, y, t, q > 0 ? 1 : 0); }
 }
 let vehicule;
+export const leVehicule = () => vehicule;
+export const rangerTapis = () => { solM.visible = false; };
 let objets = [];
 // Pendant la fête : le véhicule roule, ses accessoires au sol attendent qu'il soit garé.
 export function glisser(x, pique = 0) { if (!vehicule) return; vehicule.position.x = -.9 + x; vehicule.rotation.z = pique; objets.forEach((o) => { o.visible = !x; }); }

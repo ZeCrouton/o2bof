@@ -64,3 +64,6 @@ export function animerLieu(s, dt) {
   if (actuel === 'ville') taxis?.forEach((t) => { t.position.x += t.userData.v * dt; if (Math.abs(t.position.x) > 26) t.position.x = -Math.sign(t.userData.v) * 26; });
   if (actuel === 'plage') mouettes?.forEach((m) => { const a = s * .35 + m.userData.i * 2.1; m.position.x = Math.cos(a) * 9; m.position.z = -11 + Math.sin(a) * 4; m.rotation.y = -a; m.userData.ailes.forEach((l, i) => { l.rotation.z = (i ? 1 : -1) * Math.sin(s * 5 + m.userData.i) * .45; }); });
 }
+
+// La descente se joue ailleurs : la place s'efface.
+export function montrerLieu(vu) { faits[actuel].visible = vu; taxis?.forEach((t) => { t.visible = vu && actuel === 'ville'; }); mouettes?.forEach((m) => { m.visible = vu && actuel === 'plage'; }); }

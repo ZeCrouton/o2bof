@@ -160,7 +160,7 @@ details{border-top:2px solid #e6e2f5;margin-top:4px}summary{padding:13px 0;min-h
 
 /* La terrasse du soir */
 .encart.terrasse{background:var(--balle)}.encart.terrasse .action{background:var(--encre);color:#fff;box-shadow:0 5px 0 #120b2c}
-body[data-phase=terrasse] #note{display:none}#horloge.court i{background:var(--rouge)}
+body:is([data-phase=terrasse],[data-phase=descente]) #note{display:none}#horloge.court i{background:var(--rouge)}
 #terrasse{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #terrasse .envol{position:absolute;transform:translate(-50%,-50%);font:400 23px/1.05 "Lilita One",Nunito,sans-serif;color:#fff;text-align:center;width:max-content;max-width:190px;-webkit-text-stroke:5px var(--encre);paint-order:stroke fill;animation:envol 1.25s ease-out forwards}
 #terrasse .or{color:var(--or);font-size:28px}#terrasse .rouge{color:#ffb3a8}
@@ -169,3 +169,5 @@ body[data-phase=terrasse] #note{display:none}#horloge.court i{background:var(--r
 #terrasse .serie[data-m="3"]{font-size:54px;color:#ff9a3c}#terrasse .serie[data-m="4"]{font-size:66px;color:#ff5a4a}
 #terrasse .conseil{position:absolute;left:50%;bottom:calc(26px + var(--sb));transform:translateX(-50%);width:max-content;max-width:88vw;background:var(--encre);color:#fff;border-radius:18px;padding:10px 16px;text-align:center}#terrasse .conseil:empty{display:none}
 @media (prefers-reduced-motion:reduce){#terrasse .envol{animation-timing-function:step-end}}
+.encart.descente{background:var(--rouge);color:#fff}.encart.descente h3{color:#fff}.encart.descente .action{color:var(--encre)}
+#terrasse .grand{font-size:36px;max-width:300px}

@@ -49,8 +49,8 @@ test('défis : textes propres, gain le soir', () => {
   const a = graine(11), x = e({ jour: 9, livreurs: ['velo'], vehicule: 'gros' }), vus = new Set(); for (let i = 0; i < 300; i++) { const d = tirerDefi(x, a); vus.add(d.id); assert.ok(!/undefined|NaN|aviss/.test(texteDefi(d))); } assert.equal(vus.size, Object.keys(DEFIS).length);
   const y = e({ jour: 8 }), s = jouer(jour(y, null)), b = cloturer(y, s, 1); assert.equal(b.defi.reussi, true); assert.ok(b.extras.some((k) => k.montant === 40)); assert.equal(y.totaux.defis, 1); assert.equal(y.totaux.pizzas, s.ventes); assert.equal(y.totaux.jours, 1);
 });
-test('trophées : 24, chacun une fois, récompenses réelles', () => {
-  assert.equal(Object.keys(TROPHEES).length, 24); for (const x of Object.values(TROPHEES)) if (typeof x.gain === 'string') { assert.ok(nomDeco(x.gain)); const [r, id] = x.gain.split('.'); assert.equal((r === 'objets' ? OBJETS : RUBRIQUES[r].modeles)[id].prix, Infinity, x.gain); }
+test('trophées : 27, chacun une fois, récompenses réelles', () => {
+  assert.equal(Object.keys(TROPHEES).length, 27); for (const x of Object.values(TROPHEES)) if (typeof x.gain === 'string') { assert.ok(nomDeco(x.gain)); const [r, id] = x.gain.split('.'); assert.equal((r === 'objets' ? OBJETS : RUBRIQUES[r].modeles)[id].prix, Infinity, x.gain); }
   const x = e({ totaux: { ...etatNeuf().totaux, pizzas: 500 } }); assert.deepEqual(decerner(x), ['premiere', 'cent', 'cinqcents']); assert.deepEqual(decerner(x), []); assert.equal(x.argent, 180); assert.ok(possede(x, 'tete', 'viking')); x.argent = 1e9; assert.equal(acheterDeco(x, 'tete', 'laurier'), false);
 });
 test('cadeau du jour : un par date, un jour manqué ne coûte rien', () => {
