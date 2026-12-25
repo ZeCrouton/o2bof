@@ -1,5 +1,5 @@
 // Doudou, la boxer bringée de Doudou Run, en visite sur la terrasse. Elle regarde vers -z.
-import { THREE, groupe, scene } from './base.js';
+import { THREE, groupe, scene, rond } from './base.js';
 const col = (c) => c.isColor ? c : new THREE.Color(c), doux = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const A = col('#a9672f'), B = col('#fffaf2'), D = col('#2b1a14'), N = col('#241816');
 const matiere = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -25,7 +25,7 @@ function morceau(parent, x, y, z, fn) {
 }
 const membre = (r, l) => new THREE.CapsuleGeometry(r, l, 8, 18);
 export function creerDoudou(p = scene) {
-  const racine = groupe(0, 0, 0, p), corps = groupe(0, .74, 0, racine);
+  const racine = groupe(0, 0, 0, p), corps = groupe(0, .74, 0, racine), sol = rond(racine, .55, .95);
   morceau(corps, 0, 0, 0, (add, b) => { add(torse(), (x, y, z) => rob(x, y, z).lerp(B, Math.max(doux((-z - .5 - Math.max(0, y) * .75 - Math.abs(x) * .3) / .05), doux((-y - .2) / .05) * doux((.02 - z) / .1)))); b(.17, B, 0, -.02, -.5, [1.25, 1.35, .8]); });
   const tete = morceau(corps, 0, .3, -.42, (add, b) => {
     add(membre(.215, .2), (x, y, z) => z < -.13 ? B : rob(x, y, z + y), { p: [0, .02, -.02], r: [.5, 0, 0] });
@@ -46,7 +46,7 @@ export function creerDoudou(p = scene) {
   const gueule = groupe(0, .12, -.78, tete);
   // allure : 0 assise à regarder, 1 au galop. mange : nez au sol. saut : hauteur.
   return { racine, gueule, bouger(s, { allure = 0, mange = false, saut = 0 }) {
-    const w = s * 15; racine.position.y = saut; corps.position.y = .74 + Math.abs(Math.sin(w)) * .09 * allure; corps.rotation.x = saut > .05 ? .45 : mange ? -.12 : Math.sin(w) * .07 * allure;
+    const w = s * 15; racine.position.y = saut; sol.position.y = .12 - saut / racine.scale.y; corps.position.y = .74 + Math.abs(Math.sin(w)) * .09 * allure; corps.rotation.x = saut > .05 ? .45 : mange ? -.12 : Math.sin(w) * .07 * allure;
     pattes.forEach(({ haut, bas }, i) => { const f = Math.sin(w + (i > 1 ? 2.4 : 0) + (i % 2) * .5) * .8 * allure, v = saut > .05 ? (i > 1 ? .9 : -.9) : f; haut.rotation.x += (v - haut.rotation.x) * .4; bas.rotation.x = Math.max(0, -v) * .8; });
     tete.rotation.x = mange ? -.95 + Math.sin(s * 18) * .12 : saut > .05 ? .3 : .06 + Math.sin(s * 3) * .05; langue.visible = !mange; oreilles.forEach((o, i) => { o.rotation.z = (i ? 1 : -1) * (.1 + Math.abs(Math.sin(w)) * .5 * allure); });
     queue.forEach((q, i) => { q.rotation.z = Math.sin(s * 12 - i * .5) * .22; });

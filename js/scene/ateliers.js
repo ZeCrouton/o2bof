@@ -1,5 +1,5 @@
 // Table de travail, pizzas et four : ce que le joueur manipule.
-import { THREE, scene, piece, boite, boule, cylindre, tore, groupe, fondre, detruire, photographier } from './base.js';
+import { THREE, scene, piece, boite, boule, cylindre, tore, groupe, fondre, detruire, rond, photographier } from './base.js';
 const Y = 1.34, TX = -4, TZ = 2.1; // dessus de la table
 export const HAUT = Y;
 let pate, cercle, dechirure, plaie, fissures = [], eponge, taches = [], flammes = [], fumee = [], places = [], feu = .4, chantier, bouche, four, robot, etabli;
@@ -10,7 +10,7 @@ export function construireAteliers() {
   for (const x of [-1.4, 1.4]) for (const z of [-1, 1]) cylindre(.1, .1, 1.2, '#8a5a3b', x, .6, z, t, 10);
   [['#d23a28', -1.35, -.95], ['#fff6ea', -.75, -1.02], ['#3f8f2f', .75, -1.02], ['#f0a0a0', 1.35, -.95]].forEach(([c, x, z]) => { cylindre(.24, .18, .22, '#7ec8e3', x, 1.44, z, t); boule(.21, c, x, 1.54, z, t).scale.y = .1; });
   for (const [x, z, r] of [[-1.3, .85, .1], [1.25, .6, .13], [1.4, 1, .08]]) boule(r, '#fff6e4', x, 1.34, z, t).scale.y = r * .3;
-  fondre(t); etabli = t;
+  fondre(t); rond(t, 2.1, 1.7); etabli = t;
   pate = groupe(TX, Y, TZ + .1); cylindre(.62, .66, .14, '#f7dca4', 0, .06, 0, pate, 40); const b = tore(.6, .075, '#efcf8c', 0, .12, 0, pate); b.rotation.x = Math.PI / 2;
   dechirure = boule(.16, '#c98d4e', .12, .14, .1, pate); dechirure.scale.set(.2, .02, .1);
   // Fissures et grande déchirure : des formes plates aux bords en dents de scie, où l'on voit la table.
@@ -32,7 +32,7 @@ export function construireAteliers() {
   for (let i = 0; i < 6; i++) { const m = piece(new THREE.ConeGeometry(.15, .6, 8), new THREE.MeshBasicMaterial({ color: ['#ff7a1f', '#ffc93a', '#ff5a1f'][i % 3] }), -.68 + i * .27, 1.2, 1.36 + (i % 2) * .03, f); m.geometry.translate(0, .3, 0); m.castShadow = false; flammes.push(m); }
   fumee = [0, 1, 2, 3, 4].map(() => { const m = boule(.22, new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .7 }), 0, 3.6, -.4, f); m.castShadow = false; return m; });
   places = [groupe(-.62, 1.22, 1.72, f), groupe(.05, 1.22, 2.05, f), groupe(.7, 1.22, 1.72, f), groupe(.04, 1.22, 1.36, f), groupe(-.98, 1.22, 1.36, f)];
-  robot = groupe(TX, 0, TZ + 1.75); const r = groupe(0, 0, 0, robot); cylindre(.42, .46, .24, '#eef0f8', 0, .2, 0, r); cylindre(.3, .34, .08, '#2f9ae8', 0, .35, 0, r); for (const q of [-1, 1]) { boule(.075, '#241a4d', q * .13, .24, .42, r); boule(.03, '#ffffff', q * .13 + .02, .27, .48, r); } cylindre(.025, .025, .3, '#241a4d', 0, .52, -.1, r, 8); boule(.07, '#d9f23c', 0, .7, -.1, r); cylindre(.5, .5, .05, '#7ec8e3', 0, .05, 0, r); fondre(r);
+  rond(f, 1.95, 1.75, 0, .2); robot = groupe(TX, 0, TZ + 1.75); const r = groupe(0, 0, 0, robot); cylindre(.42, .46, .24, '#eef0f8', 0, .2, 0, r); cylindre(.3, .34, .08, '#2f9ae8', 0, .35, 0, r); for (const q of [-1, 1]) { boule(.075, '#241a4d', q * .13, .24, .42, r); boule(.03, '#ffffff', q * .13 + .02, .27, .48, r); } cylindre(.025, .025, .3, '#241a4d', 0, .52, -.1, r, 8); boule(.07, '#d9f23c', 0, .7, -.1, r); cylindre(.5, .5, .05, '#7ec8e3', 0, .05, 0, r); fondre(r);
   montrer('rien');
 }
 

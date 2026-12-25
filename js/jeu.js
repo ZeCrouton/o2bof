@@ -143,6 +143,7 @@ function cadeau() {
 const HORS_PLACE = ['terrasse', 'descente'], JOURNEE = ['four', 'pate', 'service', 'nettoyage'], enCours = () => JOURNEE.includes(phase) || HORS_PLACE.includes(phase) || phase === 'show';
 function hud() { $('#argent').textContent = euros(etat.argent + (service && phase === 'service' ? service.recette : 0)); $('#note').textContent = `${noteFr(moyenne(etat.avis))} ★`; }
 function commencer(p) {
+  M.changementDEcran();
   if (essai) { essai = null; installer(); }
   if ((p === 'menu' || p === 'boutique') && appliquer(p)) return; // une nouvelle version attendait
   if (phase === 'show') { fermerShow(); A.ranger(false); installer(); poserAssocie(); chef.position.set(...CHEF); garer(etat.livreurs, etat.ameliorations.includes('sacs')); } if (HORS_PLACE.includes(phase)) { fermerTerrasse(); fermerDescente(); A.ranger(false); installer(); poserAssocie(); } if (p !== 'service') decorer(null); verrou(); attentes = []; calmer(); A.table(false); chefReste = 0; finGeste(); finGeste = () => {}; tic = () => {}; phase = p; document.body.dataset.phase = p; document.body.classList.toggle('en-jeu', enCours()); voile(''); $('#tickets').innerHTML = ''; panneau.innerHTML = ''; $('#horloge').hidden = p !== 'service' && !HORS_PLACE.includes(p); ambiance(JOURNEE.includes(p) && duMatin()?.imprevu === 'pluie' ? 'pluie' : etat.deco.choix.ambiance);

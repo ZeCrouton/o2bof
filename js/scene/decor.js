@@ -1,4 +1,4 @@
-import { THREE, scene, hemi, soleil, piece, boite, boule, cylindre, tore, gelule, groupe, fondre, detruire } from './base.js';
+import { THREE, scene, hemi, soleil, piece, boite, boule, cylindre, tore, gelule, groupe, fondre, detruire, rond } from './base.js';
 import { RUBRIQUES } from '../regles/deco.js';
 import { OBJETS3D } from './objets.js';
 import { poserLieu, animerLieu } from './lieux.js';
@@ -42,7 +42,7 @@ export function construireDecor() {
       c=mix(c,vec3(.36,.62,.58)*sombre,smoothstep(.003,-.003,e-h1)); c=mix(c,vec3(.24,.52,.3)*sombre,smoothstep(.003,-.003,e-h2)); gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }` }));
-  scene.add(ciel);
+  ciel.renderOrder = 1; scene.add(ciel); // après le décor : seul le ciel visible est calculé
   const nuages = [[-16, 21, -50], [10, 25, -58], [30, 20, -46]].map(([x, y, z]) => { const n = groupe(x, y, z); for (const [a, b, r] of [[0, 0, 3], [3, -.4, 2.2], [-3, -.5, 2], [1.2, 1.2, 2.2]]) boule(r, '#ffffff', a, b, 0, n); return fondre(n); });
   nuages.forEach((n) => { n.children[0].castShadow = false; });
   // Couche de neige : un tapis blanc sur la place et l'herbe.
@@ -145,7 +145,7 @@ export function poserVehicule(etat, deco = etat.deco, meteo = null) {
   if (a.includes('parasol')) { const p = groupe(...PARASOL, g); cylindre(.05, .05, 3.1, '#fff6ea', 0, 1.55, 0, p, 10); cylindre(.28, .32, .14, '#c9c4bb', 0, .15, 0, p); for (let i = 0; i < 8; i++) piece(new THREE.ConeGeometry(1.05, .46, 2, 1, true, i * Math.PI / 4, Math.PI / 4), i % 2 ? '#fff6ea' : '#ffb02e', 0, 3.2, 0, p); boule(.08, '#ffb02e', 0, 3.47, 0, p); }
   if (a.includes('cafe')) { const c = groupe(camion ? -1.25 : -1.6, camion ? (gros || luxe ? 2.04 : 2) : 2.2, camion ? 1.5 : 1.2, g); boite(.52, .5, .4, '#c0392b', 0, .27, 0, c, .08); boite(.54, .08, .42, '#d9dbe4', 0, .54, 0, c, .03); cylindre(.05, .05, .14, '#2b2833', 0, .2, .22, c); cylindre(.06, .05, .1, '#ffffff', 0, .06, .24, c); }
   if (a.includes('vitrine')) { const v = groupe(1.75, 2.04, 1.5, g); boite(1.1, .08, .46, '#e0b04a', 0, .04, 0, v, .02); boite(1.1, .05, .46, '#e0b04a', 0, .52, 0, v, .02); for (const x of [-.53, .53]) boite(.03, .46, .44, '#bfe9fa', x, .28, 0, v, .01); boite(1.06, .44, .02, '#d9f3fc', 0, .28, -.2, v, .01); for (let i = 0; i < 4; i++) { const x = -.38 + i * .25; boite(.19, .12, .24, '#f3dcb0', x, .14, 0, v, .02); boite(.195, .04, .245, '#5a3524', x, .22, 0, v, .02); } }
-  fondre(g);
+  fondre(g); rond(g, camion ? 4.6 : 3.2, 2, camion ? -.8 : 0, .1);
   objets.forEach(detruire); objets = deco.objets.map((id) => OBJETS3D[id]?.({ camion, grand: gros || luxe, toit: gros || luxe ? 4.1 : camion ? 3.9 : 4 })).filter(Boolean);
   ambiance(meteo ?? deco.choix.ambiance);
 }

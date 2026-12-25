@@ -1,6 +1,7 @@
 // Moteur : rendu, lumière, caméra et briques de construction des modèles.
 import * as THREE from '../../vendor/three.module.min.js';
 import { RoundedBoxGeometry } from '../../vendor/RoundedBoxGeometry.js';
+import { PALIERS, depart, retenir, creerSuivi } from '../regles/fluidite.js';
 export { THREE };
 
 export const scene = new THREE.Scene();
@@ -53,6 +54,10 @@ export function fondre(g) {
   g.position.copy(pos); g.rotation.copy(rot); g.scale.copy(ech); if (parent) parent.add(g);
   return g;
 }
+// Ombre simple : un rond doux au sol, montré seulement quand les vraies ombres sont coupées pour soulager le téléphone.
+const matRond = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), geoRond = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); matRond.visible = false;
+{ const v = document.createElement('canvas'); v.width = v.height = 64; const c = v.getContext('2d'), d = c.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, 'rgba(20,14,40,.5)'); d.addColorStop(.55, 'rgba(20,14,40,.38)'); d.addColorStop(1, 'rgba(20,14,40,0)'); c.fillStyle = d; c.fillRect(0, 0, 64, 64); matRond.map = new THREE.CanvasTexture(v); }
+export function rond(p, l, z = l, x0 = 0, z0 = 0) { const m = new THREE.Mesh(geoRond, matRond); m.position.set(x0, .12, z0); m.scale.set(l, 1, z); p.add(m); return m; }
 export function detruire(g) { g.traverse((o) => { if (o.userData.fondu) o.geometry.dispose(); }); g.removeFromParent(); }
 
 export const hemi = new THREE.HemisphereLight(0xffffff, 0x9ab07a, 1.9), soleil = new THREE.DirectionalLight(0xfff3dc, 2.4);
@@ -87,23 +92,38 @@ export function taille() {
   if (large()) camera.fov = Math.max(camera.fov, 66);
   camera.updateProjectionMatrix();
 }
+// Palier de qualité en cours. Couper les ombres pour de bon oblige à recompiler les matériaux (un à-coup) :
+// en pleine action on les vide seulement, et la coupure complète attend le prochain changement d'écran.
+let coffre, palier, ombresVides = false; try { coffre = localStorage; } catch { /* navigation privée stricte */ }
+function qualite(p) {
+  palier = p; const { px, ombre } = PALIERS[p]; rendu.setPixelRatio(Math.min(devicePixelRatio || 1, px)); matRond.visible = !ombre;
+  if (ombre) {
+    soleil.castShadow = rendu.shadowMap.autoUpdate = true; ombresVides = false;
+    if (soleil.shadow.mapSize.x !== ombre) { soleil.shadow.mapSize.setScalar(ombre); soleil.shadow.map?.dispose(); soleil.shadow.map = null; }
+  } else if (soleil.castShadow && !ombresVides) {
+    ombresVides = true; const l = []; scene.traverse((o) => { if (o.castShadow && o !== soleil) { l.push(o); o.castShadow = false; } });
+    rendu.shadowMap.autoUpdate = true; rendu.render(scene, camera); rendu.shadowMap.autoUpdate = false; for (const o of l) o.castShadow = true;
+  }
+}
+// À appeler quand l'écran change : le bon moment pour un travail un peu long.
+export function changementDEcran() { if (!PALIERS[palier].ombre) soleil.castShadow = false; }
 export function init(el) {
-  rendu = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  rendu.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+  palier = depart(coffre, { memoire: navigator.deviceMemory });
+  rendu = new THREE.WebGLRenderer({ antialias: palier > 0, powerPreference: 'high-performance' });
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
   el.append(rendu.domElement);
   scene.fog = new THREE.Fog('#cfeefb', 38, 120);
   scene.add(hemi);
-  const s = soleil; s.position.set(7, 15, 11); s.castShadow = true;
-  s.shadow.mapSize.setScalar(1024); Object.assign(s.shadow.camera, { left: -11, right: 11, top: 11, bottom: -9, near: 1, far: 45 }); s.shadow.normalBias = .05;
+  const s = soleil; s.position.set(7, 15, 11); s.castShadow = PALIERS[palier].ombre > 0;
+  Object.assign(s.shadow.camera, { left: -11, right: 11, top: 11, bottom: -9, near: 1, far: 45 }); s.shadow.normalBias = .05;
   scene.add(s);
-  addEventListener('resize', taille); taille();
+  qualite(palier); addEventListener('resize', taille); taille();
   return rendu.domElement;
 }
 export function boucle(f) {
-  let avant = performance.now();
+  let avant = performance.now(); const suivi = creerSuivi(palier, { changer: qualite, confirmer: (p) => retenir(coffre, p) });
   rendu.setAnimationLoop((t) => {
-    const dt = Math.max(0, Math.min(.05, (t - avant) / 1000)); avant = t;
+    suivi((t - avant) / 1000); const dt = Math.max(0, Math.min(.05, (t - avant) / 1000)); avant = t;
     f(dt, t / 1000);
     const k = calme.matches ? 1 : 1 - Math.exp(-(but === VUES.show ? 3.2 : 5) * dt), { l, h, paysage } = dimensions;
     camera.position.lerp(but[0], k); regard.lerp(but[1], k); camera.lookAt(regard); decalage += (but[2] - decalage) * k;

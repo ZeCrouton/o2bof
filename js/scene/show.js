@@ -26,9 +26,9 @@ function monter() {
   la('nuage', (g) => { for (const [x, y, r] of [[-1.9, 0, 1], [-.8, .3, 1.2], [.6, .1, 1.3], [1.8, -.1, .9]]) boule(r, '#ffffff', x, y, 0, g); });
   la('soucoupe', (g) => { cylindre(.6, 1.7, .4, '#9aa8c0', 0, 0, 0, g, 28); cylindre(1.7, .8, .35, '#7a88a4', 0, -.37, 0, g, 28); boule(.7, '#8fdcf5', 0, .3, 0, g); boule(.24, '#8fe06a', 0, .62, .35, g); for (const q of [-1, 1]) boule(.07, '#17131f', q * .1, .68, .56, g); for (let i = 0; i < 8; i++) boule(.12, i % 2 ? '#ffd23f' : '#ff5fb0', Math.sin(i * .785) * 1.35, -.16, Math.cos(i * .785) * 1.35, g); });
   la('lune', (g) => { boule(3, '#f3ecc8', 0, 0, 0, g); for (const [x, y, r] of [[-1.1, .9, .6], [.9, 1.3, .4], [1.2, -.5, .55], [-.6, -1.2, .45]]) boule(r, '#d9d0a4', x, y, Math.sqrt(9 - x * x - y * y) - r * .75, g); });
-  eclats = Array.from({ length: 70 }, () => { const e = boule(.1, '#fff6e4', 0, -9, 0, G); e.castShadow = false; return { m: e, v: [0, 0, 0], t: 0 }; });
+  eclats = Array.from({ length: 70 }, () => { const e = boule(.1, '#fff6e4', 0, -9, 0, G); e.visible = e.castShadow = false; return { m: e, v: [0, 0, 0], t: 0 }; });
 }
-function gerbe(x, y, c, n, f) { for (let k = 0; k < n; k++) { const e = eclats[ie = (ie + 1) % eclats.length], a = alea(0, 6.28); e.m.position.set(x, y, Z + .3); e.m.material = M.mat(un(c)); e.v = [Math.cos(a) * alea(.3, 1) * f, alea(.4, 1.5) * f, Math.sin(a) * alea(.3, 1) * f]; e.t = 1; } }
+function gerbe(x, y, c, n, f) { for (let k = 0; k < n; k++) { const e = eclats[ie = (ie + 1) % eclats.length], a = alea(0, 6.28); e.m.position.set(x, y, Z + .3); e.m.visible = true; e.m.material = M.mat(un(c)); e.v = [Math.cos(a) * alea(.3, 1) * f, alea(.4, 1.5) * f, Math.sin(a) * alea(.3, 1) * f]; e.t = 1; } }
 // D'abord le fond, puis le devant : personne ne traverse personne. Ils arrivent par l'allée, à z = 2,05.
 const PLACES = [[0, 0], [-1.25, -.05], [-2.5, 0], [.65, 1.05], [-.65, 1.05], [1.9, 1.05], [-1.9, 1.05], [3.1, 1]], ALLEE = 2.05, FARINE = ['#fff6e4', '#ffffff', '#f7dca4'];
 
@@ -118,7 +118,7 @@ export function avancerShow(dtReel, s) {
   for (const c of [...public_, ...(second ? [{ g: second, x: -3.5, z: 1 }] : [])]) { const dx = c.x - c.g.position.x, [q, w] = c.g.userData.bras; const dz = c.z - c.g.position.z; if (c.g === second && Math.abs(dx) > .05) { c.g.position.set(c.x, 0, c.z); continue; } if (Math.abs(dx) <= .05 && Math.abs(dz) > .05) { c.g.position.z += Math.sign(dz) * Math.min(Math.abs(dz), dtReel * 5); c.g.position.y = Math.abs(Math.sin(s * 12)) * .1; c.g.rotation.set(0, dz < 0 ? Math.PI : 0, 0); continue; }
     if (Math.abs(dx) > .05) { c.g.position.x += Math.sign(dx) * Math.min(Math.abs(dx), dtReel * 8); c.g.position.y = Math.abs(Math.sin(s * 12 + c.z)) * .1; c.g.rotation.set(0, Math.sign(dx) * 1.4, 0); continue; }
     const saute = T.phase === 'fin' || T.ecrase > 0; c.g.position.y = saute ? Math.abs(Math.sin(s * 10 + c.x * 3)) * .3 : 0; c.g.rotation.set(jeu ? -.18 : 0, Math.max(-.8, Math.min(.8, (T.x - c.x) * .25)), 0); q.rotation.set(0, 0, saute ? -2.6 : -.35); w.rotation.set(0, 0, saute ? 2.6 : .35); }
-  for (const e of eclats) if (e.t > 0) { e.t -= dt; e.v[1] -= 8 * dt; e.m.position.x += e.v[0] * dt; e.m.position.y += e.v[1] * dt; e.m.position.z += e.v[2] * dt; e.m.scale.setScalar(Math.max(.001, .11 * Math.min(1, e.t * 2))); if (e.t <= 0) e.m.position.y = -9; }
+  for (const e of eclats) if (e.t > 0) { e.t -= dt; e.v[1] -= 8 * dt; e.m.position.x += e.v[0] * dt; e.m.position.y += e.v[1] * dt; e.m.position.z += e.v[2] * dt; e.m.scale.setScalar(Math.max(.001, .11 * Math.min(1, e.t * 2))); if (e.t <= 0) e.m.visible = false; }
   $('#jeu').style.transform = T.choc ? `translate(${Math.sin(s * 90) * T.choc * 12}px,${Math.cos(s * 77) * T.choc * 12}px)` : '';
   if (T.phase === 'fin' && (T.fin -= dtReel) <= 0) { T.phase = 'fini'; surFin(T.n, T.face, T.piles); }
 }

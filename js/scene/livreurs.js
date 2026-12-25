@@ -1,5 +1,5 @@
 // Lucien et son vélo, Bébert à pied, Enzo et son scooter.
-import { boite, boule, cylindre, tore, groupe, fondre, detruire } from './base.js';
+import { boite, boule, cylindre, tore, groupe, fondre, detruire, rond } from './base.js';
 import { corps } from './persos.js';
 
 const roue = (p, x, r) => { const t = tore(r, .055, '#2b2640', x, r, 0, p); cylindre(.05, .05, .1, '#c9c4bb', x, r, 0, p, 10).rotation.x = Math.PI / 2; for (let i = 0; i < 3; i++) boite(r * 1.9, .025, .025, '#c9c4bb', x, r, 0, p, .01).rotation.z = i * Math.PI / 3; return t; };
@@ -34,7 +34,7 @@ export const reculer = (r) => { recul = r; for (const [id, g] of Object.entries(
 let grands = false;
 export function garer(ids, sacs = false) {
   if (sacs !== grands) { grands = sacs; for (const id of Object.keys(flotte)) { detruire(flotte[id]); delete flotte[id]; } }
-  for (const id of ids) if (!flotte[id]) { const g = groupe(); MODELES[id](g); fondre(g); g.scale.setScalar(ECHELLE); g.position.set(PLACES[id][0], 0, PLACES[id][1] + recul); flotte[id] = g; } for (const [id, g] of Object.entries(flotte)) g.visible = ids.includes(id); }
+  for (const id of ids) if (!flotte[id]) { const g = groupe(); MODELES[id](g); fondre(g); rond(g, id === 'pied' ? .75 : 1.5, .6); g.scale.setScalar(ECHELLE); g.position.set(PLACES[id][0], 0, PLACES[id][1] + recul); flotte[id] = g; } for (const [id, g] of Object.entries(flotte)) g.visible = ids.includes(id); }
 // courses : { id: { t, fin } | null }
 export function animerLivreurs(ids, courses, s) {
   for (const id of ids) {

@@ -1,9 +1,9 @@
 // Chaque livraison est téléchargée en entier, puis remplace l'ancienne d'un coup : jamais de mélange, et le jeu marche hors ligne.
-const EMPREINTE = '2137d058b5de';
+const EMPREINTE = '3d5ed1a72ff7';
 const CACHE = `o2bof-${EMPREINTE}`;
 const FICHIERS = ['index.html', 'manifest.webmanifest', 'css/polices.css', 'css/jeu.css', 'vendor/three.module.min.js', 'vendor/RoundedBoxGeometry.js',
   'js/jeu.js', 'js/version.js', 'js/regles/etat.js', 'js/regles/service.js', 'js/regles/avis.js', 'js/regles/textes.js', 'js/regles/cuisson.js', 'js/regles/boutique.js', 'js/regles/associe.js', 'js/regles/four.js', 'js/regles/speciales.js', 'js/regles/livraison.js', 'js/regles/recettes.js', 'js/regles/deco.js', 'js/regles/voix.js', 'js/regles/pate.js', 'js/regles/vehicules.js', 'js/regles/imprevus.js', 'js/regles/succes.js', 'js/regles/journee.js',
-  'js/regles/foule.js', 'js/scene/base.js', 'js/scene/persos.js', 'js/scene/decor.js', 'js/scene/ateliers.js', 'js/scene/livreurs.js', 'js/scene/objets.js', 'js/scene/lieux.js', 'js/scene/mimes.js', 'js/scene/speciales.js', 'js/regles/parade.js', 'js/regles/lancer.js', 'js/regles/ronde.js', 'js/scene/doudou.js', 'js/scene/terrasse.js', 'js/regles/descente.js', 'js/scene/descente.js', 'js/regles/show.js', 'js/scene/show.js', 'js/ui/parade.js', 'js/ui/ecrans.js', 'js/ui/icones.js', 'js/ui/gestes.js', 'js/ui/son.js', 'js/ui/musique.js', 'js/ui/maj.js',
+  'js/regles/foule.js', 'js/scene/base.js', 'js/scene/persos.js', 'js/scene/decor.js', 'js/scene/ateliers.js', 'js/scene/livreurs.js', 'js/scene/objets.js', 'js/scene/lieux.js', 'js/scene/mimes.js', 'js/scene/speciales.js', 'js/regles/parade.js', 'js/regles/lancer.js', 'js/regles/ronde.js', 'js/scene/doudou.js', 'js/scene/terrasse.js', 'js/regles/descente.js', 'js/scene/descente.js', 'js/regles/show.js', 'js/regles/fluidite.js', 'js/scene/show.js', 'js/ui/parade.js', 'js/ui/ecrans.js', 'js/ui/icones.js', 'js/ui/gestes.js', 'js/ui/son.js', 'js/ui/musique.js', 'js/ui/maj.js',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];
 
 async function telecharger() {

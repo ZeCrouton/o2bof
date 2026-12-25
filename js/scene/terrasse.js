@@ -6,7 +6,7 @@ import { creerDoudou } from './doudou.js';
 import { son } from '../ui/son.js';
 import * as L from '../regles/lancer.js';
 import { chemin, faceA, ecarter } from '../regles/ronde.js';
-const { THREE, groupe, cylindre, boule, piece, fondre } = M, $ = (q) => document.querySelector(q), alea = (a, b) => a + Math.random() * (b - a), un = (l) => l[Math.floor(Math.random() * l.length)];
+const { THREE, groupe, cylindre, boule, piece, fondre, rond } = M, $ = (q) => document.querySelector(q), alea = (a, b) => a + Math.random() * (b - a), un = (l) => l[Math.floor(Math.random() * l.length)];
 const G = groupe(); G.visible = false; let monte = false, chef = null, second = null, toile = null, TOIT = L.TOITS.roulotte, surPoints = () => {}, surFin = () => {}, recettes = [], modeles = [], el = null, ecoute = null;
 
 // --- Décor de la terrasse ---
@@ -17,12 +17,12 @@ function monter() {
   monte = true;
   tables = L.TABLES.map((t, i) => {
   const g = groupe(t.x, 0, t.z, G), R = L.R_TABLE; cylindre(.07, .07, 1.1, '#5a3a24', 0, .55, 0, g); cylindre(.36, .4, .08, '#5a3a24', 0, .1, 0, g);
-  cylindre(R, R, .1, '#fff6ea', 0, 1.1, 0, g, 36); cylindre(R + .02, R - .04, .26, ['#e8343f', '#2f86e0', '#2f8f3f'][i % 3], 0, .98, 0, g, 36); cylindre(.5, .44, .04, '#ffffff', 0, 1.17, 0, g, 32); fondre(g);
+  cylindre(R, R, .1, '#fff6ea', 0, 1.1, 0, g, 36); cylindre(R + .02, R - .04, .26, ['#e8343f', '#2f86e0', '#2f8f3f'][i % 3], 0, .98, 0, g, 36); cylindre(.5, .44, .04, '#ffffff', 0, 1.17, 0, g, 32); fondre(g); rond(g, 1.2);
   const a = piece(new THREE.RingGeometry(.52, .68, 40), anneauM(), 0, 1.2, 0, g); a.rotation.x = -Math.PI / 2; a.castShadow = a.receiveShadow = false;
   const c = client(NOMS[i], G); c.position.set(t.x, 0, t.z - L.RECUL); return { ...t, i, g, a, c, faim: true, dans: 0, joie: 0, colle: null };
 });
   toit = client('Dylan', G); toit.visible = false; repere = piece(new THREE.TorusGeometry(.75, .07, 8, 36), new THREE.MeshBasicMaterial({ color: '#ffc93a' }), 0, 0, 0, G); repere.castShadow = false; repere.visible = false;
-  for (const o of L.PARASOLS) { const p = groupe(o.x, 0, o.z, G); cylindre(.05, .05, 3.1, '#fff6ea', 0, 1.55, 0, p, 10); cylindre(.24, .28, .14, '#c9c4bb', 0, .15, 0, p); for (let i = 0; i < 8; i++) piece(new THREE.ConeGeometry(L.R_PARASOL, .42, 2, 1, true, i * Math.PI / 4, Math.PI / 4), i % 2 ? '#fff6ea' : '#ffb02e', 0, 2.96, 0, p); fondre(p); o.g = p; o.b = 0; }
+  for (const o of L.PARASOLS) { const p = groupe(o.x, 0, o.z, G); cylindre(.05, .05, 3.1, '#fff6ea', 0, 1.55, 0, p, 10); cylindre(.24, .28, .14, '#c9c4bb', 0, .15, 0, p); for (let i = 0; i < 8; i++) piece(new THREE.ConeGeometry(L.R_PARASOL, .42, 2, 1, true, i * Math.PI / 4, Math.PI / 4), i % 2 ? '#fff6ea' : '#ffb02e', 0, 2.96, 0, p); fondre(p); rond(p, .5); o.g = p; o.b = 0; }
   dd = creerDoudou(G);
 }
 const D = { x: 3, z: 6.4, but: [-3, 3.4], etat: 'rode', t: 0, prise: null };
@@ -36,8 +36,8 @@ const armer = () => { main = nouvelle(); main.position.set(...L.DEPART); main.us
 // Pointillés du mode lance-pierre
 const points = Array.from({ length: 11 }, (_, i) => { const m = boule(.13 - i * .006, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .95 - i * .07 }), 0, 0, 0, G); m.castShadow = false; m.visible = false; return m; });
 // Miettes et éclats
-const eclats = Array.from({ length: 60 }, () => { const m = boule(.08, '#ffc93a', 0, -5, 0, G); m.castShadow = false; return { m, v: [0, 0, 0], t: 0 }; }); let ie = 0;
-function gerbe(x, y, z, couleurs, n, f = 3) { for (let k = 0; k < n; k++) { const e = eclats[ie = (ie + 1) % eclats.length], a = alea(0, 6.28); e.m.position.set(x, y, z); e.m.material = M.mat(un(couleurs)); e.v = [Math.cos(a) * alea(.4, 1) * f, alea(.7, 1.5) * f, Math.sin(a) * alea(.4, 1) * f]; e.t = .9; } }
+const eclats = Array.from({ length: 60 }, () => { const m = boule(.08, '#ffc93a', 0, -5, 0, G); m.visible = m.castShadow = false; return { m, v: [0, 0, 0], t: 0 }; }); let ie = 0;
+function gerbe(x, y, z, couleurs, n, f = 3) { for (let k = 0; k < n; k++) { const e = eclats[ie = (ie + 1) % eclats.length], a = alea(0, 6.28); e.m.position.set(x, y, z); e.m.visible = true; e.m.material = M.mat(un(couleurs)); e.v = [Math.cos(a) * alea(.4, 1) * f, alea(.7, 1.5) * f, Math.sin(a) * alea(.4, 1) * f]; e.t = .9; } }
 
 // --- Partie ---
 let phase = 'ferme', reste = 0, points$ = 0, serie = 0, S, geste = null, ralenti = 0, toitDans = 0, toitReste = 0, secousse = 0, mode = 'doigt', bras = 0;
@@ -50,7 +50,7 @@ export function ouvrirTerrasse(o) {
   modeles.forEach((m) => m.geometry.dispose()); modeles = recettes.map((r) => pizzaVolante(r, new THREE.Group()).children[0]);
   el = document.createElement('div'); el.id = 'terrasse'; el.innerHTML = '<div class="envols" aria-live="polite"></div><b class="serie" hidden></b><div class="conseil"></div>'; $('#jeu').after(el);
   G.visible = true; toit.position.set(TOIT.x, TOIT.y, TOIT.z); toit.visible = false; repere.position.set(TOIT.x, TOIT.y + 2.9, TOIT.z + .2); repere.visible = false;
-  tables.forEach((t) => { t.faim = true; t.dans = t.joie = 0; }); Object.assign(D, { x: 3, z: 6.4, but: un(RONDE), etat: 'rode', prise: null, t: 0, cle: '' }); eclats.forEach((e) => { e.t = 0; e.m.position.y = -5; });
+  tables.forEach((t) => { t.faim = true; t.dans = t.joie = 0; }); Object.assign(D, { x: 3, z: 6.4, but: un(RONDE), etat: 'rode', prise: null, t: 0, cle: '' }); eclats.forEach((e) => { e.t = 0; e.m.visible = false; });
   chef.position.set(-1.6, 0, 9.7); chef.rotation.set(0, Math.PI - .25, 0); if (second) { second.visible = true; second.position.set(1.75, 0, 9.9); second.rotation.set(0, Math.PI + .3, 0); Object.values(second.userData.outils ?? {}).forEach((x) => { x.visible = false; }); }
   ecoute = new AbortController(); const q = { signal: ecoute.signal }; toile.addEventListener('pointerdown', saisir, q); toile.addEventListener('pointermove', bouger, q); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, lacher, q); addEventListener('blur', annuler, q);
   phase = 'attente'; points$ = serie = 0; ralenti = secousse = bras = 0; afficher();
@@ -160,7 +160,7 @@ export function avancerTerrasse(dtReel, s) {
   for (const o of L.PARASOLS) { o.b = Math.max(0, o.b - dt * 2.2); o.g.rotation.z = Math.sin(o.b * 22) * o.b * .13; }
   bras = Math.max(0, bras - dt); { const [, d] = chef.userData.bras; d.rotation.x = bras ? -2.4 * Math.sin(bras / .35 * Math.PI) : -.9; } chef.position.y = bras ? Math.sin(bras / .35 * Math.PI) * .1 : 0;
   if (second) { const fete = serie >= 2; second.position.y = Math.abs(Math.sin(s * 8)) * (fete ? .16 : .04); second.userData.bras.forEach((b, i) => { b.rotation.set(0, 0, (i ? 1 : -1) * (fete ? 2.5 + Math.sin(s * 12) * .25 : .35)); }); }
-  for (const e of eclats) if (e.t > 0) { e.t -= dt; e.v[1] -= 9 * dt; e.m.position.x += e.v[0] * dt; e.m.position.y += e.v[1] * dt; e.m.position.z += e.v[2] * dt; e.m.scale.setScalar(Math.max(.001, .09 * Math.min(1, e.t * 2))); if (e.t <= 0) e.m.position.y = -5; }
+  for (const e of eclats) if (e.t > 0) { e.t -= dt; e.v[1] -= 9 * dt; e.m.position.x += e.v[0] * dt; e.m.position.y += e.v[1] * dt; e.m.position.z += e.v[2] * dt; e.m.scale.setScalar(Math.max(.001, .09 * Math.min(1, e.t * 2))); if (e.t <= 0) e.m.visible = false; }
   doudou(dt, s); secousse = Math.max(0, secousse - dtReel); $('#jeu').style.transform = secousse ? `translate(${Math.sin(s * 90) * secousse * 16}px,${Math.cos(s * 77) * secousse * 12}px)` : '';
 }
 // Prises pour les essais automatiques.

@@ -1,4 +1,4 @@
-import { boite, boule, gelule, cylindre, tore, groupe, fondre } from './base.js';
+import { boite, boule, gelule, cylindre, tore, groupe, fondre, rond } from './base.js';
 import { CLIENTS } from '../regles/textes.js';
 import { RUBRIQUES } from '../regles/deco.js';
 
@@ -82,7 +82,7 @@ function barbu(c, court, choix, p, oreillette = false) {
   tablier(g, choix?.tablier); COIFFES[choix?.tete]?.(g);
   if (oreillette) { boule(.085, '#17131f', .4, 1.86, .02, g); const m = cylindre(.014, .014, .34, '#17131f', .33, 1.74, .2, g, 6); m.rotation.set(1.2, 0, .5); boule(.035, '#5dffa0', .26, 1.68, .34, g); }
   g.scale.set(...(court ? [1.1, 1.08, 1.1] : [1.2, 1.36, 1.2]));
-  return fondre(g);
+  fondre(g); rond(g, .62); return g;
 }
 
 // Un look par client, dans l'ordre de la liste des noms.
@@ -107,7 +107,7 @@ export function client(nom, p) {
   if (o.lunettes) for (const q of [-1, 1]) cylindre(.12, .12, .05, '#17131f', q * .14, 1.92, .4, g, 14).rotation.x = Math.PI / 2;
   if (o.tel) { boite(.2, .36, .04, '#241a4d', .42, 1.75, .5, g, .02); boite(.16, .3, .02, '#8fdcf5', .42, 1.75, .475, g, .01); }
   if (o.echarpe) { boite(.13, 1, .05, '#2f86e0', -.1, 1, .43, g, .02).rotation.z = .5; boite(.1, 1, .05, '#e8343f', .03, 1, .44, g, .02).rotation.z = .5; }
-  return fondre(g);
+  fondre(g); rond(g, .62); return g;
 }
 
 // Point d'exclamation au-dessus d'un client à bout.

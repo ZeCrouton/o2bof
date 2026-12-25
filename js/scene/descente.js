@@ -8,7 +8,7 @@ import { montrerLieu } from './lieux.js';
 import { CLIENTS } from '../regles/textes.js';
 import { son } from '../ui/son.js';
 import * as R from '../regles/descente.js';
-const { THREE, groupe, cylindre, boite, boule, tore, piece, fondre } = M, $ = (q) => document.querySelector(q), alea = (a, b) => a + Math.random() * (b - a), un = (l) => l[Math.floor(Math.random() * l.length)];
+const { THREE, groupe, cylindre, boite, boule, tore, piece, fondre, rond } = M, $ = (q) => document.querySelector(q), alea = (a, b) => a + Math.random() * (b - a), un = (l) => l[Math.floor(Math.random() * l.length)];
 const PENTE = -.13, PAS = 24, NB = 7, G = groupe(); G.rotation.x = PENTE; G.visible = false;
 const PROFIL = { roulotte: { toit: 4, arriere: 2.5, dx: 0 }, camion: { toit: 3.9, arriere: 2.8, dx: -.4 }, gros: { toit: 4.1, arriere: 3.1, dx: -.45 }, luxe: { toit: 4.1, arriere: 3.1, dx: -.55 } };
 let monte = false, segments = [], reserves = {}, clients = [], dd, traits = [], foin, eclats = [], ie = 0, arche;
@@ -32,17 +32,18 @@ const FAIRE = {
   tremplin(g) { const t = boite(2.4, .16, 2.6, '#c98d4e', 0, .52, 0, g, .03); t.rotation.x = .36; for (let i = 0; i < 3; i++) { const f = boite(1.3, .05, .24, '#d9f23c', 0, .42 + i * .24, .55 - i * .62, g, .02); f.rotation.x = .36; } for (const x of [-1, 1]) boite(.14, .95, .14, '#8a5a3b', x, .46, -1.1, g, .03); },
   piece(g) { const c = cylindre(.36, .36, .1, '#ffc93a', 0, 0, 0, g, 22); c.rotation.x = Math.PI / 2; const d = cylindre(.24, .24, .12, '#ffe08a', 0, 0, 0, g, 18); d.rotation.x = Math.PI / 2; },
 };
+const OMBRES = { poubelle: [.75], caisses: [1.15, .75], voiture: [1.3, 2.1], vache: [1.4, .7], barriere: [1.3, .45] };
 function monter() {
   monte = true; const modeles = [0, 1, 2, 3, 4, 5, 6].map(segment); segments = modeles;
-  for (const [id, f] of Object.entries(FAIRE)) reserves[id] = Array.from({ length: id === 'piece' ? 16 : id === 'tremplin' ? 2 : 4 }, () => { const g = groupe(0, 0, 0, G); f(g); fondre(g); g.visible = false; return g; });
+  for (const [id, f] of Object.entries(FAIRE)) reserves[id] = Array.from({ length: id === 'piece' ? 16 : id === 'tremplin' ? 2 : 4 }, () => { const g = groupe(0, 0, 0, G); f(g); fondre(g); if (OMBRES[id]) rond(g, ...OMBRES[id]); g.visible = false; return g; });
   clients = CLIENTS.slice(0, 12).map((n) => { const g = client(n, G); g.scale.setScalar(1.12); g.visible = false; const a = piece(new THREE.RingGeometry(.75, 1, 32), new THREE.MeshBasicMaterial({ color: '#d9f23c' }), 0, .06, 0, g); a.rotation.x = -Math.PI / 2; a.castShadow = a.receiveShadow = false; return { g, a, libre: true }; });
   dd = creerDoudou(G); dd.racine.scale.setScalar(1.15);
   traits = Array.from({ length: 14 }, () => { const m = piece(new THREE.BoxGeometry(.035, .035, 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5 }), 0, 0, 0, G); m.castShadow = m.receiveShadow = false; m.visible = false; return m; });
   foin = groupe(0, 0, 0, G); for (let i = 0; i < 26; i++) { const b = boite(1.5, 1, 1.1, i % 3 ? '#f0c75a' : '#e0b044', -4 + (i % 6) * 1.6 + (Math.floor(i / 6) % 2) * .5, .5 + Math.floor(i / 6) * .95, (i % 2) * .4, foin, .16); b.rotation.y = (i * 7 % 5 - 2) * .06; } fondre(foin);
   arche = groupe(0, 0, 0, G); for (const x of [-4.6, 4.6]) cylindre(.2, .24, 7.4, '#e8343f', x, 3.7, 0, arche); for (let i = 0; i < 12; i++) for (const k of [0, 1]) boite(.77, .6, .16, (i + k) % 2 ? '#241a4d' : '#fff6ea', -4.24 + i * .77, 6.8 + k * .6, 0, arche, .01); fondre(arche);
-  eclats = Array.from({ length: 90 }, () => { const m = boule(.1, '#ffc93a', 0, -9, 0, G); m.castShadow = false; return { m, v: [0, 0, 0], t: 0 }; });
+  eclats = Array.from({ length: 90 }, () => { const m = boule(.1, '#ffc93a', 0, -9, 0, G); m.visible = m.castShadow = false; return { m, v: [0, 0, 0], t: 0 }; });
 }
-function gerbe(x, y, z, c, n, f) { for (let k = 0; k < n; k++) { const e = eclats[ie = (ie + 1) % eclats.length], a = alea(0, 6.28); e.m.position.set(x, y, z); e.m.material = M.mat(un(c)); e.v = [Math.cos(a) * alea(.3, 1) * f, alea(.6, 1.5) * f, Math.sin(a) * alea(.3, 1) * f]; e.t = 1; } }
+function gerbe(x, y, z, c, n, f) { for (let k = 0; k < n; k++) { const e = eclats[ie = (ie + 1) % eclats.length], a = alea(0, 6.28); e.m.position.set(x, y, z); e.m.visible = true; e.m.material = M.mat(un(c)); e.v = [Math.cos(a) * alea(.3, 1) * f, alea(.6, 1.5) * f, Math.sin(a) * alea(.3, 1) * f]; e.t = 1; } }
 
 // --- La partie ---
 let phase = 'ferme', S, T, choses, actives, volantes, epaves, el, ecoute, toile, chef, second, camion, profil, modeles = [], surPoints, surFin, doigts, attache;
@@ -137,7 +138,7 @@ export function avancerDescente(dtReel, s) {
     dd.racine.position.x = T.ddx; dd.racine.position.z = zd; dd.bouger(s, { allure: roule, saut: T.ddy }); }
   // Traits de vitesse au ras de la route.
   traits.forEach((m, i) => { m.visible = jeu; const l = 34, z = ((T.d * 1.7 + i * 7.3) % l) - 24; m.position.set(((i * 5) % 9 - 4) * .95, .5 + (i % 4) * 1.1, z); m.scale.z = .4 + v * .11 + (T.y ? 1.5 : 0); });
-  for (const e of eclats) if (e.t > 0) { e.t -= dt; e.v[1] -= 11 * dt; e.m.position.x += e.v[0] * dt; e.m.position.y += e.v[1] * dt; e.m.position.z += (e.v[2] + v * .8) * dt; e.m.scale.setScalar(Math.max(.001, .13 * Math.min(1, e.t * 2))); if (e.t <= 0) e.m.position.y = -9; }
+  for (const e of eclats) if (e.t > 0) { e.t -= dt; e.v[1] -= 11 * dt; e.m.position.x += e.v[0] * dt; e.m.position.y += e.v[1] * dt; e.m.position.z += (e.v[2] + v * .8) * dt; e.m.scale.setScalar(Math.max(.001, .13 * Math.min(1, e.t * 2))); if (e.t <= 0) e.m.visible = false; }
   $('#jeu').style.transform = T.choc ? `translate(${Math.sin(s * 90) * T.choc * 14}px,${Math.cos(s * 77) * T.choc * 12}px)` : '';
 }
 export const coulissesDescente = { T: () => T, S: () => S, phase: () => phase, actives: () => actives, vitesse };
