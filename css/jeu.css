@@ -31,7 +31,7 @@ body:not([data-phase=menu]) #logo{display:none}
 .ticket{flex:1 1 0;min-width:76px;max-width:130px;padding:8px 9px 10px;text-align:left;display:flex;flex-direction:column;gap:2px;border-radius:14px;line-height:1.15}
 .ticket .qui{display:flex;align-items:center;gap:4px;font-size:12px;height:28px;overflow:hidden}.ticket svg{width:15px;height:15px;flex:none;color:var(--rouge)}
 .ticket .qui span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.ticket b{font-size:13.5px;margin-top:auto}
-.ticket.choisi{outline:4px solid var(--or)}.ticket.au-four{background:#ffe1c4;color:var(--encre)}
+.ticket.choisi{outline:4px solid var(--or)}.ticket.au-four{color:var(--encre)}
 .egal{grid-template-columns:1fr 1fr;margin-top:10px}.feuille:focus{outline:none}
 .appel{order:-1;position:sticky;left:0;z-index:1;background:var(--rouge);color:#fff;animation:vibre .5s infinite}.appel svg{width:26px;height:26px;color:#fff}
 @keyframes vibre{25%{transform:rotate(-2.5deg)}75%{transform:rotate(2.5deg)}}
@@ -46,7 +46,6 @@ body:not([data-phase=menu]) #logo{display:none}
 .pleine{display:block;place-items:normal;width:100%;background:#fff;color:var(--encre);padding:7px 11px 11px;text-align:left}.pleine .cadran{height:13px;margin-top:6px}
 .pleine[data-cuisson=parfaite]{background:var(--balle);box-shadow:0 4px 0 var(--balle2)}.pleine[data-cuisson=cramee]{background:var(--rouge);color:#fff;box-shadow:0 4px 0 var(--rouge2)}
 .patons{background:rgba(36,26,77,.85);color:#fff;border-radius:16px;padding:5px 6px 5px 14px;font-size:14px}.patons button{color:var(--encre);min-height:44px;box-shadow:none;border-radius:12px}
-.ticket.prete{background:#d8f3c4}
 #livraisons{display:flex;gap:6px;align-items:stretch;padding:6px;border-radius:18px;background:var(--or);box-shadow:0 4px 0 #c9920f}.colis{display:flex;align-items:center;gap:3px;padding:0 4px;font-size:20px}.colis svg{width:30px;height:30px}
 #livraisons button{flex:1;min-width:0;min-height:48px;padding:4px 6px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:none;border-radius:13px;font-size:14px;line-height:1.1;text-align:left}#livraisons button svg{width:24px;height:24px;flex:none}#livraisons small{display:block;font-size:11px;white-space:nowrap}
 .moyen svg{width:32px;height:32px}
@@ -181,3 +180,12 @@ body:is([data-phase=terrasse],[data-phase=descente]) #note{display:none}#horloge
 .feuille button.enveloppe{background:var(--c)}.enveloppe::before{content:'';position:absolute;inset:0;background:rgba(36,26,77,.16);clip-path:polygon(0 0,100% 0,50% 62%)}.enveloppe>i{position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-30%);background:var(--rouge);box-shadow:inset 0 0 0 3px var(--rouge2)}@keyframes flotte{from{transform:translateY(3px) rotate(-1.5deg)}to{transform:translateY(-4px) rotate(1.5deg)}}
 .grande{width:min(300px,100%);margin:18px auto 6px;animation:none;touch-action:none;cursor:grab}.bande{--u:0;position:absolute;left:0;right:0;top:0;height:27%;background:#fff}.bande b{position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--rouge) 0 14px,#fff6ea 14px 28px);border-bottom:3px dashed var(--encre);clip-path:inset(0 0 0 calc(var(--u)*100%))}
 @media (prefers-reduced-motion:reduce){.enveloppe{animation:none}}
+/* L'étape de chaque commande : à faire à gauche, en vert vif ; le reste ensuite. */
+#tickets{align-items:stretch}.etat{display:block;margin:-8px -9px 5px;padding:4px 2px 5px;border-radius:14px 14px 0 0;background:#d5cfe9;color:var(--encre);font:400 14px/1.1 "Lilita One",Nunito,sans-serif;text-align:center;white-space:nowrap}
+#tickets:has(>:nth-child(4)) .etat{font-size:13px}.ticket{order:1}.ticket.appel,.ticket[data-etape=faire],.ticket[data-etape=cours],.ticket[data-etape=enfourner]{order:0}.ticket.appel{order:-1}
+[data-etape=faire] .etat,[data-etape=enfourner] .etat{background:var(--balle)}[data-etape=cours] .etat,[data-etape=livrer] .etat{background:var(--or)}
+.ticket[data-etape=four]{background:#ffe9d3}[data-etape=four] .etat{background:#ffb066}.ticket[data-etape=cuite]{background:#e2f5d3}[data-etape=cuite] .etat{background:#2c7d2a;color:#fff}.ticket[data-etape=brule]{background:#ffd9d6}[data-etape=brule] .etat{background:var(--rouge2);color:#fff}
+.ticket[data-etape=livrer]{background:#fff3cf}.ticket[data-etape=route]{background:#e3f2fb}[data-etape=route] .etat{background:#a9d8f2}
+.ticket[data-etape=servie],.ticket[data-etape=partie]{color:#fff;animation:finie 1.3s forwards}.ticket[data-etape=servie],.ticket[data-etape=servie] .etat{background:#2c7d2a;color:#fff}.ticket[data-etape=partie],.ticket[data-etape=partie] .etat{background:var(--rouge2);color:#fff}[data-etape=servie] .jauge,[data-etape=partie] .jauge{visibility:hidden}
+@keyframes finie{12%{transform:scale(1.08)}24%,75%{transform:none;opacity:1}to{transform:translateY(-26px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ticket[data-etape]{animation:none}}

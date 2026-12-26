@@ -11,7 +11,7 @@ import { garage, rouler, LIVREURS, SUPPLEMENT, APPELS, CHARGE } from './livraiso
 import { ouvrirSpeciale, effetsSpeciale, vivreSpeciale, arrivee, parti, servie } from './speciales.js';
 import { coupDuJour } from './tombola.js';
 import { equiper, travailler, lenteur, pateFraiche } from './associe.js';
-import { FEU, peutRelayer, garnirPourToi, cuireAuFeu, figure, regulier } from './four.js';
+import { etatPizza, FEU, peutRelayer, garnirPourToi, cuireAuFeu, figure, regulier } from './four.js';
 
 export { RECETTES, carte };
 export const SERIE_BOCAL = 5, BOCAL = 10, TAMPONS = 10, FIDELITE = 15, SODA = 2;
@@ -95,7 +95,7 @@ export function avancer(s, dt) {
     c.attente += dt * calme;
     if (!c.cafe && c.canal === 'comptoir' && c.attente > c.patience * .5 && s.etat.ameliorations.includes('cafe')) { c.cafe = true; c.patience += CAFE; s.recette += 2; s.evenements.push({ type: 'cafe', client: c.id }); }
     if (c.attente > c.patience) {
-      s.commandes.splice(s.commandes.indexOf(c), 1);
+      s.commandes.splice(s.commandes.indexOf(c), 1); c.fin = 'partie';
       parti(s); s.partis++; s.boites = s.boites.filter((b) => b.id !== c.id);
       const avis = composerAvis({ parti: true, recette: c.recette, secondes: Math.round(c.attente) }, s.alea, c.client, recents(s));
       s.stats.serie = 0; if (c.special) reagir(s, c, avis); s.avis.push(avis);
@@ -121,6 +121,15 @@ export function refairePate(s) {
   if (s.petrin > 0 || s.fini) return false;
   s.petrin = s.etat.ameliorations.includes('petrin') ? 5 : PETRIN;
   return true;
+}
+
+// Où en est une commande, du premier regard à l'assiette.
+export function etapeDe(s, c, choisie = false) {
+  if (c.fin) return c.fin;
+  if (c.etape) return c.etape === 'route' ? 'route' : 'livrer';
+  if (c.auFour) { const p = s.four.find((x) => x?.id === c.id), e = !p ? 'crue' : p.faces ? etatPizza(p, s.cramee) : etatCuisson(p.temps, s.cramee); return e === 'parfaite' ? 'cuite' : e === 'cramee' ? 'brule' : 'four'; }
+  if (s.relais) return s.pretes.some((p) => p.id === c.id) ? 'enfourner' : 'garnit';
+  return choisie ? 'cours' : 'faire';
 }
 
 // Rend la place utilisée, ou -1 si c'est impossible.
@@ -164,7 +173,7 @@ function encaisser(s, c, { recette, cuisson, erreurs, manque = [], trop = [], re
   const glace = !livreur && c.canal === 'comptoir' && avis.note >= 4 && a.includes('glaces');
   const vente = prix + (soda ? SODA : 0) + (glace ? (s.etat.lieu === 'plage' ? 6 : 3) : 0) + (a.includes('cave') ? 8 : 0) + (a.includes('chefpetrin') ? 5 : 0) + (a.includes('cuivre') && avis.note === 5 ? 12 : 0) + (uni ? 3 : 0) + (dessert ? 6 : 0) + pateFraiche(s) + (a.includes('grandfour') ? 2 : 0) + (a.includes('rotatif') ? 3 : 0) + (a.includes('isolation') && cuisson === 'parfaite' ? 1 : 0) + (q ? SUPPLEMENT + (a.includes('sacs') ? 3 : 0) + (a.includes('gps') ? 5 : 0) : 0) + (q?.pourboire && avis.note >= 4 ? q.pourboire : 0) + (avis.note === 5 ? 2 + (a.includes('enseigne') ? 2 : 0) : 0);
   const fete = servie(s, c, avis.note) + (c.curieux && avis.note >= 4 ? POURBOIRE(VEHICULES[s.etat.vehicule].rang) : 0);
-  s.commandes.splice(s.commandes.indexOf(c), 1);
+  s.commandes.splice(s.commandes.indexOf(c), 1); c.fin = 'servie';
   if (c.special) reagir(s, c, avis);
   noterVente(s, c, { avis, cuisson, recette, livreur });
   if (a.includes('bocal') && avis.note === 5 && s.stats.parfaites % SERIE_BOCAL === 0) { s.recette += BOCAL; s.evenements.push({ type: 'bocal' }); }

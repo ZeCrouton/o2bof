@@ -33,8 +33,9 @@ export function voile(html, reste = false, sorte = '') {
   if (html) { const f = v.querySelector('.feuille'); f.scrollTop = haut; f.focus({ preventScroll: true }); }
 }
 
+export const ETAPES = { faire: 'À faire', cours: 'En cours', garnit: 'Il garnit', enfourner: 'À enfourner', four: 'Au four', cuite: 'Cuite !', brule: 'Ça brûle !', livrer: 'À livrer', route: 'En route', servie: 'Servie !', partie: 'Parti…' };
 export const ticket = (c) => `<button class="ticket${c.special && c.special !== 'critique' ? ' vip' : c.curieux ? ' curieux' : ''}" data-ticket="${c.id}">
-  <span class="qui">${c.livraison ? COLIS : c.canal === 'telephone' ? TEL : ''}<span>${c.client}</span></span><b class="plat">${RECETTES[c.recette].nom}</b><span class="jauge"><i data-patience="${c.id}"></i></span></button>`;
+  <span class="etat"></span><span class="qui">${c.livraison ? COLIS : c.canal === 'telephone' ? TEL : ''}<span>${c.client}</span></span><b class="plat">${RECETTES[c.recette].nom}</b><span class="jauge"><i data-patience="${c.id}"></i></span></button>`;
 
 // enquete : ce soir, on peut signaler un avis qu'on croit faux.
 export const avisHtml = (a, i, enquete = 0) => `<li class="avis" data-avis="${i}"><div class="ligne"><b>${a.client}${a.poids ? ' <small>critique</small>' : ''}</b>${etoiles(a.note)}</div><p>«&nbsp;${a.texte}&nbsp;»</p>${enquete && a.note < 4 && !a.signale ? `<button class="signaler" data-signaler="${i}">Signaler un faux</button>` : ''}${

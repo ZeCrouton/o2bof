@@ -1,12 +1,13 @@
 // Le chef au four : avec un associé expert, on échange les places. Lui garnit, toi tu cuis.
 import { RECETTES } from './recettes.js';
 import { PARFAITE, CRAMEE, etatCuisson } from './cuisson.js';
-import { niveau } from './associe.js';
+import { niveau, postes } from './associe.js';
 
 export const FEU = { depart: 65, baisse: 4, buche: 25, bas: 45, haut: 75 };
 const PREPA = 3, ATTENTE_MAX = 3, OUBLI = .05, FACE = 1.5, FOND = .5;
 
-export const peutRelayer = (etat) => !!etat.associe && niveau(etat.associe.xp.four) === 3;
+// Échanger les places n'a de sens que s'il tient le four.
+export const peutRelayer = (etat) => postes(etat).includes('four') && niveau(etat.associe.xp.four) === 3;
 export const ardeur = (feu) => feu > FEU.haut ? 1.4 : feu >= FEU.bas ? 1 : feu >= 15 ? .6 : .25;
 
 // Il garnit les commandes dans l'ordre, et les pose en attente.

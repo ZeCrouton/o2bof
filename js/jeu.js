@@ -33,7 +33,7 @@ import { PROPRE, phaseSuivante, premierePhase, preparerMatin, cloturer, figerJou
 import { COUPS, coupDuJour, ouvrirEnveloppe } from './regles/tombola.js';
 import { creerPate, tirer, relacher, resultatPate, SENSIBLE } from './regles/pate.js';
 import { PARFAITE, etatCuisson } from './regles/cuisson.js';
-import { $, euros, etoiles, noteFr, INGREDIENTS, TEL, toast, voile, ticket, avisHtml, POSTES, pastilles, COLIS, MOYENS } from './ui/ecrans.js';
+import { $, euros, etoiles, noteFr, INGREDIENTS, TEL, toast, voile, ticket, ETAPES, avisHtml, POSTES, pastilles, COLIS, MOYENS } from './ui/ecrans.js';
 import { surveiller, appliquer, retour } from './ui/maj.js';
 import { VERSION } from './version.js';
 import { suivre } from './ui/gestes.js';
@@ -238,11 +238,14 @@ function reposer() { choisi = null; garniture = []; A.montrer('rien'); M.vue('pl
 // Chaque morceau ne change que s'il le doit : un appui en cours n'est jamais avalé par une mise à jour.
 const morceaux = new Map();
 function morceau(sel, html) { const e = $(sel); if (e && (morceaux.get(sel) !== html || !e.firstChild)) { morceaux.set(sel, html); e.innerHTML = html; } }
+const suivies = new Map();
+function etiqueter(e, etape) { if (e.dataset.etape === etape) return; e.dataset.etape = etape; e.querySelector('.etat').textContent = ETAPES[etape]; }
 function uiTickets(s) {
   const zone = $('#tickets'), voulu = new Set(s.commandes.map((c) => `t${c.id}`)); if (s.appel) voulu.add('appel');
-  for (const e of [...zone.children]) if (!voulu.has(e.dataset.cle)) e.remove();
+  // Une commande finie reste un instant, le temps qu'on voie comment elle s'est terminée.
+  for (const e of [...zone.children]) { const cle = e.dataset.cle; if (!cle || voulu.has(cle)) continue; const c = suivies.get(cle); suivies.delete(cle); if (!c?.fin) { e.remove(); continue; } delete e.dataset.cle; e.disabled = true; e.classList.remove('presse', 'choisi'); etiqueter(e, c.fin); setTimeout(() => e.remove(), 1300); }
   const ajouter = (cle, html) => { if (zone.querySelector(`[data-cle="${cle}"]`)) return; zone.insertAdjacentHTML('beforeend', html); zone.lastElementChild.dataset.cle = cle; };
-  for (const c of s.commandes) { ajouter(`t${c.id}`, ticket(c)); const e = zone.querySelector(`[data-cle="t${c.id}"]`); e.classList.toggle('choisi', c.id === choisi); e.classList.toggle('au-four', c.auFour); e.disabled = c.auFour; e.classList.toggle('prete', !!c.etape); const plat = c.etape === 'prete' ? 'En boîte' : c.etape === 'route' ? 'En route' : S.RECETTES[c.recette].nom, b = e.querySelector('.plat'); if (b.textContent !== plat) b.textContent = plat; }
+  for (const c of s.commandes) { const cle = `t${c.id}`; ajouter(cle, ticket(c)); suivies.set(cle, c); const e = zone.querySelector(`[data-cle="${cle}"]`); e.classList.toggle('choisi', c.id === choisi); e.classList.toggle('au-four', c.auFour); e.disabled = c.auFour; etiqueter(e, S.etapeDe(s, c, c.id === choisi)); }
   if (s.appel) ajouter('appel', `<button class="ticket appel" data-a="decrocher">${TEL}<b>Décrocher</b><span class="jauge"><i id="j-appel"></i></span></button>`);
 }
 // Visible seulement quand une boîte attend : qui part ?
@@ -263,7 +266,7 @@ function uiService() {
   if (s.relais) { uiRelais(s); return; }
   s.four.forEach((p, i) => { const v = p && $(`#place-${i} .vue`); if (v) montrerPizza(v, p.ingredients, p.temps, s.cramee); });
   if (s.associe) for (const b of panneau.querySelectorAll('[data-poste]')) b.setAttribute('aria-pressed', postes(etat).includes(b.dataset.poste));
-  const c = s.commandes.find((x) => x.id === choisi);
+  const c = s.commandes.find((x) => x.id === choisi), aFaire = s.commandes.filter((x) => !x.auFour).length;
   if (c) {
     const r = S.RECETTES[c.recette], dispo = [...new Set(S.carte(etat).flatMap((x) => S.RECETTES[x].ingredients))];
     morceau('#bas', `<div class="carte" data-pour="${c.id}"><h2>${r.nom}</h2><p id="aide">${r.ingredients.map((i) => INGREDIENTS[i][0]).join(', ')}</p>
@@ -271,7 +274,7 @@ function uiService() {
       <div class="duo"><button data-a="reposer">Retour</button><button class="action" data-a="enfourner"></button></div></div>`);
     for (const b of panneau.querySelectorAll('[data-ing]')) b.setAttribute('aria-pressed', garniture.includes(b.dataset.ing));
     const go = panneau.querySelector('[data-a=enfourner]'), mot = !s.pates ? 'Plus de pâte' : plein ? 'Four plein !' : 'Au four !'; go.disabled = !garniture.length || !s.pates; go.classList.toggle('bloque', plein && !!s.pates); if (go.textContent !== mot) go.textContent = mot;
-  } else morceau('#bas', `<div class="carte fine"><p>${s.commandes.some((x) => !x.auFour) ? 'Touche une commande en haut pour la préparer.' : s.commandes.length ? (s.associe && postes(etat).includes('four') ? 'Mr.N surveille le four.' : s.commandes.some((x) => !x.etape) ? 'Surveille le four : sors la pizza dans le vert.' : 'Les livreurs s’occupent du reste.') : 'Pas de client pour l’instant…'}</p>${ligneDefi(s)}</div>`);
+  } else morceau('#bas', `<div class="carte fine"><p>${aFaire ? `<b>${aFaire} commande${aFaire > 1 ? 's' : ''} à faire.</b> Touche${aFaire > 1 ? '-en une' : '-la'} en haut.` : s.commandes.length ? (s.associe && postes(etat).includes('four') ? 'Mr.N surveille le four.' : s.commandes.some((x) => !x.etape) ? 'Surveille le four : sors la pizza dans le vert.' : 'Les livreurs s’occupent du reste.') : 'Pas de client pour l’instant…'}</p>${ligneDefi(s)}</div>`);
   uiCommun(s);
   s.four.forEach((p, i) => { if (!p) return; $(`#four-${i}`).style.left = `${Math.min(98, p.temps / 16 * 100)}%`; const e = etatCuisson(p.temps, s.cramee), m = $(`#mot-${i}`), mot = { crue: 'Ça cuit…', parfaite: 'Sortir !', cramee: 'Ça brûle !' }[e]; if (m.textContent !== mot) { m.textContent = mot; m.parentElement.dataset.cuisson = e; } });
   uiFin(s);
