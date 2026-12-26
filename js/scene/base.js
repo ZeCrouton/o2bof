@@ -84,6 +84,9 @@ export function cadrer(h) { const bas = -1.7, e = Math.max(14.2, h + 2.6 - bas),
 const large = () => but === VUES.terrasse || but === VUES.show || but === VUES.descente;
 export function vue(nom) { const avant = large(); but = VUES[nom]; if (avant !== large()) taille(); }
 
+// Un cadrage libre, posé d'un coup : chaque défi de la partie rapide a le sien.
+export function cadre(p, r) { but = VUES.rapide = [V(...p), V(...r), 0]; camera.position.copy(but[0]); regard.copy(but[1]); decalage = 0; taille(); }
+
 export const dimensions = { l: 1, h: 1, paysage: false };
 export function taille() {
   const l = innerWidth, h = innerHeight; Object.assign(dimensions, { l, h, paysage: l > h && h < 600 });

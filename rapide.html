@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>O2bof, partie rapide</title>
+<meta name="theme-color" content="#2f86e0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="css/polices.css"><link rel="stylesheet" href="css/jeu.css"><link rel="stylesheet" href="css/rapide.css">
+</head>
+<body class="rapide" data-phase="accueil">
+<div id="jeu"></div>
+<header id="tete"><div id="vies" role="img"></div><b id="score">0</b><button id="muet" aria-label="Couper le son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path class="ondes" d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="croix" d="M16.5 9l5 6M21.5 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button></header>
+<div id="inter"></div><p id="prime" hidden>Gros défi : 1 vie à regagner</p><div id="mot" role="status" hidden></div><div id="meche"><i></i></div><section id="carte" hidden></section>
+<script type="module">import { demarrer } from './js/ui/rapide.js'; demarrer();</script>
+</body>
+</html>

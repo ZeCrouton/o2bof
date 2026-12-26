@@ -91,6 +91,8 @@ export function auFour(place, ingredients) {
 }
 // Une pizza cuite, à lancer.
 export function pizzaVolante(ingredients, p) { const g = groupe(0, 0, 0, p); base(g); g.userData.pate.color.copy(DORE); ingredients.forEach((i) => { const c = groupe(0, 0, 0, g); c.rotation.y = angle(i); GARNIR[i](c); }); return fondre(g); }
+// Une pizza dont la pâte change de couleur : 0 crue, 1 dorée, 2 carbonisée.
+export function pizzaVive(ingredients, p) { const g = groupe(0, 0, 0, p); base(g); g.poser = (i) => { const c = groupe(0, 0, 0, g); c.rotation.y = angle(i); GARNIR[i](c); return c; }; ingredients.forEach(g.poser); g.cuire = (u) => { const m = g.userData.pate; u < 1 ? m.color.lerpColors(CRU, DORE, u) : m.color.lerpColors(DORE, NOIR, Math.min(1, u - 1)); }; return g; }
 const portraits = new Map();
 // La vraie pizza, avec ses garnitures, à un degré de cuisson : 0 crue, 1 dorée, 2 brûlée.
 export function portrait(ingredients, degre) {

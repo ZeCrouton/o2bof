@@ -1,0 +1,10 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as R from '../js/regles/rapide.js';
+const graine = (g) => () => (g = (g * 16807) % 2147483647) / 2147483647, L = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+test('partie rapide : trois erreurs et c’est fini', () => { const p = R.creerPartie(); assert.equal(R.conclure(p, false), 'suite'); R.conclure(p, true); R.conclure(p, false); assert.equal(p.vies, 1); assert.equal(R.conclure(p, false), 'fin'); assert.equal(p.score, 1); });
+test('partie rapide : plus vite tous les cinq défis, avec un plafond', () => { const p = R.creerPartie(), s = []; for (let i = 0; i < 60; i++) s.push(R.conclure(p, true)); assert.equal(s.indexOf('plusvite'), 4); assert.equal(p.vies, 3); assert.equal(s[59], 'suite'); assert.equal(R.vitesse(0), 1); assert.equal(R.vitesse(999), R.VITESSE_MAX); });
+test('partie rapide : tous les défis sortent, jamais de répétition proche', () => { const p = R.creerPartie(), g = graine(3), s = Array.from({ length: 400 }, () => R.tirer(p, L, g)); assert.equal(new Set(s).size, 8); for (let i = 3; i < 400; i++) assert.ok(!s.slice(i - 3, i).includes(s[i])); assert.equal(R.tirer(R.creerPartie(), ['x'], g), 'x'); });
+test('partie rapide : le record reste à part de l’Histoire', () => { const c = { o: {}, getItem(k) { return this.o[k] ?? null; }, setItem(k, v) { this.o[k] = String(v); } }; assert.equal(R.lireRecord(c), 0); assert.ok(R.retenirRecord(c, 7)); assert.ok(!R.retenirRecord(c, 5)); assert.equal(R.lireRecord(c), 7); assert.deepEqual(Object.keys(c.o), [R.CLE_RAPIDE]); });
+test('partie rapide : le dixième défi rend une vie, sans dépasser trois', () => {
+  const p = R.creerPartie(); R.conclure(p, false); for (let i = 0; i < 8; i++) { assert.ok(!R.cestLeBoss(p)); R.conclure(p, true); assert.equal(p.vies, 2); } assert.ok(R.cestLeBoss(p)); R.conclure(p, true); assert.equal(p.vies, 3); assert.ok(p.regagnee); R.conclure(p, true); assert.ok(!p.regagnee);
+  const q = R.creerPartie(); for (let i = 0; i < 9; i++) R.conclure(q, true); R.conclure(q, false); assert.equal(q.vies, 2);
+});
