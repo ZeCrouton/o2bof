@@ -2,6 +2,7 @@
 import { RECETTES } from './recettes.js';
 import { PARFAITE, CRAMEE, etatCuisson } from './cuisson.js';
 import { niveau, postes } from './associe.js';
+import { enAttente, reservee } from './reservation.js';
 
 export const FEU = { depart: 65, baisse: 4, buche: 25, bas: 45, haut: 75 };
 const PREPA = 3, ATTENTE_MAX = 3, OUBLI = .05, FACE = 1.5, FOND = .5;
@@ -12,8 +13,9 @@ export const ardeur = (feu) => feu > FEU.haut ? 1.4 : feu >= FEU.bas ? 1 : feu >
 
 // Il garnit les commandes dans l'ordre, et les pose en attente.
 export function garnirPourToi(s, dt) {
-  s.pretes = s.pretes.filter((p) => s.commandes.some((c) => c.id === p.id));
-  const c = s.commandes.find((x) => !x.auFour && !s.pretes.some((p) => p.id === x.id));
+  s.pretes = s.pretes.filter((p) => s.commandes.some((c) => c.id === p.id) || reservee(s, p.id));
+  // La réservation passe devant quand tu le demandes, quand l'heure approche, ou quand la file est servie.
+  const libre = (x) => !x.auFour && !s.pretes.some((p) => p.id === x.id), file = s.commandes.find(libre), resa = enAttente(s).find(libre), c = resa && (!file || s.reserve.vite || s.reserve.fin - s.t < 45) ? resa : file;
   if (!c || s.pretes.length >= Math.min(ATTENTE_MAX, s.pates)) { s.prepa = 0; return; }
   if ((s.prepa += dt) < PREPA) return;
   s.prepa = 0;

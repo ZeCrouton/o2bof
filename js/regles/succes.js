@@ -3,7 +3,7 @@ import { rang } from './vehicules.js';
 import { RECETTES, DE_BASE } from './recettes.js';
 import { auComplet } from './boutique.js';
 import { RUBRIQUES, OBJETS } from './deco.js';
-export const totauxNeufs = () => ({ jours: 0, avis: 0, pizzas: 0, parfaites: 0, livrees: 0, gains: 0, defis: 0, faux: 0, critiques: 0, sansDepart: 0, meilleur: 0, serie: 0 });
+export const totauxNeufs = () => ({ jours: 0, avis: 0, pizzas: 0, parfaites: 0, livrees: 0, gains: 0, defis: 0, faux: 0, critiques: 0, sansDepart: 0, meilleur: 0, serie: 0, reservations: 0, signatures: 0 });
 
 // --- Défi du jour ---
 const accord = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -14,7 +14,7 @@ export const DEFIS = {
   serie: { but: (e) => 4 + rang(e), texte: (n) => `Enchaîne ${n} avis 5 étoiles d’affilée`, valeur: (s) => s.stats.serieMax },
   fidele: { but: () => 1, texte: () => 'Ne laisse partir aucun client', valeur: (s) => s.partis || s.stats.rates ? 0 : 1 },
   cuisson: { but: () => 1, texte: () => 'Ne brûle aucune pizza (10 vendues au moins)', valeur: (s) => !s.stats.cramees && s.ventes >= 10 ? 1 : 0 },
-  recette: { but: (e) => 4 + Math.floor(rang(e) / 2), texte: (n, r) => `Vends ${n} fois la ${RECETTES[r].nom}`, valeur: (s, r) => s.stats.recettes[r] ?? 0 },
+  recette: { but: (e) => 4 + Math.floor(rang(e) / 2), texte: (n, r) => r === 'signature' ? `Vends ${n} fois ta pizza signature` : `Vends ${n} fois la ${RECETTES[r].nom}`, valeur: (s, r) => s.stats.recettes[r] ?? 0 },
   livrees: { but: (e) => 4 + Math.floor(rang(e) / 2), texte: (n) => `Livre ${accord(n, 'pizza')}`, valeur: (s) => s.stats.livrees, si: (e) => e.livreurs.length > 0 },
 };
 export const statsNeuves = () => ({ parfaites: 0, rapides: 0, serie: 0, serieMax: 0, cramees: 0, livrees: 0, rates: 0, recettes: {} });
@@ -63,11 +63,13 @@ export const TROPHEES = {
   equipe: t('Petit camion tout équipé', 'Achète tout le matériel du petit camion', 1, (e) => +auComplet(e, 2), 'objets.pise'),
   complet: t('Gros camion tout équipé', 'Achète tout le matériel du gros camion', 1, (e) => +auComplet(e, 4), 'objets.dindon'),
   palace: t('Camion de luxe tout équipé', 'Achète tout le matériel du camion de luxe', 1, (e) => +auComplet(e, 7), 'objets.volcan'),
+  traiteur: t('Traiteur du quartier', 'Honore 10 réservations', 10, (e) => e.totaux.reservations, 1000),
+  createur: t('Ma pizza à moi', 'Vends 100 pizzas signature', 100, (e) => e.totaux.signatures, 2000),
   luxe: t('Le grand luxe', 'Achète le camion de luxe', 7, (e) => rang(e), 'objets.licorne'),
 };
 // Un trophée qui dévoilerait une évolution du jeu reste secret jusqu'à ce que le joueur l'ait découverte.
 const pente = (e) => e.descente.record > 0;
-const SECRETS = { complet: (e) => rang(e) >= 4, palace: (e) => rang(e) >= 7, equipe: (e) => rang(e) >= 2, bronze: pente, argent: pente, or: pente, livreur: (e) => e.livreurs.length, facteur: (e) => e.livreurs.length, luxe: (e) => rang(e) >= 4, critique: (e) => e.jour >= 4, detective: (e) => e.jour >= 4 };
+const SECRETS = { traiteur: (e) => rang(e) >= 4, createur: (e) => rang(e) >= 7, complet: (e) => rang(e) >= 4, palace: (e) => rang(e) >= 7, equipe: (e) => rang(e) >= 2, bronze: pente, argent: pente, or: pente, livreur: (e) => e.livreurs.length, facteur: (e) => e.livreurs.length, luxe: (e) => rang(e) >= 4, critique: (e) => e.jour >= 4, detective: (e) => e.jour >= 4 };
 export const secret = (etat, id) => !etat.trophees.includes(id) && !!SECRETS[id] && !SECRETS[id](etat);
 // Les lots de la descente : on sait qu'il y en a un, jamais lequel.
 export const RESERVES = new Set(['tete.pilote', 'motif.brasier', 'objets.foin']);

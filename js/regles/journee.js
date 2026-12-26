@@ -5,6 +5,7 @@ import { tirerImprevu, soiree } from './imprevus.js';
 import { tirerSpeciale, verdict } from './speciales.js';
 import { tirerShow } from './show.js';
 import { tirerLot } from './tombola.js';
+import { tirerReservation, bilanReserve } from './reservation.js';
 import { possede } from './deco.js';
 import { tirerDefi, valeurDefi, texteDefi, decerner, donnerDeco } from './succes.js';
 const PHASES = ['four', 'pate', 'service', 'nettoyage', 'bilan', 'boutique'];
@@ -23,6 +24,7 @@ export function preparerMatin(etat, alea = Math.random) {
   if (special) etat.speciale = { jour: etat.jour, id: special };
   if (imprevu) etat.derniers = [...etat.derniers, imprevu].slice(-3);
   etat.matin = { jour: etat.jour, imprevu, defi, ...(special && { special }) };
+  const resa = tirerReservation(etat, { special, imprevu }, alea); if (resa) etat.matin.resa = resa;
   if (tirerShow(etat, { special, imprevu }, alea)) etat.matin.show = 'pret';
   return true;
 }
@@ -37,6 +39,8 @@ export function cloturer(etat, s, proprete) {
   const v = verdict(s, rang(etat));
   if (v) { if (v.gagne) b.extras.push({ nom: v.titre, montant: v.montant }); const neuf = v.gagne && !possede(etat, 'tablier', v.tablier); if (neuf) donnerDeco(etat, `tablier.${v.tablier}`); b.special = { ...v, tablier: neuf ? v.tablier : null }; }
   if (d && st) { const v = valeurDefi(d, s); b.defi = { texte: texteDefi(d), valeur: v, but: d.but, reussi: v >= d.but }; if (b.defi.reussi) { b.extras.push({ nom: 'Défi réussi', montant: d.gain }); t.defis++; } }
+  const resa = bilanReserve(s); if (resa) { b.resa = resa; if (resa.resultat !== 'mal') t.reservations++; }
+  if (st) t.signatures += st.recettes.signature ?? 0;
   if (s.imprevu?.id === 'faux') b.signalements = 2;
   if (s.imprevu?.id === 'critique') b.critique = s.imprevu.note ?? null;
   if (etat.ameliorations.includes('tombola')) b.tombola = tirerLot(etat, s.alea);

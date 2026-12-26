@@ -18,7 +18,7 @@ export const RECETTES = {
 };
 export const CARTE_MIN = 3, CARTE_MAX = 5;
 export const DE_BASE = Object.keys(RECETTES).filter((r) => !RECETTES[r].achat);
-export const connue = (etat, id) => DE_BASE.includes(id) || etat.recettes.includes(id);
+export const connue = (etat, id) => DE_BASE.includes(id) || etat.recettes.includes(id) || (id === 'signature' && !!etat.signature);
 export const carte = (etat) => etat.carte;
 
 export function apprendre(etat, id) {

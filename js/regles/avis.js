@@ -1,5 +1,6 @@
 // Les avis Glouglou : la note découle de ce que le joueur a fait.
 import { TEXTES, CLIENTS, REACTIONS } from './textes.js';
+import { RECETTES } from './recettes.js';
 import { VOIX, DEBUTS, VERDICTS, SUITES, CHUTES, TROUS, NOMS, ARTICLES_ING, SPECIAUX } from './voix.js';
 export const GESTE = 8;
 const pioche = (t, alea) => t[Math.min(t.length - 1, Math.floor(alea() * t.length))];
@@ -23,9 +24,11 @@ function motif(c) {
 }
 
 const maj = (t) => t[0].toUpperCase() + t.slice(1);
+// « La Vésuve » devient « Vésuve » : les phrases ont déjà leur article.
+const nomDe = (r) => r === 'signature' ? (RECETTES.signature?.nom ?? 'pizza').replace(/^(la|le|les) |^l’/i, '') || 'pizza' : NOMS[r] ?? 'pizza';
 function remplir(t, c) {
   const m = ARTICLES_ING[c.manque?.[0]]?.[0], x = ARTICLES_ING[c.trop?.[0]]?.[1];
-  return t.replaceAll('{pizza}', NOMS[c.recette] ?? 'pizza').replaceAll('{temps}', c.secondes ?? 40).replaceAll('{manque}', m).replaceAll('{Manque}', m && maj(m)).replaceAll('{trop}', x).replaceAll('{Trop}', x && maj(ARTICLES_ING[c.trop[0]][0]));
+  return t.replaceAll('{pizza}', nomDe(c.recette)).replaceAll('{temps}', c.secondes ?? 40).replaceAll('{manque}', m).replaceAll('{Manque}', m && maj(m)).replaceAll('{trop}', x).replaceAll('{Trop}', x && maj(ARTICLES_ING[c.trop[0]][0]));
 }
 
 // Une phrase au hasard parmi toutes les façons de le dire. cle : la source, pour ne pas se répéter.
@@ -34,7 +37,7 @@ function rediger(m, c, client, alea) {
   const prendre = (nom, t) => { const i = n(t); return { cle: `${nom}${i}`, texte: remplir(t[i], c) }; };
   if (m === 'super') {
     const v = VOIX[client]?.bon, s = SPECIAUX[c.recette];
-    if (s && d < .15) return prendre(`s-${c.recette}-`, s);
+    if (s && d < (c.recette === 'signature' ? .32 : .15)) return prendre(`s-${c.recette}-`, s);
     if (v && d < .33) return prendre(`v-${client}-`, v);
     if (d < .5) return prendre('f-super-', TEXTES.super);
     const i = n(VERDICTS), avant = d < .72, t = avant ? DEBUTS : SUITES, k = n(t), verdict = remplir(VERDICTS[i], c);

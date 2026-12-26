@@ -10,8 +10,10 @@ import { decoNeuve, lireDeco } from './deco.js';
 import { SPECIALES } from './speciales.js';
 import { terrasseNeuve, lireTerrasse } from './lancer.js';
 import { showNeuf, lireShow, lireShowDuMatin } from './show.js';
+import { lireReservation } from './reservation.js';
+import { lireSignature } from './signature.js';
 import { descenteNeuve, lireDescente } from './descente.js';
-export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, musique: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null, speciale: null, tampons: 0, tombola: tombolaNeuve(), terrasse: terrasseNeuve(), descente: descenteNeuve(), show: showNeuf() });
+export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, musique: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null, speciale: null, tampons: 0, tombola: tombolaNeuve(), signature: null, terrasse: terrasseNeuve(), descente: descenteNeuve(), show: showNeuf() });
 
 const nombre = (x, defaut, min) => Number.isFinite(x) && x >= min ? x : defaut;
 const liste = (x, garde) => Array.isArray(x) ? x.filter(garde) : [];
@@ -23,8 +25,9 @@ function lireTotaux(e) {
   const a = liste(e.avis, (x) => Number.isFinite(x?.note)); return { ...t, jours: Math.max(0, Math.floor(nombre(e.jour, 1, 1)) - 1), avis: a.length, pizzas: a.length, parfaites: a.filter((x) => x.note >= 5).length };
 }
 function lireMatin(m) {
-  const d = m?.defi; if (!Number.isFinite(m?.jour) || !d || !Object.hasOwn(DEFIS, d.id) || !Number.isFinite(d.but) || !Number.isFinite(d.gain) || (d.id === 'recette' && !Object.hasOwn(RECETTES, d.r))) return null;
-  return { jour: m.jour, imprevu: typeof m.imprevu === 'string' && Object.hasOwn(IMPREVUS, m.imprevu) ? m.imprevu : null, defi: { id: d.id, but: d.but, r: d.r ?? null, gain: d.gain }, ...(m.relais === true && { relais: true }), ...lireShowDuMatin(m), ...(Object.hasOwn(SPECIALES, m.special) && { special: m.special }) };
+  const d = m?.defi; if (!Number.isFinite(m?.jour) || !d || !Object.hasOwn(DEFIS, d.id) || !Number.isFinite(d.but) || !Number.isFinite(d.gain) || (d.id === 'recette' && d.r !== 'signature' && !Object.hasOwn(RECETTES, d.r))) return null;
+  const resa = lireReservation(m.resa);
+  return { jour: m.jour, ...(resa && { resa }), imprevu: typeof m.imprevu === 'string' && Object.hasOwn(IMPREVUS, m.imprevu) ? m.imprevu : null, defi: { id: d.id, but: d.but, r: d.r ?? null, gain: d.gain }, ...(m.relais === true && { relais: true }), ...lireShowDuMatin(m), ...(Object.hasOwn(SPECIALES, m.special) && { special: m.special }) };
 }
 function lireAssocie(a) {
   if (!a || typeof a !== 'object') return null;
@@ -42,8 +45,10 @@ function analyser(texte) {
     if (!e || e.v !== 1) return null;
     // Avant la 1.5, la 4 fromages était un article de la boutique.
     const recettes = [...new Set([...liste(e.recettes, (r) => Object.hasOwn(RECETTES, r) && !DE_BASE.includes(r)), ...(e.ameliorations?.includes?.('fromages') ? ['fromages'] : [])])];
+    const signature = lireSignature(e.signature);
     return {
       v: 1,
+      signature,
       argent: nombre(e.argent, 0, 0),
       jour: Math.floor(nombre(e.jour, 1, 1)),
       vehicule: typeof e.vehicule === 'string' && Object.hasOwn(VEHICULES, e.vehicule) ? e.vehicule : n.vehicule,
@@ -54,7 +59,7 @@ function analyser(texte) {
       musique: e.musique !== false,
       associe: lireAssocie(e.associe),
       recettes,
-      carte: reparerCarte(Array.isArray(e.carte) ? e.carte : [...DE_BASE, ...recettes], recettes),
+      carte: reparerCarte(Array.isArray(e.carte) ? e.carte : [...DE_BASE, ...recettes], signature ? [...recettes, 'signature'] : recettes),
       deco: lireDeco(e.deco),
       lieu: lireLieu(e),
       totaux: lireTotaux(e),

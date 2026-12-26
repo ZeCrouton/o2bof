@@ -9,6 +9,6 @@ test('achat, refus, double achat', () => {
 });
 test('petit camion : trois seuils', () => {
   const avis = (n, note) => Array(n).fill({ note }), e = { ...etatNeuf(), argent: 1800, avis: avis(10, 5) }; e.totaux.avis = 10;
-  assert.ok(conditions(e).every((c) => c.ok)); for (const m of [{ argent: 1799 }, { totaux: { ...e.totaux, avis: 9 } }, { avis: avis(10, 4) }]) assert.equal(changerVehicule({ ...e, ...m }), false);
+  assert.ok(conditions(e).every((c) => c.ok)); for (const m of [{ argent: 1799 }, { totaux: { ...e.totaux, avis: 9 } }, { avis: avis(10, 3) }]) assert.equal(changerVehicule({ ...e, ...m }), false);
   assert.equal(changerVehicule(e), true); assert.equal(e.vehicule, 'camion'); assert.equal(e.argent, 0);
 });

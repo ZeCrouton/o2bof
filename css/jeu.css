@@ -189,3 +189,12 @@ body:is([data-phase=terrasse],[data-phase=descente]) #note{display:none}#horloge
 .ticket[data-etape=servie],.ticket[data-etape=partie]{color:#fff;animation:finie 1.3s forwards}.ticket[data-etape=servie],.ticket[data-etape=servie] .etat{background:#2c7d2a;color:#fff}.ticket[data-etape=partie],.ticket[data-etape=partie] .etat{background:var(--rouge2);color:#fff}[data-etape=servie] .jauge,[data-etape=partie] .jauge{visibility:hidden}
 @keyframes finie{12%{transform:scale(1.08)}24%,75%{transform:none;opacity:1}to{transform:translateY(-26px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.ticket[data-etape]{animation:none}}
+
+/* Les camions : l'objectif, les réservations et la pizza signature */
+.but{padding:10px 14px 11px;border-radius:18px;background:#fff;text-align:left}.but .ligne{font-size:15px}.but .jauge{height:12px;margin-top:5px;border-radius:7px}.but p{margin-top:5px;font-size:13.5px;color:#5a4a9a}.but.pret{background:#e6f7b0}.but.pret p{color:var(--encre)}
+.but.court{grid-column:1/-1;box-shadow:0 4px 0 var(--ombre)}.but.soir{margin:0 0 14px;background:#f3f0fb}.but.soir.pret{background:#e6f7b0}
+.encart.resa{background:#dff1ff}.encart.resa p+p{margin-top:5px}.encart.resa p b{display:inline;font-size:inherit}.encart.resa .reponse{font-weight:800;color:#2c7d2a}.encart.resa .duo button{min-height:50px}
+.ticket.resa{order:-1;background:#dff1ff}.ticket.appel{order:-2}.ticket.resa.moment:not(.presse){background:var(--balle)}.ticket.resa:disabled{color:var(--encre)}.carte h2 small{font:800 13px Nunito,sans-serif;color:#5a4a9a}
+.encart.signature{background:#ffe9b8}.photo{display:block;flex:none;width:64px;height:64px;background:center/contain no-repeat}.signature .ligne p{flex:1}.signature .ligne p b{display:block;margin:0;font-size:17px}.grande-photo{width:132px;height:132px;margin:6px auto 2px}
+#accords{min-height:40px;text-align:center;font-size:14px;color:#5a4a9a}.nommer input{flex:1;min-width:0;height:48px;padding:0 14px;border:2px solid #cfc8e6;border-radius:14px;background:#f8f6fd;color:var(--encre);font:800 18px Nunito,sans-serif;user-select:text;-webkit-user-select:text}.nommer input:focus{outline:3px solid var(--encre)}.nommer button{flex:none;background:#ece8f8}
+.garnitures.composer{grid-template-columns:repeat(6,minmax(0,1fr))}.composer button{font-size:11px;letter-spacing:-.02em}

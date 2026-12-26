@@ -11,6 +11,7 @@ import { garage, rouler, LIVREURS, SUPPLEMENT, APPELS, CHARGE } from './livraiso
 import { ouvrirSpeciale, effetsSpeciale, vivreSpeciale, arrivee, parti, servie } from './speciales.js';
 import { coupDuJour } from './tombola.js';
 import { equiper, travailler, lenteur, pateFraiche } from './associe.js';
+import { ouvrirReserve, vivreReserve, reservee, rangerReservee } from './reservation.js';
 import { etatPizza, FEU, peutRelayer, garnirPourToi, cuireAuFeu, figure, regulier } from './four.js';
 
 export { RECETTES, carte };
@@ -50,10 +51,12 @@ export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.
     recette: 0, ventes: 0, partis: 0, enfournees: 0, id: 0, fini: false,
     prochaine: 2, prochainAppel: etat.jour >= 2 ? (etat.livreurs.length ? 12 : 40) + 10 * alea() : Infinity,
   };
-  s.imprevu = preparer(s);
+  s.imprevu = preparer(s); s.reserve = ouvrirReserve(etat.matin?.jour === etat.jour ? etat.matin.resa : null);
   return s;
 }
 
+// Une commande de la file, ou une pizza réservée.
+export const trouver = (s, id) => s.commandes.find((c) => c.id === id) ?? reservee(s, id);
 const recents = (s) => [...s.etat.avis.slice(-60), ...s.avis];
 
 function nouvelle(s, canal, livraison = false, voulu = marquer(s, canal)) {
@@ -89,7 +92,7 @@ export function avancer(s, dt) {
   }
   if (s.appel && (s.appel.reste -= dt) <= 0) { s.appel = null; s.stats.rates++; s.stats.serie = 0; s.avis.push(composerAvis({ telephone: true }, s.alea, undefined, recents(s))); }
   vivre(s, dt, { nouvelle });
-  vivreSpeciale(s, nouvelle);
+  vivreSpeciale(s, nouvelle); vivreReserve(s);
   const calme = lenteur(s);
   for (const c of [...s.commandes]) {
     c.attente += dt * calme;
@@ -134,7 +137,7 @@ export function etapeDe(s, c, choisie = false) {
 
 // Rend la place utilisée, ou -1 si c'est impossible.
 export function enfourner(s, idCommande, ingredients) {
-  const c = s.commandes.find((x) => x.id === idCommande), place = s.four.indexOf(null);
+  const c = trouver(s, idCommande), place = s.four.indexOf(null);
   if (!c || c.auFour || place < 0 || s.pates < 1) return -1;
   s.pates--; s.enfournees++; c.auFour = true;
   s.four[place] = { id: c.id, recette: c.recette, ingredients: [...ingredients], temps: 0, ...(s.relais && { faces: [0, 0], devant: 0 }) };
@@ -152,13 +155,15 @@ export function sortir(s, place) {
   if (!p) return null;
   s.four[place] = null;
   let cuisson = figure(p, s.cramee); const c = s.commandes.find((x) => x.id === p.id);
-  if (!c) return { cuisson, perdue: true, vente: 0, erreurs: 0, avis: null };
+  const resa = reservee(s, p.id);
+  if (!c && !resa) return { cuisson, perdue: true, vente: 0, erreurs: 0, avis: null };
   // La grande pelle et les bacs rattrapent chacun un raté par jour.
   const pelle = s.pelle && cuisson === 'cramee'; if (pelle) { s.pelle = false; cuisson = 'parfaite'; }
   const uni = cuisson === 'parfaite' && regulier(p);
   const attendus = RECETTES[p.recette].ingredients, mis = new Set(p.ingredients);
   const manque = attendus.filter((i) => !mis.has(i)), oubli = s.bacs && manque.length ? manque.shift() : null; if (oubli) s.bacs = false;
   const trop = [...mis].filter((i) => !attendus.includes(i)), erreurs = manque.length + trop.length;
+  if (resa) { if (cuisson === 'cramee') s.stats.cramees++; return { ...rangerReservee(s, resa, cuisson === 'parfaite' && !erreurs), cuisson, erreurs, pelle, oubli, vente: 0, avis: null, perdue: false, id: p.id }; }
   if (c.livraison) { c.etape = 'prete'; s.boites.push({ id: c.id, recette: p.recette, cuisson, erreurs, manque, trop, regulier: uni }); return { pelle, oubli, regulier: uni, cuisson, erreurs, prete: true, perdue: false, vente: 0, avis: null, id: c.id }; }
   return { ...encaisser(s, c, { recette: p.recette, cuisson, erreurs, manque, trop, regulier: uni }), pelle, oubli };
 }
