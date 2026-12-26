@@ -1,6 +1,7 @@
-# Partie rapide (1.19)
-- But : jouer tout de suite, sans s'investir dans l'Histoire. Page à part (`rapide.html`), qui ne lit que les réglages du son et n'écrit que son record (`o2bof.rapide`).
-- Douze défis de 4 à 7 secondes tirés au hasard, jamais deux fois le même à trois tours d'écart ; un gros défi tous les dix, qui rend une vie. Trois vies. Accélère tous les 5 défis.
-- Rien des surprises de l'Histoire n'y apparaît.
-- Écarté : le service en survie (il faut déjà connaître le jeu) et l'accès libre aux mini-jeux de l'Histoire (il gâche leur découverte).
-- Textes : chacun dit une chose utile ou drôle, jamais une formule creuse.
+# Partie rapide : le service express (1.20)
+- But : jouer au vrai O2bof (garnir, enfourner, servir) pendant qu'on attend quelque chose. Ni argent, ni boutique, ni journée. Remplace la rafale de mini-défis de la 1.19, jugée nulle.
+- Vue depuis la roulotte : clients au comptoir, trois fours, la table, les bacs. Un doigt : toucher les bacs, pousser la pizza vers un four, toucher la pizza dorée.
+- Trois clients partis = fin. Une pizza cramée ne coûte que du temps. Cinq pizzas sorties pile dorées rendent une vie, ou font patienter tout le monde.
+- Commence à un client et deux recettes ; olive, ananas, chorizo, poivron et anchois arrivent au fil des clients servis. Tout dépend du nombre de clients servis.
+- Quitter ne fait rien perdre : la partie en cours est gardée (`o2bof.rapide.encours`), le record aussi (`o2bof.rapide.service`). L'Histoire n'est jamais touchée.
+- Écarté : mini-jeux sans rapport avec le service, et rafale de défis de 5 secondes.

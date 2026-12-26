@@ -84,8 +84,8 @@ export function cadrer(h) { const bas = -1.7, e = Math.max(14.2, h + 2.6 - bas),
 const large = () => but === VUES.terrasse || but === VUES.show || but === VUES.descente;
 export function vue(nom) { const avant = large(); but = VUES[nom]; if (avant !== large()) taille(); }
 
-// Un cadrage libre, posé d'un coup : chaque défi de la partie rapide a le sien.
-export function cadre(p, r) { but = VUES.rapide = [V(...p), V(...r), 0]; camera.position.copy(but[0]); regard.copy(but[1]); decalage = 0; taille(); }
+// Un cadrage libre, posé d'un coup : celui de la partie rapide. ouverture : l'angle minimum, pour ne rien couper sur un écran large.
+export function cadre(p, r, ouverture = 0) { but = VUES.rapide = [V(...p), V(...r), 0, ouverture]; camera.position.copy(but[0]); regard.copy(but[1]); decalage = 0; camera.lookAt(regard); camera.updateMatrixWorld(); taille(); }
 
 export const dimensions = { l: 1, h: 1, paysage: false };
 export function taille() {
@@ -93,6 +93,7 @@ export function taille() {
   rendu.setSize(l, h); camera.aspect = l / h;
   camera.fov = Math.min(72, Math.max(38, 2 * Math.atan(Math.tan(20 * Math.PI / 180) / (l / h)) * 180 / Math.PI));
   if (large()) camera.fov = Math.max(camera.fov, 66);
+  if (but[3]) camera.fov = Math.max(camera.fov, but[3]);
   camera.updateProjectionMatrix();
 }
 // Palier de qualité en cours. Couper les ombres pour de bon oblige à recompiler les matériaux (un à-coup) :
@@ -130,7 +131,7 @@ export function boucle(f) {
     f(dt, t / 1000);
     const k = calme.matches ? 1 : 1 - Math.exp(-(but === VUES.show ? 3.2 : 5) * dt), { l, h, paysage } = dimensions;
     camera.position.lerp(but[0], k); regard.lerp(but[1], k); camera.lookAt(regard); decalage += (but[2] - decalage) * k;
-    if (paysage && !large()) camera.setViewOffset(l, h, 170, 0, l, h); else camera.setViewOffset(l, h, 0, h * decalage * .5, l, h);
+    if (paysage && !large() && !but[3]) camera.setViewOffset(l, h, 170, 0, l, h); else camera.setViewOffset(l, h, 0, h * decalage * .5, l, h);
     rendu.render(scene, camera);
   });
 }
