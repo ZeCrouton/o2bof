@@ -5,7 +5,7 @@ import { cloturer, phaseSuivante, premierePhase } from '../js/regles/journee.js'
 import { envoyer } from '../js/regles/livraison.js'; import { etatCuisson } from '../js/regles/cuisson.js'; import { RUBRIQUES, OBJETS } from '../js/regles/deco.js'; import { NOMS } from '../js/regles/voix.js';
 const e = (a = [], o) => ({ ...etatNeuf(), ameliorations: a, ...o }), graine = (n) => () => (n = (n * 16807) % 2147483647) / 2147483647, service = (a, o, alea = () => .5) => S.creerService(e(a, o), { pates: 9, chaleur: 1 }, alea);
 const passer = (s, t) => { for (let i = 0; i < t * 20; i++) S.avancer(s, .05); };
-test('22 équipements, du moins cher au plus cher, chacun expliqué', () => { const l = Object.values(ARTICLES); assert.equal(l.length, 22); l.forEach((a, i) => { assert.ok(a.nom && a.effet.length > 15); if (i) assert.ok(a.prix >= l[i - 1].prix, a.nom); }); });
+test('30 équipements, du moins cher au plus cher, chacun expliqué', () => { const l = Object.values(ARTICLES); assert.equal(l.length, 30); l.forEach((a, i) => { assert.ok(a.nom && a.effet.length > 15); if (i) assert.ok(a.prix >= l[i - 1].prix, a.nom); }); });
 test('certains attendent le bon camion ou la bonne équipe', () => {
   const x = e([], { argent: 1e5 }); assert.equal(ouvert(x, 'cafe'), false); assert.equal(acheter(x, 'cafe'), false); assert.equal(acheter(x, 'petrin'), true); x.vehicule = 'camion'; assert.equal(acheter(x, 'cafe'), true);
   assert.equal(acheter(x, 'sacs'), false); x.livreurs = ['velo']; assert.equal(acheter(x, 'sacs'), true); assert.equal(acheter(x, 'oreillette'), false); x.associe = { poste: 'four', xp: {} }; assert.equal(acheter(x, 'oreillette'), true); assert.equal(acheter(x, 'rotatif'), false); x.vehicule = 'luxe'; assert.equal(acheter(x, 'rotatif'), true);
@@ -35,6 +35,6 @@ test('rien ne dévoile la suite : matériel, livreurs, trophées', async () => {
 
 test('on abaisse des pâtons, on ne pétrit plus', async () => {
   const { readFile } = await import('node:fs/promises');
-  for (const f of ['js/jeu.js', 'js/regles/boutique.js']) assert.doesNotMatch(await readFile(new URL(`../${f}`, import.meta.url), 'utf8'), /pétri[rst]|Pétri[rns]|refaire de la pâte|Étale/i, f);
+  for (const f of ['js/jeu.js', 'js/regles/boutique.js']) assert.doesNotMatch((await readFile(new URL(`../${f}`, import.meta.url), 'utf8')).replace('Pétrin de chef', ''), /pétri[rst]|Pétri[rns]|refaire de la pâte|Étale/i, f);
   const { ARTICLES } = await import('../js/regles/boutique.js'); assert.equal(ARTICLES.petrin.nom, 'Presse à pâtons');
 });

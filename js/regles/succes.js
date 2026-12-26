@@ -61,11 +61,13 @@ export const TROPHEES = {
   or: t('Pilote d’or', 'Marque 2 300 points dans la descente', 2300, (e) => e.descente.record, 'objets.foin'),
   outille: t('Roulotte tout équipée', 'Achète tout le matériel de la roulotte', 1, (e) => +auComplet(e, 1), 'objets.moulin'),
   equipe: t('Petit camion tout équipé', 'Achète tout le matériel du petit camion', 1, (e) => +auComplet(e, 2), 'objets.pise'),
+  complet: t('Gros camion tout équipé', 'Achète tout le matériel du gros camion', 1, (e) => +auComplet(e, 4), 'objets.dindon'),
+  palace: t('Camion de luxe tout équipé', 'Achète tout le matériel du camion de luxe', 1, (e) => +auComplet(e, 7), 'objets.volcan'),
   luxe: t('Le grand luxe', 'Achète le camion de luxe', 7, (e) => rang(e), 'objets.licorne'),
 };
 // Un trophée qui dévoilerait une évolution du jeu reste secret jusqu'à ce que le joueur l'ait découverte.
 const pente = (e) => e.descente.record > 0;
-const SECRETS = { equipe: (e) => rang(e) >= 2, bronze: pente, argent: pente, or: pente, livreur: (e) => e.livreurs.length, facteur: (e) => e.livreurs.length, luxe: (e) => rang(e) >= 4, critique: (e) => e.jour >= 4, detective: (e) => e.jour >= 4 };
+const SECRETS = { complet: (e) => rang(e) >= 4, palace: (e) => rang(e) >= 7, equipe: (e) => rang(e) >= 2, bronze: pente, argent: pente, or: pente, livreur: (e) => e.livreurs.length, facteur: (e) => e.livreurs.length, luxe: (e) => rang(e) >= 4, critique: (e) => e.jour >= 4, detective: (e) => e.jour >= 4 };
 export const secret = (etat, id) => !etat.trophees.includes(id) && !!SECRETS[id] && !SECRETS[id](etat);
 // Les lots de la descente : on sait qu'il y en a un, jamais lequel.
 export const RESERVES = new Set(['tete.pilote', 'motif.brasier', 'objets.foin']);

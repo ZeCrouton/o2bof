@@ -4,6 +4,7 @@ import { LIEUX, rang } from './vehicules.js';
 import { tirerImprevu, soiree } from './imprevus.js';
 import { tirerSpeciale, verdict } from './speciales.js';
 import { tirerShow } from './show.js';
+import { tirerLot } from './tombola.js';
 import { possede } from './deco.js';
 import { tirerDefi, valeurDefi, texteDefi, decerner, donnerDeco } from './succes.js';
 const PHASES = ['four', 'pate', 'service', 'nettoyage', 'bilan', 'boutique'];
@@ -38,6 +39,7 @@ export function cloturer(etat, s, proprete) {
   if (d && st) { const v = valeurDefi(d, s); b.defi = { texte: texteDefi(d), valeur: v, but: d.but, reussi: v >= d.but }; if (b.defi.reussi) { b.extras.push({ nom: 'Défi réussi', montant: d.gain }); t.defis++; } }
   if (s.imprevu?.id === 'faux') b.signalements = 2;
   if (s.imprevu?.id === 'critique') b.critique = s.imprevu.note ?? null;
+  if (etat.ameliorations.includes('tombola')) b.tombola = tirerLot(etat, s.alea);
   if (etat.ameliorations.includes('fidelite') && Number.isFinite(s.tampons)) etat.tampons = b.tampons = s.tampons;
   b.net += b.extras.reduce((x, y) => x + y.montant, 0);
   etat.argent = Math.max(0, etat.argent + b.net);

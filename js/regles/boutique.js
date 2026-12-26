@@ -22,7 +22,15 @@ export const ARTICLES = {
   fidelite: { nom: 'Carte de fidélité', prix: 1200, rang: 2, effet: 'Un tampon par pizza vendue. Toutes les 10 pizzas : +15 €. Les tampons se gardent d’un jour à l’autre.' },
   cafe: { nom: 'Machine à café', prix: 1300, rang: 2, effet: 'Quand l’attente s’allonge, un client du comptoir prend un café : +2 €, et il patiente 8 secondes de plus.' },
   vitrine: { nom: 'Vitrine à desserts', prix: 2400, rang: 4, effet: 'Au comptoir, un client content sur trois prend un tiramisu : +6 €.' },
+  glaces: { nom: 'Machine à glaces', prix: 3200, rang: 4, effet: 'Au comptoir, chaque client content repart avec une glace : +3 €, et +6 € à la plage.' },
+  tombola: { nom: 'Tombola du soir', prix: 4000, rang: 4, effet: 'Après chaque service, choisis une enveloppe. Il y a toujours un lot, parfois un très gros.' },
+  borne: { nom: 'Borne de commande', prix: 4500, rang: 4, effet: 'Une commande de plus à la fois, et les clients du comptoir patientent 10 % de plus.' },
+  gps: { nom: 'GPS des livreurs', prix: 5000, rang: 4, avec: 'livreur', effet: 'Plus de détours : les trajets sont 25 % plus rapides, et chaque pizza livrée rapporte 5 € de plus.' },
   rotatif: { nom: 'Four rotatif', prix: 6000, rang: 7, effet: 'La sole tourne : tout cuit 20 % plus vite, et chaque pizza rapporte 3 € de plus.' },
+  etages: { nom: 'Four à deux étages', prix: 9000, rang: 7, effet: 'Une place de plus au four, et les pizzas cuites attendent 3 secondes de plus avant de brûler.' },
+  cave: { nom: 'Cave à fromages', prix: 12000, rang: 7, effet: 'Des fromages affinés sur place : chaque pizza rapporte 8 € de plus.' },
+  chefpetrin: { nom: 'Pétrin de chef', prix: 15000, rang: 7, effet: '10 pâtes de plus à l’ouverture, et une pâte si légère que chaque pizza rapporte 5 € de plus.' },
+  cuivre: { nom: 'Four napolitain en cuivre', prix: 30000, rang: 7, effet: 'La pièce de prestige : chaque pizza notée 5 étoiles rapporte 12 € de plus.' },
 };
 // Ce qui manque pour pouvoir l'acheter, ou null.
 export function manque(etat, id) {

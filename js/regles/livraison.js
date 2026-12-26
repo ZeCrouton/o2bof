@@ -27,14 +27,14 @@ export function envoyer(s, id) {
   const reste = (b) => { const c = s.commandes.find((x) => x.id === b.id); return c ? c.patience - c.attente : -1; };
   const boites = [...s.boites].sort((a, b) => reste(a) - reste(b)).slice(0, s.charge ?? CHARGE);
   s.boites = s.boites.filter((b) => !boites.includes(b));
-  let t = q.aller;
+  const aller = q.aller * (s.trajet ?? 1); let t = aller;
   for (const [i, b] of boites.entries()) {
     if (i) t += ENTRE;
     b.quand = t; b.secouee = !!q.secoue && s.alea() < q.secoue;
     if (q.bavarde) t += q.bavarde[0] + s.alea() * (q.bavarde[1] - q.bavarde[0]);
     const c = s.commandes.find((x) => x.id === b.id); if (c) c.etape = 'route';
   }
-  l.course = { t: 0, fin: t + q.aller, boites };
+  l.course = { t: 0, fin: t + aller, boites };
   s.recette -= q.course;
   return boites.length;
 }

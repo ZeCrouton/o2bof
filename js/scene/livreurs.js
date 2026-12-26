@@ -31,10 +31,12 @@ const flotte = {}; let recul = 0;
 // Les journées spéciales installent leur décor devant la file : les livreurs se garent un cran plus bas.
 export const reculer = (r) => { recul = r; for (const [id, g] of Object.entries(flotte)) g.position.z = PLACES[id][1] + r; };
 
-let grands = false;
-export function garer(ids, sacs = false) {
-  if (sacs !== grands) { grands = sacs; for (const id of Object.keys(flotte)) { detruire(flotte[id]); delete flotte[id]; } }
-  for (const id of ids) if (!flotte[id]) { const g = groupe(); MODELES[id](g); fondre(g); rond(g, id === 'pied' ? .75 : 1.5, .6); g.scale.setScalar(ECHELLE); g.position.set(PLACES[id][0], 0, PLACES[id][1] + recul); flotte[id] = g; } for (const [id, g] of Object.entries(flotte)) g.visible = ids.includes(id); }
+let grands = false, guides = false;
+// Le GPS : une épingle de carte flotte au-dessus de chacun.
+const epingle = (p, x, y) => { boule(.2, '#e8343f', x, y, 0, p); cylindre(.17, .01, .3, '#e8343f', x, y - .21, 0, p, 14); for (const q of [-1, 1]) boule(.09, '#ffffff', x, y + .02, q * .13, p); };
+export function garer(ids, sacs = false, gps = false) {
+  if (sacs !== grands || gps !== guides) { grands = sacs; guides = gps; for (const id of Object.keys(flotte)) { detruire(flotte[id]); delete flotte[id]; } }
+  for (const id of ids) if (!flotte[id]) { const g = groupe(); MODELES[id](g); if (gps) epingle(g, ...{ velo: [-.12, 2.95], pied: [0, 2.85], scooter: [-.22, 2.95] }[id]); fondre(g); rond(g, id === 'pied' ? .75 : 1.5, .6); g.scale.setScalar(ECHELLE); g.position.set(PLACES[id][0], 0, PLACES[id][1] + recul); flotte[id] = g; } for (const [id, g] of Object.entries(flotte)) g.visible = ids.includes(id); }
 // courses : { id: { t, fin } | null }
 export function animerLivreurs(ids, courses, s) {
   for (const id of ids) {
