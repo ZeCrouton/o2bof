@@ -9,7 +9,8 @@ import { son, reveiller, musique, activer } from './son.js';
 const $ = (q) => document.querySelector(q); let coffre; try { coffre = localStorage; } catch { coffre = { getItem: () => null, setItem() {}, removeItem() {} }; }
 const PART = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 9Q20 1 36 9L20 38Z" fill="#ffd45c"/><path d="M4 9Q20 1 36 9L34 13Q20 6 6 13Z" fill="#c9803a"/><circle cx="15" cy="17" r="3.4" fill="#d23a28"/><circle cx="24" cy="19" r="3.4" fill="#d23a28"/><circle cx="19" cy="27" r="3" fill="#d23a28"/></svg>';
 let s = null, phase = 'accueil', pause = false, attendre = 0, garder = 0, motReste = 0, garnis = 0, dernierAvis = [];
-const cartes = new Map(), pluriel = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
+const nb = (n) => n.toLocaleString('fr-FR').replace(/\s/g, '\u00a0'), cartes = new Map(), pluriel = (n, m) => `${nb(n)} ${m}${n > 1 ? 's' : ''}`;
+let record = 0, depuis = 0, battu = false, rang = 0;
 
 function aller(p) { phase = p; document.body.dataset.phase = p; }
 function mot(t) { const e = $('#mot'); e.textContent = t; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; motReste = 1.3; }
@@ -18,7 +19,8 @@ let viesVues = 3;
 function tete() {
   $('#vies').innerHTML = Array.from({ length: R.VIES }, (_, i) => `<i class="${i < s.vies ? i >= viesVues ? 'rendue' : '' : 'perdue'}">${PART}</i>`).join(''); viesVues = s.vies; $('#vies').setAttribute('aria-label', pluriel(s.vies, 'vie'));
   $('#serie').innerHTML = Array.from({ length: R.SERIE }, (_, i) => `<i class="${i < s.serie ? 'eu' : ''}"></i>`).join(''); $('#serie').setAttribute('aria-label', `${s.serie} pizzas pile dorées sur ${R.SERIE}`);
-  $('#score b').textContent = s.servis; $('#score small').textContent = s.servis > 1 ? 'servis' : 'servi';
+  $('#multi').textContent = `×${s.multi}`; $('#multi').classList.toggle('chaud', s.multi > 1); $('#multi').setAttribute('aria-label', `Points multipliés par ${s.multi}`);
+  $('#score b').textContent = nb(s.points); const v = R.but(s.points, record), e = $('#but'); e.classList.toggle('record', !!v?.record || !v); e.querySelector('span').textContent = v ? `${v.record ? 'Record' : v.nom} ${nb(v.points)}` : 'Record battu'; e.querySelector('i').style.transform = `scaleX(${v ? (s.points - depuis) / Math.max(1, v.points - depuis) : 1})`;
 }
 // --- Les commandes, au-dessus des clients ---
 function commander(c) {
@@ -72,15 +74,20 @@ function sortir(i) {
   const r = R.sortir(s, i); if (!r) return; const p = V.ecranFour(i); if (r.crue) { son.touche(); return bulle('Pas encore', p); }
   if (!r.client) { son.lance(); V.servir(i, null, () => { son.touche(); }); return bulle('Pour toi !', p); }
   son.lance(); navigator.vibrate?.(r.pile ? [15, 30, 25] : 15); if (r.pile) { bulle('Pile !', p, 'pile'); son.monte(4 + s.serie * 2); }
-  V.servir(i, r.client.id, () => { son.caisse(); V.etoiles(r.client.place, r.pile ? 18 : 9); }); tete(); const z = $('#score'); z.classList.remove('pop'); void z.offsetWidth; z.classList.add('pop');
-  if (r.cadeau) { son.super(); $('#serie').classList.remove('plein'); void $('#serie').offsetWidth; $('#serie').classList.add('plein'); if (r.cadeau === 'cafe') { V.calmer(); mot('Café pour tout le monde !'); } else mot('+1 vie'); }
+  V.servir(i, r.client.id, () => { son.caisse(); V.etoiles(r.client.place, r.pile ? 18 : 9); const [x, y] = V.tete(r.client.place); bulle(`+${nb(r.points)}`, [x, y + 24], 'points'); });
+  const neufRang = R.rangDe(s.points), passe = neufRang > rang, bat = !battu && record > 0 && s.points > record; if (passe || bat) depuis = Math.max(R.RANGS[neufRang][0], bat ? record : 0); rang = neufRang; if (bat) battu = true; tete(); const z = $('#score'); z.classList.remove('pop'); void z.offsetWidth; z.classList.add('pop');
+  if (r.monte) { const m = $('#multi'); m.classList.remove('monte'); void m.offsetWidth; m.classList.add('monte'); }
+  // Un seul grand message à la fois : le plus important d'abord.
+  if (bat) { mot('Record battu !'); son.fanfare(); for (const k of [0, 1, 2]) V.etoiles(k, 20); if (r.cadeau === 'cafe') V.calmer(); }
+  else if (r.cadeau) { son.super(); $('#serie').classList.remove('plein'); void $('#serie').offsetWidth; $('#serie').classList.add('plein'); if (r.cadeau === 'cafe') { V.calmer(); mot(`Café pour tous${r.monte ? ` et points ×${s.multi}` : ''} !`); } else mot(`+1 vie${r.monte ? ` et points ×${s.multi}` : ''} !`); }
+  else if (passe) { mot(`${R.RANGS[rang][1]} !`); son.super(); }
   else if (r.neufs.length) mot(r.neufs.map((x) => INGREDIENTS[x][0]).join(' et ').replace(/^./, (x) => x.toUpperCase()) + ' !'); else if (r.tablee) mot(`Table de trois : ${RECETTES[r.tablee.recette].nom} !`);
   if (r.neufs.length) V.montrerBacs(R.bacsA(s.servis), () => son.plaf());
 }
 function evenements() {
   for (const e of s.ev.splice(0)) {
     if (e.type === 'arrive') { V.arriver(e.c.id, e.c.nom, e.c.place); commander(e.c); son.client(); }
-    else if (e.type === 'parti') { V.partir(e.c.id); V.secouer(); son.rate(); tete(); navigator.vibrate?.(70); bulle(`${e.c.nom} est parti…`.replace(/^(Josette|Léa|Fatou|Lila)(.*)parti/, '$1$2partie'), V.tete(e.c.place), 'mal'); }
+    else if (e.type === 'parti') { V.partir(e.c.id); V.secouer(); son.rate(); tete(); $('#multi').classList.remove('monte'); navigator.vibrate?.(70); bulle(`${e.c.nom} est parti…`.replace(/^(Josette|Léa|Fatou|Lila)(.*)parti/, '$1$2partie'), V.tete(e.c.place), 'mal'); }
     else if (e.type === 'doree') { V.doree(e.four); son.cafe(); }
     else if (e.type === 'fume') son.four();
     else if (e.type === 'cramee') { V.cramer(e.four); son.plaf(); son.bof(); tete(); bulle('Cramée !', V.ecranFour(e.four), 'mal'); }
@@ -93,17 +100,18 @@ function evenements() {
 // Ignore les appuis un court instant : un doigt encore dans le feu de l'action ne doit rien choisir.
 let verrou = 0; const carte = (h) => { $('#carte').innerHTML = h; $('#carte').hidden = false; verrou = performance.now() + 450; };
 function accueil() {
-  aller('accueil'); V.vider(); V.poserChef('accueil'); const r = R.lireRecord(coffre), p = R.lirePartie(coffre), q = p?.servis ? p : null;
-  carte(`<h2>Partie rapide</h2><p>Garnis les pizzas, pousse-les au four et sers-les bien dorées. Au troisième client parti le ventre vide, tu fermes.</p>${r ? `<p class="record">Ton record : ${pluriel(r, 'client')}</p>` : ''}${q ? `<button class="action large" id="reprise">Reprendre à ${pluriel(q.servis, 'client')}</button><button class="large" id="jouer">Nouvelle partie</button>` : '<button class="action large" id="jouer">Jouer</button>'}<button class="large" data-sortir>Retour</button>`);
+  aller('accueil'); V.vider(); V.poserChef('accueil'); const r = R.lireRecord(coffre), p = R.lirePartie(coffre), clients = R.lireRecord(coffre, R.CLE_RECORD), q = p?.servis ? p : null;
+  carte(`<h2>Partie rapide</h2><p>Garnis les pizzas, pousse-les au four et sers-les bien dorées. Plus tu es rapide, plus tu marques. Au troisième client parti le ventre vide, tu fermes.</p>${r ? `<p class="record">Ton record : ${pluriel(r, 'point')}</p><p class="rang">${R.RANGS[R.rangDe(r)][1]}</p>` : clients ? `<p class="record">Ton record : ${pluriel(clients, 'client')}. Place aux points !</p>` : ''}${q ? `<button class="action large" id="reprise">Reprendre à ${q.points ? pluriel(q.points, 'point') : pluriel(q.servis, 'client')}</button><button class="large" id="jouer">Nouvelle partie</button>` : '<button class="action large" id="jouer">Jouer</button>'}<button class="large" data-sortir>Retour</button>`);
 }
 export function lancer(etat = null) {
-  reveiller(); $('#carte').hidden = true; for (const k of cartes.values()) k.e.remove(); cartes.clear(); V.vider(); V.poserChef('service'); s = etat ?? R.creerPartie(); viesVues = 3; pause = false; cleBacs = dit = ''; aller('jeu'); musique({ humeur: 'service', pause: false });
+  reveiller(); $('#carte').hidden = true; for (const k of cartes.values()) k.e.remove(); cartes.clear(); V.vider(); V.poserChef('service'); s = etat ?? R.creerPartie(); viesVues = 3; record = R.lireRecord(coffre); battu = record > 0 && s.points > record; rang = R.rangDe(s.points); depuis = R.RANGS[rang][0]; pause = false; cleBacs = dit = ''; aller('jeu'); musique({ humeur: 'service', pause: false });
   V.montrerBacs(R.bacsA(s.servis)); poserBacs(); tete(); if (etat) { V.montrerPizza(s.pizza); s.fours.forEach((f, i) => f && V.replacer(i, f.recette)); for (const c of s.clients) { V.arriver(c.id, c.nom, c.place, true); commander(c); } if (s.pigeon) V.poserPigeon(); } else son.super();
 }
 function fin() {
-  aller('fin'); $('#guide').hidden = true; R.garderPartie(coffre, null); for (const k of cartes.values()) k.e.remove(); cartes.clear(); V.vider(); V.poserChef('fin'); const n = s.servis, avant = R.lireRecord(coffre), neuf = R.retenirRecord(coffre, n); neuf && avant ? son.fanfare() : son.super(); musique({ humeur: 'calme' });
+  aller('fin'); $('#guide').hidden = true; R.garderPartie(coffre, null); for (const k of cartes.values()) k.e.remove(); cartes.clear(); V.vider(); V.poserChef('fin'); const n = s.points, avant = record, neuf = R.retenirRecord(coffre, n); R.retenirRecord(coffre, s.servis, R.CLE_RECORD); neuf && avant ? son.fanfare() : son.super(); musique({ humeur: 'calme' });
   const d = s.dernier, a = composerAvis({ parti: true, recette: d.recette, secondes: d.secondes }, Math.random, d.nom, dernierAvis); dernierAvis = [...dernierAvis, a].slice(-20);
-  carte(`<h2>${neuf && avant ? 'Nouveau record !' : 'On ferme !'}</h2><p class="total">${n}</p><p>${n > 1 ? 'clients servis' : 'client servi'}</p>${s.piles ? `<p>${pluriel(s.piles, 'pizza')} sortie${s.piles > 1 ? 's' : ''} pile à temps</p>` : ''}${avant ? `<p class="record">${neuf ? `L’ancien record était de ${avant}.` : n === avant ? 'Tu égales ton record.' : `Ton record : ${avant}`}</p>` : ''}<div class="dernier"><h3><span>Avis Glouglou de ${d.nom}</span><span class="et" role="img" aria-label="1 étoile sur 5">★<i>★★★★</i></span></h3><p>«&nbsp;${a.texte}&nbsp;»</p></div><button class="action large" id="jouer">Rejouer</button><button class="large" data-sortir>Retour à l’accueil</button>`);
+  const g = R.rangDe(n), v = R.but(n, avant);
+  carte(`<h2>${neuf && avant ? 'Nouveau record !' : 'On ferme !'}</h2><p class="total">${nb(n)}</p><p class="rang">${R.RANGS[g][1]}</p><p>${pluriel(s.servis, 'client')} servi${s.servis > 1 ? 's' : ''}, ${nb(s.piles)} « Pile ! »</p>${avant ? `<p class="record">${neuf ? `L’ancien record était de ${nb(avant)}.` : n === avant ? 'Tu égales ton record.' : `Ton record : ${nb(avant)}`}</p>` : ''}${v ? `<p class="suite">Il te manquait <b>${pluriel(v.points - n, 'point')}</b> pour ${v.record ? 'égaler ton record' : `passer ${v.nom}`}.</p>` : ''}<div class="dernier"><h3><span>Avis Glouglou de ${d.nom}</span><span class="et" role="img" aria-label="1 étoile sur 5">★<i>★★★★</i></span></h3><p>«&nbsp;${a.texte}&nbsp;»</p></div><button class="action large" id="jouer">Rejouer</button><button class="large" data-sortir>Retour à l’accueil</button>`);
 }
 function arreter() { if (pause || phase !== 'jeu') return; pause = true; doigts.clear(); V.suivreDoigt(0, 0); R.garderPartie(coffre, s); musique({ pause: true }); carte('<h2>Pause</h2><p>Tu peux quitter : ta partie t’attendra ici.</p><button class="action large" id="reprendre">Continuer</button><button class="large" data-sortir>Quitter</button>'); }
 // De la partie Histoire, on ne lit que les réglages du son.

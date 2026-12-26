@@ -36,6 +36,13 @@ test('partie rapide : quittée, elle reprend ; abîmée, elle est ignorée ; l�
   assert.ok(R.retenirRecord(c, 7)); assert.ok(!R.retenirRecord(c, 5)); assert.equal(R.lireRecord(c), 7); assert.ok(Object.keys(c.o).every((k) => k.startsWith('o2bof.rapide')));
 });
 test('partie rapide : débutant, moyen et bon joueur tiennent de plus en plus longtemps', () => {
-  const m = (...a) => { const l = Array.from({ length: 24 }, (_, i) => jouer(i * 7 + 3, ...a)).sort((x, y) => x.servis - y.servis); return [l[12].servis, Math.round(l[12].t)]; }, d = m(1.2, 1.2, .08), n = m(.65, .7, .04), b = m(.38, .3, .01);
+  const m = (...a) => { const l = Array.from({ length: 24 }, (_, i) => jouer(i * 7 + 3, ...a)).sort((x, y) => x.servis - y.servis); return [l[12].servis, Math.round(l[12].t), ...[4, 12, 20].map((i) => l.map((x) => x.points).sort((x, y) => x - y)[i])]; }, d = m(1.2, 1.2, .08), n = m(.65, .7, .04), b = m(.38, .3, .01);
   if (process.env.VOIR) console.log({ debutant: d, moyen: n, bon: b }); assert.ok(d[0] >= 6 && d[1] >= 60, String(d)); assert.ok(n[0] > d[0] && n[1] < 300, String(n)); assert.ok(b[0] > n[0] && b[1] < 420, String(b));
 });
+test('points : recette, vitesse et « Pile ! », multipliés', () => { assert.equal(R.gain('margherita', 0, true, 1), 180); assert.equal(R.gain('margherita', 1, false, 1), 80); assert.equal(R.gain('napolitaine', .5, true, 3), (110 + 25 + 50) * 3); });
+test('points : cinq « Pile ! » montent le multiplicateur, une perte le baisse d’un cran', () => {
+  const s = R.creerPartie(); s.serie = 4; s.clients = [{ id: 1, nom: 'Léa', place: 0, recette: 'reine', attente: 0, patience: 30 }]; s.fours[0] = { recette: 'reine', t: 4, or: 4, brule: 7 }; const r = R.sortir(s, 0); assert.ok(r.monte); assert.equal(r.points, 200); assert.equal(s.points, 200); assert.equal(s.multi, 2);
+  s.multi = 3; faire(s, 'margherita'); jusqua(s, (x) => x.cramees); assert.equal(s.multi, 2); s.multi = 1; s.clients = [{ id: 9, nom: 'Léa', place: 0, recette: 'reine', attente: 99, patience: 30 }]; R.avancer(s, .05); assert.equal(s.multi, 1);
+});
+test('points : il y a toujours un but devant soi, rang ou record', () => { assert.deepEqual(R.but(0, 0), { points: R.RANGS[1][0], nom: R.RANGS[1][1] }); assert.ok(R.but(0, 400).record); assert.equal(R.but(500, 400).points, R.RANGS[1][0]); assert.equal(R.but(1e6, 5), null); });
+test('points : une partie commencée avant les points se reprend, le record de clients reste', () => { const c = coffre(), s = jusqua(R.creerPartie(), (x) => x.clients.length); for (const k of ['points', 'multi', 'multiMax']) delete s[k]; R.garderPartie(c, s); assert.equal(R.lirePartie(c).multi, 1); c.setItem(R.CLE_RECORD, '23'); R.retenirRecord(c, 900); assert.equal(R.lireRecord(c, R.CLE_RECORD), 23); assert.equal(R.lireRecord(c), 900); });

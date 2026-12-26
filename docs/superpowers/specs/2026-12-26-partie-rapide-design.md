@@ -5,3 +5,4 @@
 - Commence à un client et deux recettes ; olive, ananas, chorizo, poivron et anchois arrivent au fil des clients servis. Tout dépend du nombre de clients servis.
 - Quitter ne fait rien perdre : la partie en cours est gardée (`o2bof.rapide.encours`), le record aussi (`o2bof.rapide.service`). L'Histoire n'est jamais touchée.
 - Écarté : mini-jeux sans rapport avec le service, et rafale de défis de 5 secondes.
+- Points (1.21) : prix de la recette × 10, jusqu'à 50 de vitesse, 50 pour « Pile ! », le tout multiplié (×1 à ×5). Cinq « Pile ! » montent le multiplicateur, une pizza cramée ou un client parti le baissent d'un cran. Sept rangs, et toujours un but affiché : le prochain rang ou le record (`o2bof.rapide.points`). Le record de clients de la 1.20 est conservé.

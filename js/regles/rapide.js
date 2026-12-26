@@ -2,7 +2,7 @@
 // Rien n'est acheté ni gagné pour l'Histoire. L'état est du JSON simple : une partie quittée reprend où elle en était.
 import { RECETTES } from './recettes.js';
 import { CLIENTS } from './textes.js';
-export const VIES = 3, PLACES = 3, SERIE = 5, PILE = .8, REPIT = 1.4, CLE_RECORD = 'o2bof.rapide.service', CLE_PARTIE = 'o2bof.rapide.encours';
+export const VIES = 3, PLACES = 3, SERIE = 5, PILE = .8, REPIT = 1.4, CLE_RECORD = 'o2bof.rapide.service', CLE_POINTS = 'o2bof.rapide.points', CLE_PARTIE = 'o2bof.rapide.encours';
 // Les bacs arrivent au fil des clients servis ; une recette ne sort que si tous ses bacs sont là.
 export const BACS = [['tomate', 0], ['mozza', 0], ['basilic', 0], ['jambon', 0], ['champignon', 0], ['olive', 5], ['ananas', 9], ['chorizo', 14], ['poivron', 14], ['anchois', 20]];
 export const CARTE = ['margherita', 'reine', 'jardin', 'hawaienne', 'diavola', 'napolitaine'];
@@ -16,7 +16,16 @@ export const attente = (n) => n < 2 ? 1 : n < 6 ? 2 : PLACES;
 export const cuisson = (n) => { const or = Math.max(2.8, 4 - n * .035); return { or, brule: or + Math.max(2.2, 3.4 - n * .035) }; };
 const PIGEON = [16, 24], VOL = 2.4;
 
-export const creerPartie = () => ({ v: 1, t: 0, servis: 0, vies: VIES, serie: 0, id: 0, clients: [], pizza: [], fours: [null, null, null], prochaine: .5, recents: [], venus: [], tablee: null, pigeon: null, prochainPigeon: 14, piles: 0, cramees: 0, dernier: null, fini: false, ev: [] });
+// Les points : la recette (la plus chère rapporte le plus), la vitesse, et « Pile ! », le tout multiplié.
+// Cinq « Pile ! » font monter le multiplicateur ; une pizza cramée ou un client parti le fait redescendre d'un cran.
+export const MULTI = 5, BONUS_PILE = 50, BONUS_VITE = 50;
+export const gain = (recette, urgence, pile, multi) => (RECETTES[recette].prix * 10 + Math.round((1 - Math.min(1, urgence)) * BONUS_VITE / 5) * 5 + (pile ? BONUS_PILE : 0)) * multi;
+export const RANGS = [[0, 'Apprenti'], [800, 'Commis'], [2000, 'Pizzaiolo'], [4000, 'Maestro'], [8000, 'Patron'], [16000, 'Star'], [32000, 'Légende']];
+export const rangDe = (n) => RANGS.reduce((a, [seuil], i) => n >= seuil ? i : a, 0);
+// Le prochain but : le rang suivant ou le record, selon ce qui est le plus proche. null quand il ne reste plus que toi.
+export function but(points, record) { const l = RANGS.filter(([x]) => x > points).map(([x, nom]) => ({ points: x, nom })); if (record > points) l.push({ points: record, nom: 'Ton record', record: true }); return l.sort((a, b) => a.points - b.points)[0] ?? null; }
+
+export const creerPartie = () => ({ v: 1, t: 0, servis: 0, vies: VIES, serie: 0, points: 0, multi: 1, multiMax: 1, id: 0, clients: [], pizza: [], fours: [null, null, null], prochaine: .5, recents: [], venus: [], tablee: null, pigeon: null, prochainPigeon: 14, piles: 0, cramees: 0, dernier: null, fini: false, ev: [] });
 const un = (l, alea) => l[Math.min(l.length - 1, Math.floor(alea() * l.length))];
 const ensemble = (a, b) => a.length === b.length && a.every((i) => b.includes(i));
 // La recette que forme exactement la garniture posée, ou null.
@@ -45,12 +54,12 @@ export function avancer(s, dt, alea = Math.random) {
   if (s.fini || !(dt > 0)) return; dt = Math.min(dt, .1); s.t += dt;
   const libre = s.clients.length < (s.tablee ? PLACES : attente(s.servis));
   if ((s.prochaine -= dt * (s.clients.length ? 1 : 3)) <= 0 && libre) { arrive(s, alea); s.prochaine = s.tablee ? .5 : intervalle(s.servis) * (.85 + .3 * alea()); }
-  for (const c of [...s.clients]) if ((c.attente += dt) > c.patience) { s.clients.splice(s.clients.indexOf(c), 1); s.vies--; s.dernier = { nom: c.nom, recette: c.recette, secondes: Math.round(c.attente) }; s.ev.push({ type: 'parti', c }); if (s.vies <= 0) { s.fini = true; s.ev.push({ type: 'fin' }); return; } }
+  for (const c of [...s.clients]) if ((c.attente += dt) > c.patience) { s.clients.splice(s.clients.indexOf(c), 1); s.vies--; s.multi = Math.max(1, s.multi - 1); s.dernier = { nom: c.nom, recette: c.recette, secondes: Math.round(c.attente) }; s.ev.push({ type: 'parti', c }); if (s.vies <= 0) { s.fini = true; s.ev.push({ type: 'fin' }); return; } }
   s.fours.forEach((f, i) => {
     if (!f) return; const avant = f.t; f.t += dt;
     if (avant < f.or && f.t >= f.or) s.ev.push({ type: 'doree', four: i });
     if (avant < f.brule && f.t >= f.brule) s.ev.push({ type: 'fume', four: i });
-    if (f.t >= f.brule + REPIT) { s.fours[i] = null; s.cramees++; s.serie = 0; s.ev.push({ type: 'cramee', four: i }); }
+    if (f.t >= f.brule + REPIT) { s.fours[i] = null; s.cramees++; s.serie = 0; s.multi = Math.max(1, s.multi - 1); s.ev.push({ type: 'cramee', four: i }); }
   });
   if (s.pigeon) { if ((s.pigeon.reste -= dt) <= 0) { const vole = s.pizza.length ? s.pizza.pop() : null; s.pigeon = null; s.ev.push({ type: 'vole', ingredient: vole }); } }
   else if (s.servis >= 7 && (s.prochainPigeon -= dt) <= 0 && s.pizza.length) { s.pigeon = { reste: VOL }; s.prochainPigeon = PIGEON[0] + (PIGEON[1] - PIGEON[0]) * alea(); s.ev.push({ type: 'pigeon' }); }
@@ -73,21 +82,21 @@ export function sortir(s, i) {
   const f = s.fours[i]; if (!f || s.fini) return null; if (f.t < f.or) return { crue: true };
   s.fours[i] = null; const c = s.clients.filter((x) => x.recette === f.recette).sort((a, b) => urgence(b) - urgence(a))[0];
   if (!c) return { recette: f.recette, client: null };
-  const pile = f.t - f.or <= PILE, avant = bacsA(s.servis).length; s.clients.splice(s.clients.indexOf(c), 1); s.servis++; let cadeau = null;
-  if (pile) { s.piles++; if (++s.serie >= SERIE) { s.serie = 0; if (s.vies < VIES) { s.vies++; cadeau = 'vie'; } else { cadeau = 'cafe'; for (const x of s.clients) x.attente *= .3; } } }
+  const pile = f.t - f.or <= PILE, points = gain(f.recette, urgence(c), pile, s.multi), avant = bacsA(s.servis).length; s.clients.splice(s.clients.indexOf(c), 1); s.servis++; s.points += points; let cadeau = null, monte = false;
+  if (pile) { s.piles++; if (++s.serie >= SERIE) { s.serie = 0; if (s.multi < MULTI) { s.multi++; s.multiMax = Math.max(s.multiMax, s.multi); monte = true; } if (s.vies < VIES) { s.vies++; cadeau = 'vie'; } else { cadeau = 'cafe'; for (const x of s.clients) x.attente *= .3; } } }
   const neufs = bacsA(s.servis).slice(avant); if (s.servis % 12 === 0) s.tablee = { recette: un(carteA(s.servis), Math.random), reste: PLACES };
-  return { recette: f.recette, client: c, pile, cadeau, neufs, tablee: s.tablee };
+  return { recette: f.recette, client: c, pile, points, monte, cadeau, neufs, tablee: s.tablee };
 }
 
 const lire = (coffre, cle) => { try { return coffre.getItem(cle); } catch { return null; } };
-export function lireRecord(coffre) { const n = Math.floor(+lire(coffre, CLE_RECORD)); return n > 0 ? n : 0; }
-export function retenirRecord(coffre, n) { if (n <= lireRecord(coffre)) return false; try { coffre.setItem(CLE_RECORD, n); } catch { /* navigation privée */ } return true; }
+export function lireRecord(coffre, cle = CLE_POINTS) { const n = Math.floor(+lire(coffre, cle)); return n > 0 ? n : 0; }
+export function retenirRecord(coffre, n, cle = CLE_POINTS) { if (n <= lireRecord(coffre, cle)) return false; try { coffre.setItem(cle, n); } catch { /* navigation privée */ } return true; }
 export function garderPartie(coffre, s) { try { if (!s || s.fini || !s.t) coffre.removeItem(CLE_PARTIE); else coffre.setItem(CLE_PARTIE, JSON.stringify({ ...s, ev: [] })); } catch { /* navigation privée */ } }
 export function lirePartie(coffre) {
   try {
     const s = JSON.parse(lire(coffre, CLE_PARTIE)), n = Number.isFinite; if (s?.v !== 1 || s.fini || !(s.vies > 0) || ![s.t, s.servis, s.serie, s.id, s.prochaine, s.prochainPigeon].every(n)) return null;
     if (!Array.isArray(s.clients) || !Array.isArray(s.fours) || s.fours.length !== 3 || !Array.isArray(s.pizza) || !Array.isArray(s.recents) || !Array.isArray(s.venus)) return null;
     if (!s.clients.every((c) => CARTE.includes(c?.recette) && CLIENTS.includes(c.nom) && [0, 1, 2].includes(c.place) && n(c.attente) && n(c.patience)) || !s.fours.every((f) => !f || (CARTE.includes(f.recette) && [f.t, f.or, f.brule].every(n))) || !s.pizza.every((i) => BACS.some(([b]) => b === i))) return null;
-    return { ...creerPartie(), ...s, ev: [] };
+    const t = { ...creerPartie(), ...s, ev: [] }; return [t.points, t.multi, t.multiMax].every(n) && t.multi >= 1 && t.multi <= MULTI ? t : null;
   } catch { return null; }
 }
