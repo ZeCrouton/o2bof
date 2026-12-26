@@ -1,6 +1,7 @@
 // Défis du jour, trophées et cadeaux.
 import { rang } from './vehicules.js';
 import { RECETTES, DE_BASE } from './recettes.js';
+import { auComplet } from './boutique.js';
 import { RUBRIQUES, OBJETS } from './deco.js';
 export const totauxNeufs = () => ({ jours: 0, avis: 0, pizzas: 0, parfaites: 0, livrees: 0, gains: 0, defis: 0, faux: 0, critiques: 0, sansDepart: 0, meilleur: 0, serie: 0 });
 
@@ -58,11 +59,13 @@ export const TROPHEES = {
   bronze: t('Pilote de bronze', 'Marque 900 points dans la descente', 900, (e) => e.descente.record, 'tete.pilote'),
   argent: t('Pilote d’argent', 'Marque 1 600 points dans la descente', 1600, (e) => e.descente.record, 'motif.brasier'),
   or: t('Pilote d’or', 'Marque 2 300 points dans la descente', 2300, (e) => e.descente.record, 'objets.foin'),
+  outille: t('Roulotte tout équipée', 'Achète tout le matériel de la roulotte', 1, (e) => +auComplet(e, 1), 'objets.moulin'),
+  equipe: t('Petit camion tout équipé', 'Achète tout le matériel du petit camion', 1, (e) => +auComplet(e, 2), 'objets.pise'),
   luxe: t('Le grand luxe', 'Achète le camion de luxe', 7, (e) => rang(e), 'objets.licorne'),
 };
 // Un trophée qui dévoilerait une évolution du jeu reste secret jusqu'à ce que le joueur l'ait découverte.
 const pente = (e) => e.descente.record > 0;
-const SECRETS = { bronze: pente, argent: pente, or: pente, livreur: (e) => e.livreurs.length, facteur: (e) => e.livreurs.length, luxe: (e) => rang(e) >= 4, critique: (e) => e.jour >= 4, detective: (e) => e.jour >= 4 };
+const SECRETS = { equipe: (e) => rang(e) >= 2, bronze: pente, argent: pente, or: pente, livreur: (e) => e.livreurs.length, facteur: (e) => e.livreurs.length, luxe: (e) => rang(e) >= 4, critique: (e) => e.jour >= 4, detective: (e) => e.jour >= 4 };
 export const secret = (etat, id) => !etat.trophees.includes(id) && !!SECRETS[id] && !SECRETS[id](etat);
 // Les lots de la descente : on sait qu'il y en a un, jamais lequel.
 export const RESERVES = new Set(['tete.pilote', 'motif.brasier', 'objets.foin']);

@@ -123,7 +123,8 @@ export function frotter(x, z, force) {
 export const proprete = () => taches.length ? taches.filter((t) => t.reste <= 0).length / taches.length : 1;
 
 // Ce que la boutique change dans l'atelier.
-let materiel, vuMateriel = '';
+let materiel, vuMateriel = '', bocal, radio;
+export const tinter = () => { if (bocal) bocal.t = 0; };
 export function equiper(ameliorations) {
   const a = (x) => ameliorations.includes(x); robot.visible = a('robot'); four.scale.setScalar(a('grandfour') ? 1.16 : 1);
   const cle = ameliorations.join(); if (cle === vuMateriel) return; vuMateriel = cle; if (materiel) materiel.forEach(detruire); materiel = [];
@@ -135,13 +136,21 @@ export function equiper(ameliorations) {
   if (a('bruleur')) { const p = groupe(-1.72, 0, .75, f); cylindre(.26, .28, .75, '#2f86e0', 0, .42, 0, p); boule(.26, '#2f86e0', 0, .8, 0, p).scale.y = .13; cylindre(.06, .06, .16, '#c9cdd8', 0, .96, 0, p); tore(.13, .025, '#c9cdd8', 0, 1.06, 0, p).rotation.x = Math.PI / 2; const t = tore(.42, .03, '#ff7a1f', .4, .75, 0, p, Math.PI); t.rotation.z = Math.PI; }
   if (a('isolation')) { for (const [y, r] of [[1.42, 1.41], [1.95, 1.2], [2.35, .87]]) { const t = tore(r, .05, '#d9dbe4', 0, y, -.1, f); t.rotation.x = Math.PI / 2; } }
   if (a('rotatif')) { const t = tore(1, .07, '#e0a43a', 0, 1.2, 1.34, f, Math.PI); cylindre(1.02, 1.02, .05, '#e0a43a', 0, 1.2, 1.55, f, 32); cylindre(.17, .17, .1, '#e0a43a', 1.28, .75, 1.26, f).rotation.x = Math.PI / 2; for (let i = 0; i < 6; i++) boite(.07, .46, .08, '#b97f22', 1.28, .75, 1.26, f, .01).rotation.z = i * Math.PI / 6; }
+  if (a('pelle')) { const p = groupe(-1.38, 0, 1.75, f); p.rotation.set(-.2, .15, .06); cylindre(.04, .04, 1.9, '#a5763f', 0, 1, 0, p, 8); boule(.06, '#a5763f', 0, .06, 0, p); boite(.13, .24, .06, '#a5763f', 0, 1.95, 0, p, .02); boite(.72, .74, .04, '#d9dbe4', 0, 2.38, 0, p, .02); for (const q of [-.2, 0, .2]) boite(.05, .4, .045, '#9aa3b5', q, 2.42, 0, p, .02); }
+  if (a('bacs')) { const p = groupe(TX, Y, TZ - 1.03, g); boite(1.06, .16, .4, '#c9cdd8', 0, .06, 0, p, .03); ['#ffd45c', '#2e3326', '#c0301f', '#e8d6bd'].forEach((c, i) => { const x = -.375 + i * .25; boite(.2, .03, .3, '#8a93a8', x, .135, 0, p, .01); for (let k = 0; k < 7; k++) boule(.055, c, x + (k % 2 - .5) * .09, .15 + (k % 3) * .012, -.1 + Math.floor(k / 2) * .065, p).scale.y = .035; }); }
   for (const x of materiel) if (x.children.length) fondre(x);
+  // Ceux qui bougent : le bocal et sa pièce, la radio et ses notes.
+  bocal = radio = null;
+  if (a('bocal')) { const p = groupe(TX + 1.33, Y, TZ - .3), c = groupe(0, 0, 0, p); for (let i = 0; i < 16; i++) { const m = cylindre(.075, .075, .025, i % 3 ? '#ffc93a' : '#e0a92e', Math.cos(i * 2.4) * .1, .05 + i * .017, Math.sin(i * 2.4) * .1, c, 12); m.rotation.set(Math.sin(i) * .5, 0, Math.cos(i) * .5); } tore(.2, .025, '#8a5a34', 0, .56, 0, c).rotation.x = Math.PI / 2; const e = boite(.26, .16, .02, '#fff6ea', 0, .3, .235, c, .005); e.rotation.z = -.06; boite(.14, .035, .025, '#e8343f', 0, .3, .24, c, .005).rotation.z = -.06; fondre(c); const v = cylindre(.23, .21, .54, new THREE.MeshLambertMaterial({ color: '#cfeefb', transparent: true, opacity: .38, depthWrite: false }), 0, .28, 0, p, 20); v.castShadow = false; const piece1 = cylindre(.1, .1, .03, '#ffc93a', 0, 1.4, 0, p, 16); piece1.visible = false; bocal = { g: p, piece: piece1, t: 9 }; materiel.push(p); }
+  if (a('radio')) { const p = groupe(-2.45, 0, -.95), c = groupe(0, 0, 0, p); boite(.85, .62, .5, '#c98d4e', 0, .34, 0, c, .04); for (const y of [.2, .46]) boite(.87, .04, .52, '#8a5a34', 0, y, 0, c, .01); const r = groupe(0, .66, 0, p); boite(1.05, .66, .36, '#27a095', 0, .34, 0, r, .12); boite(.96, .06, .38, '#fff6ea', 0, .6, 0, r, .02); for (const q of [-1, 1]) { cylindre(.2, .2, .05, '#fff6ea', q * .3, .3, .18, r, 20).rotation.x = Math.PI / 2; cylindre(.14, .14, .06, '#2b2640', q * .3, .3, .185, r, 20).rotation.x = Math.PI / 2; } boite(.16, .1, .03, '#ffc93a', 0, .42, .18, r, .01); boule(.04, '#e8343f', 0, .24, .2, r); cylindre(.015, .015, .75, '#c9cdd8', .42, .98, -.08, r, 6).rotation.z = -.35; fondre(c); fondre(r); const notes = [0, 1].map((i) => { const n = groupe(0, 0, 0, p), k = ['#ffc93a', '#f57fae'][i]; boule(.1, k, 0, 0, 0, n).scale.y = .075; boite(.03, .34, .03, k, .08, .17, 0, n, .01); boite(.15, .05, .03, k, .14, .33, 0, n, .01).rotation.z = -.4; fondre(n); n.children[0].castShadow = false; return n; }); radio = { r, notes }; materiel.push(p); }
 }
 
 export const reglerFeu = (x) => { feu = x; };
 export function animer(dt, s) {
   if (crasse?.visible) crasse.userData.mouches.forEach((m, i) => { const a = s * (2.1 + i * .4) + i * 1.7; m.position.set(Math.cos(a) * (1.3 + Math.sin(a * 3.1) * .12), .3 + Math.sin(a * 2.3) * .12, .1 + Math.sin(a) * 1.05); m.rotation.y = -a; });
   if (robot.visible) { const x = TX + .1 + Math.sin(s * .55) * 1.5, v = Math.cos(s * .55); robot.position.set(x, 0, TZ + 1.8 + Math.sin(s * 1.7) * .16); robot.rotation.y += (Math.max(-1, Math.min(1, v * 3)) * 1.25 - robot.rotation.y) * Math.min(1, dt * 5); }
+  if (bocal && bocal.t < 1.1) { const u = bocal.t += dt, vu = u < .5; bocal.piece.visible = vu; bocal.piece.position.y = 1.7 - 5 * u * u; bocal.piece.rotation.x = u * 16; const k = vu ? 0 : Math.sin((u - .5) * 28) * Math.max(0, 1.1 - u) * .3; bocal.g.rotation.z = k; }
+  if (radio) { const b = Math.abs(Math.sin(s * 5)); radio.r.scale.set(1 + b * .03, 1 - b * .05, 1); radio.r.rotation.z = Math.sin(s * 5) * .025; radio.notes.forEach((n, i) => { const u = (s * .42 + i / 2) % 1; n.position.set((i ? .4 : -.35) + Math.sin(u * 6 + i) * .16, 1.55 + u * 1.15, .1); n.rotation.z = Math.sin(u * 8) * .3; n.scale.setScalar(Math.sin(u * Math.PI)); }); }
   flammes.forEach((f, i) => { const k = feu * (1.25 + Math.sin(s * 11 + i * 2) * .3); f.scale.set(.6 + feu * .6, Math.max(.02, k), .6); f.visible = feu > .03; });
   bouche.material.color.setRGB(.03 + feu * .3, .012 + feu * .06, .008);
   fumee.forEach((f, i) => { const u = (s * .3 + i / 5) % 1; f.position.set(Math.sin(u * 5) * .2, 3.6 + u * 2, -.4); f.scale.setScalar((.15 + u * .22) * (.6 + feu)); f.material.opacity = .65 * (1 - u) * Math.min(1, feu * 2); });

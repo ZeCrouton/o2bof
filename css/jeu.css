@@ -176,3 +176,4 @@ body:is([data-phase=terrasse],[data-phase=descente]) #note{display:none}#horloge
 .ticket.curieux:not(.presse):not(.au-four){background:#e6f7b0}
 #terrasse .metres{position:absolute;right:calc(14px + var(--sr));top:calc(66px + var(--st));font:400 46px/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:7px var(--encre);paint-order:stroke fill}
 #terrasse .metres{font-size:64px}#terrasse .metres small{font-size:30px}#terrasse .metres.saut{animation:saut .3s ease-out}@keyframes saut{40%{transform:scale(1.5)}}
+.tampons{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:9px}.tampons i{aspect-ratio:1;border-radius:50%;border:2px dashed var(--ombre)}.tampons i.eu{border:0;background:var(--rouge)}

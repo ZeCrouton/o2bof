@@ -5,7 +5,7 @@ import { cloturer, phaseSuivante, premierePhase } from '../js/regles/journee.js'
 import { envoyer } from '../js/regles/livraison.js'; import { etatCuisson } from '../js/regles/cuisson.js'; import { RUBRIQUES, OBJETS } from '../js/regles/deco.js'; import { NOMS } from '../js/regles/voix.js';
 const e = (a = [], o) => ({ ...etatNeuf(), ameliorations: a, ...o }), graine = (n) => () => (n = (n * 16807) % 2147483647) / 2147483647, service = (a, o, alea = () => .5) => S.creerService(e(a, o), { pates: 9, chaleur: 1 }, alea);
 const passer = (s, t) => { for (let i = 0; i < t * 20; i++) S.avancer(s, .05); };
-test('15 équipements, du moins cher au plus cher, chacun expliqué', () => { const l = Object.values(ARTICLES); assert.equal(l.length, 15); l.forEach((a, i) => { assert.ok(a.nom && a.effet.length > 15); if (i) assert.ok(a.prix >= l[i - 1].prix, a.nom); }); });
+test('22 équipements, du moins cher au plus cher, chacun expliqué', () => { const l = Object.values(ARTICLES); assert.equal(l.length, 22); l.forEach((a, i) => { assert.ok(a.nom && a.effet.length > 15); if (i) assert.ok(a.prix >= l[i - 1].prix, a.nom); }); });
 test('certains attendent le bon camion ou la bonne équipe', () => {
   const x = e([], { argent: 1e5 }); assert.equal(ouvert(x, 'cafe'), false); assert.equal(acheter(x, 'cafe'), false); assert.equal(acheter(x, 'petrin'), true); x.vehicule = 'camion'; assert.equal(acheter(x, 'cafe'), true);
   assert.equal(acheter(x, 'sacs'), false); x.livreurs = ['velo']; assert.equal(acheter(x, 'sacs'), true); assert.equal(acheter(x, 'oreillette'), false); x.associe = { poste: 'four', xp: {} }; assert.equal(acheter(x, 'oreillette'), true); assert.equal(acheter(x, 'rotatif'), false); x.vehicule = 'luxe'; assert.equal(acheter(x, 'rotatif'), true);
@@ -28,7 +28,7 @@ test('musique : réglage gardé, activée par défaut', () => { const l = (o) =>
 test('au moins 90 cosmétiques à acheter', () => { const n = [...Object.values(RUBRIQUES).flatMap((r) => Object.values(r.modeles)), ...Object.values(OBJETS)].filter((x) => x.prix && x.prix < Infinity).length; assert.ok(n >= 90, String(n)); });
 test('rien ne dévoile la suite : matériel, livreurs, trophées', async () => {
   const { visible } = await import('../js/regles/boutique.js'), { secret, TROPHEES } = await import('../js/regles/succes.js');
-  const x = e([]), vus = Object.keys(ARTICLES).filter((i) => visible(x, i)); assert.ok(vus.length === 8); for (const i of vus) assert.ok(!/associé|Mr\.N|livreur|camion/i.test(ARTICLES[i].effet), i);
+  const x = e([]), vus = Object.keys(ARTICLES).filter((i) => visible(x, i)); assert.ok(vus.length === 11); for (const i of vus) assert.ok(!/associé|Mr\.N|livreur|camion/i.test(ARTICLES[i].effet), i);
   for (const t of ['livreur', 'facteur', 'luxe', 'critique', 'detective']) assert.equal(secret(x, t), true, t); for (const [i, t] of Object.entries(TROPHEES)) if (!secret(x, i)) assert.ok(!/associé|Mr\.N|livre |camion|critique|faux/i.test(t.texte), i);
   x.trophees = ['luxe']; assert.equal(secret(x, 'luxe'), false); x.vehicule = 'camion'; x.ameliorations = ['oreillette']; assert.equal(visible(x, 'oreillette'), true); assert.equal(visible(x, 'sacs'), false); assert.equal(visible(x, 'vitrine'), false);
 });

@@ -3,8 +3,11 @@ import { VEHICULES, rang } from './vehicules.js';
 export const ARTICLES = {
   parasol: { nom: 'Parasol', prix: 120, effet: 'À l’ombre, les clients patientent 20 % de plus.' },
   combine: { nom: 'Téléphone sans fil', prix: 140, effet: 'Il sonne 15 secondes au lieu de 10 : tu rates moins d’appels.' },
+  bocal: { nom: 'Bocal à pourboires', prix: 150, effet: 'Tous les 5 avis 5 étoiles, les clients y glissent 10 €.' },
   rouleau: { nom: 'Rouleau en marbre', prix: 160, effet: 'La pâte se déchire moins vite, et un pâton parfaitement abaissé donne 6 pâtes au lieu de 5.' },
   robot: { nom: 'Robot laveur', prix: 180, effet: 'Il fait le ménage à ta place, tous les soirs.' },
+  pelle: { nom: 'Grande pelle', prix: 220, effet: 'Elle rattrape la première pizza cramée de la journée : elle ressort bien cuite.' },
+  bacs: { nom: 'Bacs à ingrédients', prix: 240, effet: 'Tout est sous la main : le premier ingrédient oublié de la journée est pardonné.' },
   grandfour: { nom: 'Grand four', prix: 260, effet: 'Une place de plus au four, et de plus grandes pizzas : +2 € chacune.' },
   enseigne: { nom: 'Guirlande lumineuse', prix: 280, effet: '2 € de pourboire en plus par pizza parfaite.' },
   petrin: { nom: 'Presse à pâtons', prix: 320, effet: '3 pâtes prêtes de plus à l’ouverture. Abaisser prend 5 secondes au lieu de 8 et donne 4 pâtes au lieu de 3.' },
@@ -13,6 +16,10 @@ export const ARTICLES = {
   frigo: { nom: 'Grand frigo', prix: 750, rang: 2, effet: 'Tu achètes en gros : 1,50 € d’ingrédients par pizza au lieu de 2,50 €.' },
   sacs: { nom: 'Grands sacs isothermes', prix: 850, rang: 2, avec: 'livreur', effet: 'Chaque livreur emporte 3 boîtes au lieu de 2, et une pizza livrée chaude rapporte 3 € de plus.' },
   oreillette: { nom: 'Oreillette', prix: 900, rang: 2, avec: 'associe', effet: 'Tu guides Mr.N à distance : moitié moins de gaffes, et il apprend deux fois plus vite.' },
+  chauffe: { nom: 'Chauffe-boîtes', prix: 900, rang: 2, avec: 'livreur', effet: 'Les boîtes restent bien chaudes : les clients livrés patientent moitié plus longtemps.' },
+  boissons: { nom: 'Frigo à boissons', prix: 1000, rang: 2, effet: 'Au comptoir, un client sur deux prend un soda : +2 €.' },
+  radio: { nom: 'Vieille radio', prix: 1100, rang: 2, effet: 'La file se dandine en attendant : elle patiente 15 % de plus.' },
+  fidelite: { nom: 'Carte de fidélité', prix: 1200, rang: 2, effet: 'Un tampon par pizza vendue. Toutes les 10 pizzas : +15 €. Les tampons se gardent d’un jour à l’autre.' },
   cafe: { nom: 'Machine à café', prix: 1300, rang: 2, effet: 'Quand l’attente s’allonge, un client du comptoir prend un café : +2 €, et il patiente 8 secondes de plus.' },
   vitrine: { nom: 'Vitrine à desserts', prix: 2400, rang: 4, effet: 'Au comptoir, un client content sur trois prend un tiramisu : +6 €.' },
   rotatif: { nom: 'Four rotatif', prix: 6000, rang: 7, effet: 'La sole tourne : tout cuit 20 % plus vite, et chaque pizza rapporte 3 € de plus.' },
@@ -26,6 +33,8 @@ export function manque(etat, id) {
   return null;
 }
 export const ouvert = (etat, id) => Object.hasOwn(ARTICLES, id) && !manque(etat, id);
+// Le matériel propre à un véhicule est-il au complet ?
+export const auComplet = (etat, r) => Object.keys(ARTICLES).filter((id) => (ARTICLES[id].rang ?? 1) === r && !etat.ameliorations.includes(id)).length === 0;
 // On ne montre que ce qui est accessible : la suite reste une surprise.
 export const visible = (etat, id) => etat.ameliorations.includes(id) || ouvert(etat, id);
 export function acheter(etat, id) {

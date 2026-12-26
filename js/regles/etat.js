@@ -10,7 +10,7 @@ import { SPECIALES } from './speciales.js';
 import { terrasseNeuve, lireTerrasse } from './lancer.js';
 import { showNeuf, lireShow, lireShowDuMatin } from './show.js';
 import { descenteNeuve, lireDescente } from './descente.js';
-export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, musique: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null, speciale: null, terrasse: terrasseNeuve(), descente: descenteNeuve(), show: showNeuf() });
+export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, musique: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null, speciale: null, tampons: 0, terrasse: terrasseNeuve(), descente: descenteNeuve(), show: showNeuf() });
 
 const nombre = (x, defaut, min) => Number.isFinite(x) && x >= min ? x : defaut;
 const liste = (x, garde) => Array.isArray(x) ? x.filter(garde) : [];
@@ -60,6 +60,7 @@ function analyser(texte) {
       trophees: [...new Set(liste(e.trophees, (x) => typeof x === 'string' && Object.hasOwn(TROPHEES, x)))],
       cadeau: { date: typeof e.cadeau?.date === 'string' ? e.cadeau.date : '', n: Math.floor(nombre(e.cadeau?.n, 0, 0)) },
       derniers: liste(e.derniers, (x) => typeof x === 'string' && Object.hasOwn(IMPREVUS, x)).slice(-3),
+      tampons: Math.min(9, Math.floor(nombre(e.tampons, 0, 0))),
       matin: lireMatin(e.matin),
       terrasse: lireTerrasse(e.terrasse),
       descente: lireDescente(e.descente),

@@ -82,6 +82,8 @@ function ecouter() {
   for (const e of service.evenements.splice(0)) {
     if (e.type === 'sortie') { montrerSortie(e.place, e.client, e.resultat); if (e.gaffe) gaffe('four', 'gaffeFour'); else { reagir('associe', 'sortie'); if (Math.random() < .4) dire('four'); } }
     else if (e.type === 'cafe') { son.cafe(); toast('Un café pour patienter : +2 €'); }
+    else if (e.type === 'bocal') { A.tinter(); apres(.5, son.cafe); apres(1.1, () => toast('Le bocal est plein : +10 € !', 'bien')); }
+    else if (e.type === 'fidelite') apres(1.4, () => { son.caisse(); toast('Carte de fidélité pleine : +15 €', 'bien'); });
     else if (e.type === 'pate') { son.pose(); if (e.gaffe) gaffe('pate', 'gaffePate'); else if (Math.random() < .3) dire('pate'); }
     else if (e.type === 'livree') { son.caisse(); toast(`${LIVREURS[e.livreur].nom} a livré ! +${euros(e.resultat.vente)}${e.resultat.secouee ? ' (secouée…)' : ''}`, e.resultat.avis.note === 5 ? 'bien' : e.resultat.avis.note < 4 ? 'mal' : ''); }
     else if (e.type === 'retour') son.touche();
@@ -310,10 +312,12 @@ function sortirPizza(i) {
 }
 function montrerSortie(i, idClient, r) {
   A.auFour(i, null);
-  if (r.prete) { son.pose(); if (!boiteVue) { boiteVue = true; toast('En boîte ! Choisis qui livre.', 'bien'); } return; }
+  const sauve = r.pelle ? 'Rattrapée à la grande pelle !' : r.oubli ? `${INGREDIENTS[r.oubli][0]} : l’oubli est rattrapé grâce aux bacs !` : '';
+  if (r.prete) { son.pose(); if (sauve) { boiteVue = true; return toast(sauve, 'bien'); } if (!boiteVue) { boiteVue = true; toast('En boîte ! Choisis qui livre.', 'bien'); } return; }
   if (r.perdue) { son.rate(); return toast('Le client est parti. Pizza perdue.', 'mal'); }
   congedier(idClient, r.avis.note >= 4); r.avis.note === 5 ? son.super() : son.bof(); son.caisse();
-  const quoi = r.erreurs ? 'Mauvaise garniture' : { crue: 'Pas assez cuite', parfaite: r.avis.note === 5 ? 'Parfaite !' : 'Bien cuite', cramee: 'Cramée' }[r.cuisson]; toast(`${quoi} +${euros(r.vente)}${r.dessert ? ', tiramisu compris' : ''}`, r.avis.note === 5 ? 'bien' : r.avis.note < 4 ? 'mal' : '');
+  if (sauve) return toast(`${sauve} +${euros(r.vente)}`, 'bien');
+  const quoi = r.erreurs ? 'Mauvaise garniture' : { crue: 'Pas assez cuite', parfaite: r.avis.note === 5 ? 'Parfaite !' : 'Bien cuite', cramee: 'Cramée' }[r.cuisson]; toast(`${quoi} +${euros(r.vente)}${r.dessert && r.soda ? ', tiramisu et soda compris' : r.dessert ? ', tiramisu compris' : r.soda ? ', soda compris' : ''}`, r.avis.note === 5 ? 'bien' : r.avis.note < 4 ? 'mal' : '');
 }
 
 // --- 4. Le ménage ---
@@ -343,6 +347,7 @@ function afficherSoir(jour, b, s) {
   dernierSoir = [jour, b, s]; photo(); const enquete = b.signalements ?? 0, m = moyenne(etat.avis);
   voile(`<h2>Jour ${jour} terminé</h2>${b.descente === 'prete' ? `<div class="encart descente"><h3>Le frein a lâché !</h3><p>${etat.descente.record ? 'Et c’est reparti ! Tout le quartier est aux fenêtres.' : 'Le camion part tout seul dans la pente… avec toi sur le toit !'}</p>${etat.descente.record ? `<b>Ton record : ${points(etat.descente.record)}</b>` : ''}<button class="action large" data-a="descente">Accroche-toi !</button></div>` : !b.descente && terrasseOuverte(etat, jour) ? `<div class="encart terrasse"><h3>La terrasse a encore faim !</h3><p>${etat.terrasse.jour ? 'Lance les dernières pizzas aux clients et ramasse les pourboires.' : 'Des clients s’attardent dehors. Le plus rapide, c’est de leur lancer les pizzas…'}</p>${etat.terrasse.record ? `<b>Ton record : ${points(etat.terrasse.record)}</b>` : ''}<button class="action large" data-a="terrasse">Lancer les pizzas</button></div>` : ''}<table class="compte"><tr><td>${s.ventes} pizza${s.ventes > 1 ? 's' : ''} vendue${s.ventes > 1 ? 's' : ''}</td><td>${euros(b.recette)}</td></tr><tr><td>Ingrédients</td><td>−${euros(b.ingredients)}</td></tr><tr><td>Emplacement</td><td>−${euros(b.emplacement)}</td></tr>${(b.extras ?? []).map((x) => `<tr class="${x.montant < 0 ? 'moins' : 'plus'}"><td>${x.nom}</td><td>${x.montant < 0 ? '−' : '+'}${euros(Math.abs(x.montant))}</td></tr>`).join('')}<tr class="total"><td>${b.net >= 0 ? 'Bénéfice' : 'Perte'}</td><td>${euros(b.net)}</td></tr></table>
     ${b.defi && !b.defi.reussi ? `<p class="rate">Défi raté : ${b.defi.texte}${b.defi.but > 1 ? ` (${b.defi.valeur}/${b.defi.but})` : ''}</p>` : ''}${b.critique ? `<div class="encart imprevu"><h3>L’inconnu était le critique</h3><p>Il t’a mis ${b.critique} étoile${b.critique > 1 ? 's' : ''}, et son avis compte cinq fois.</p></div>` : ''}${b.trophees?.length ? `<div class="encart trophee"><h3>${b.trophees.length > 1 ? `${b.trophees.length} trophées gagnés` : 'Trophée gagné'}</h3>${b.trophees.map((id) => `<p class="ligne"><b>${TROPHEES[id].nom}</b><span>${recompense(TROPHEES[id].gain)}</span></p>`).join('')}</div>` : ''}
+    ${b.tampons !== undefined ? `<div class="encart"><h3>Carte de fidélité</h3><p>${b.tampons ? `${b.tampons} tampon${b.tampons > 1 ? 's' : ''} sur 10 : encore ${10 - b.tampons} pizza${b.tampons < 9 ? 's' : ''} pour gagner 15 €.` : 'Une nouvelle carte commence demain.'}</p><div class="tampons" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < b.tampons ? 'eu' : ''}"></i>`).join('')}</div></div>` : ''}
     ${b.special ? `<div class="encart special"><h3>${b.special.nom} : ${b.special.gagne ? 'gagné !' : 'raté'}</h3><p>${b.special.mot}</p>${b.special.tablier ? `<b>Un tablier rien que pour toi : « ${TOUTES.tablier.modeles[b.special.tablier].nom} ». Retrouve-le dans la boutique.</b>` : ''}</div>` : ''}
     ${b.sale ? '<div class="encart sale"><h3>Table laissée sale</h3><p>Demain, chaque client au comptoir te retirera une étoile.</p></div>' : ''}
     <h2 class="glou">Avis Glouglou <span>${noteFr(m)} ${m === null ? '' : etoiles(Math.round(m))}</span></h2>${duJour.some((a) => a.note < 5) ? '<p class="note">Réponds aux avis pour remonter ta moyenne : elle attire les clients et débloque les camions.</p>' : ''}${enquete ? `<p class="note">Deux faux avis se cachent ici. Il te reste ${enquete} signalement${enquete > 1 ? 's' : ''}.</p>` : ''}${duJour.length ? `<ul>${duJour.map((a, i) => [a, i]).sort((x, y) => b.signalements === undefined ? 0 : x[0].note - y[0].note).map(([a, i]) => avisHtml(a, i, enquete)).join('')}</ul>` : '<p>Aucun avis aujourd’hui.</p>'}<button class="action large colle" data-a="suite">Aller à la boutique</button>`, true); hud();
@@ -476,7 +481,7 @@ document.addEventListener('click', (e) => {
   else if (d.recette) { if (apprendre(etat, d.recette)) { const n = feter(); garder(); installer(); son.caisse(); son.super(); if (!n) toast(`Recette apprise : ${RECETTES[d.recette].nom}${etat.carte.includes(d.recette) ? '' : '. Mets-la à ta carte !'}`, 'bien'); verrou(); boutique(); hud(); } }
   else if (d.embaucher) { if (embaucher(etat, d.embaucher)) { garder(); installer(); son.caisse(); son.super(); toast(`${LIVREURS[d.embaucher].nom} rejoint l’équipe !`, 'bien'); verrou(); boutique(); hud(); } }
   else if (d.poste) { if (changerPoste(service, d.poste)) { son.touche(); garder(); dire('poste'); } }
-  else if (d.acheter) { if (acheter(etat, d.acheter)) { garder(); installer(); son.caisse(); toast(`${ARTICLES[d.acheter].nom} : installé !`, 'bien'); verrou(); boutique(); hud(); } }
+  else if (d.acheter) { if (acheter(etat, d.acheter)) { const n = feter(); garder(); installer(); son.caisse(); if (!n) toast(`${ARTICLES[d.acheter].nom} : installé !`, 'bien'); verrou(); boutique(); hud(); } }
   else if (d.reponse) { const a = duJour[+d.i]; if (d.reponse === 'geste' && etat.argent < GESTE) return toast('Pas assez en caisse.', 'mal'); const r = repondre(a, d.reponse, Math.random); if (r) { etat.argent = Math.max(0, etat.argent + r.argent); garder(); r.effet === 'pire' ? son.rate() : r.effet === 'mieux' ? son.super() : son.bof(); verrou(); afficherSoir(...dernierSoir); } }
 });
 $('#pause').onclick = () => { if (enCours()) mettreEnPause(); else if (phase === 'menu') reglages(); };
@@ -549,6 +554,7 @@ M.boucle((dt) => {
   if (parade) feterEquipe();
   for (const c of gens.values()) c.fige = c.etat === 'content' && c.t < .7;
   F.avancer([...gens.values()], dt, plantes());
+  const danse = etat.ameliorations.includes('radio');
   for (const [id, c] of gens) {
     c.t += dt; const g = c.g, parti = c.etat !== 'la'; g.position.x = c.x; g.position.z = c.z;
     if (parti || !c.agite) { if (c.colere) c.colere.visible = false; if (g.rotation.x || g.rotation.z) { g.rotation.x = g.rotation.z = 0; g.userData.pieds[1].rotation.x = 0; g.userData.bras.forEach((b, i) => { b.rotation.set(0, 0, i ? .35 : -.35); }); } }
@@ -556,7 +562,7 @@ M.boucle((dt) => {
     if (c.fige) { g.position.y = Math.abs(Math.sin(c.t * 9)) * .5; g.rotation.y += dt * 9; continue; }
     if (!c.pose) { g.position.y = Math.abs(Math.sin(s * 11 + id)) * .1; g.rotation.y = Math.atan2(c.dx ?? 0, c.dz ?? 1); g.userData.bras.forEach((b, i) => { b.rotation.x = Math.sin(s * 11 + i * Math.PI) * .7; }); g.userData.pieds.forEach((b, i) => { b.rotation.x = Math.sin(s * 11 + i * Math.PI) * .5; }); }
     else if (c.agite > 0) impatient(c, dt, s);
-    else { g.position.y = Math.abs(Math.sin(s * 2 + id * 1.7)) * .05; const but = 1.55 + Math.sin(s * .7 + id * 2.3) * .75; g.rotation.y += (but - g.rotation.y) * Math.min(1, dt * 6); g.userData.bras.forEach((b) => { b.rotation.x *= .9; }); g.userData.pieds.forEach((b) => { b.rotation.x *= .8; }); }
+    else { g.position.y = Math.abs(Math.sin(s * 2 + id * 1.7)) * .05; const but = 1.55 + Math.sin(s * .7 + id * 2.3) * .75; g.rotation.y += (but - g.rotation.y) * Math.min(1, dt * 6); g.userData.bras.forEach((b) => { b.rotation.x *= .9; }); g.userData.pieds.forEach((b) => { b.rotation.x *= .8; }); if (danse && !parti) { g.rotation.z = Math.sin(s * 5 + id) * .1; g.position.y += Math.abs(Math.sin(s * 5 + id)) * .07; } }
   }
 });
 
