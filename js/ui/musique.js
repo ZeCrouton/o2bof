@@ -16,6 +16,9 @@ const PHRASES = [
 ];
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 
+// Une note finie doit être débranchée : sinon le téléphone continue de la calculer, et au bout de quelques minutes le son grésille.
+export const debrancher = (source, ...noeuds) => { source.onended = () => { for (const n of [source, ...noeuds]) n.disconnect(); }; };
+
 export function creerMusique(ctx, sortie) {
   const voile = ctx.createBiquadFilter(), gain = ctx.createGain(); voile.type = 'lowpass'; voile.frequency.value = 6500; gain.gain.value = 0; voile.connect(gain).connect(sortie);
   const bruit = ctx.createBuffer(1, ctx.sampleRate * .12, ctx.sampleRate), d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
@@ -25,13 +28,13 @@ export function creerMusique(ctx, sortie) {
     const o = ctx.createOscillator(), h = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), k = ctx.createGain();
     o.type = type; h.type = 'sawtooth'; o.frequency.value = hz(n); h.frequency.value = hz(n) * 1.003; k.gain.value = .22; f.type = 'lowpass'; f.frequency.setValueAtTime(brillance, t); f.frequency.exponentialRampToValueAtTime(500, t + duree);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0006, t + duree);
-    o.connect(f); h.connect(k).connect(f); f.connect(g).connect(voile); o.start(t); h.start(t); o.stop(t + duree + .02); h.stop(t + duree + .02);
+    o.connect(f); h.connect(k).connect(f); f.connect(g).connect(voile); o.start(t); h.start(t); o.stop(t + duree + .02); h.stop(t + duree + .02); debrancher(o, h, k, f, g);
   }
   function souffle(n, t, vol, duree) { // accordéon, en retrait
     const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1300; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .05); g.gain.setValueAtTime(vol, t + duree * .7); g.gain.linearRampToValueAtTime(0, t + duree);
-    for (const x of [-5, 5]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = hz(n); o.detune.value = x; o.connect(f); o.start(t); o.stop(t + duree + .02); } f.connect(g).connect(voile);
+    for (const x of [-5, 5]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = hz(n); o.detune.value = x; o.connect(f); o.start(t); o.stop(t + duree + .02); debrancher(o, ...(x > 0 ? [f, g] : [])); } f.connect(g).connect(voile);
   }
-  function tape(t, vol, aigu) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = bruit; f.type = 'highpass'; f.frequency.value = aigu; g.gain.value = vol; s.connect(f).connect(g).connect(voile); s.start(t); }
+  function tape(t, vol, aigu) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = bruit; f.type = 'highpass'; f.frequency.value = aigu; g.gain.value = vol; s.connect(f).connect(g).connect(voile); s.start(t); debrancher(s, f, g); }
 
   function jouer(t, pas) {
     const h = HUMEURS[humeur], P = PHRASES[phrase], mesure = Math.floor(croche / 6), c = croche % 6, A = ACCORDS[P.a[mesure]], v = .9 + Math.random() * .2;
