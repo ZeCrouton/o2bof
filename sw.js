@@ -1,5 +1,5 @@
 // Chaque livraison est téléchargée en entier, puis remplace l'ancienne d'un coup : jamais de mélange, et le jeu marche hors ligne.
-const EMPREINTE = '9a8824025a42';
+const EMPREINTE = '35cd9c992d91';
 const CACHE = `o2bof-${EMPREINTE}`;
 const FICHIERS = ['index.html', 'rapide.html', 'css/rapide.css', 'js/regles/rapide.js', 'js/scene/rapide.js', 'js/ui/rapide.js', 'manifest.webmanifest', 'css/polices.css', 'css/jeu.css', 'vendor/three.module.min.js', 'vendor/RoundedBoxGeometry.js',
   'js/jeu.js', 'js/version.js', 'js/regles/etat.js', 'js/regles/service.js', 'js/regles/avis.js', 'js/regles/textes.js', 'js/regles/cuisson.js', 'js/regles/boutique.js', 'js/regles/aides.js', 'js/regles/rythme.js', 'js/regles/associe.js', 'js/regles/four.js', 'js/regles/speciales.js', 'js/regles/livraison.js', 'js/regles/recettes.js', 'js/regles/deco.js', 'js/regles/voix.js', 'js/regles/pate.js', 'js/regles/vehicules.js', 'js/regles/imprevus.js', 'js/regles/succes.js', 'js/regles/tombola.js', 'js/regles/journee.js',

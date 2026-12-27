@@ -14,5 +14,5 @@ test('le rythme et le secret du soir passent la sauvegarde ; une vieille partie 
 });
 for (const v of ['roulotte', 'camion', 'luxe']) test(`${v} : le Bofs show revient régulièrement, sans étouffer les imprévus`, () => {
   const l = vivre(v), j = l.flatMap((x, i) => x.s[0] === 'show' ? [i] : []), ecarts = j.slice(1).map((x, i) => x - j[i]).sort((a, b) => a - b);
-  assert.ok(l.length / j.length < 15, String(l.length / j.length)); assert.ok(ecarts[Math.floor(ecarts.length * .9)] <= 21); assert.ok(l.filter((x) => x.s[0] === 'imprevu').length > l.length / 18);
+  assert.ok(l.length / j.length < 10, String(l.length / j.length)); assert.ok(ecarts[Math.floor(ecarts.length * .9)] <= 14); assert.ok(l.filter((x) => x.s[0] === 'imprevu').length > l.length / 18);
 });

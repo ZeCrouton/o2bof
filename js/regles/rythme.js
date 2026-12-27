@@ -6,12 +6,12 @@ const ECART = 2;
 const SORTES = {
   special: { poids: 22, des: 6, repos: 6, oubli: 40 },
   imprevu: { poids: 34, des: 4, repos: 0 },
-  show: { poids: 22, des: 3, repos: 5, oubli: 14 },
+  show: { poids: 40, des: 3, repos: 4, oubli: 9 },
   terrasse: { poids: 16, des: 2, repos: 5, oubli: 30 },
   descente: { poids: 12, des: 8, repos: 10, oubli: 50 },
 };
 // Avec le gros camion, les réservations s'ajoutent : les surprises s'espacent d'autant.
-const chance = (etat) => rang(etat) >= 4 ? .36 : .62;
+const chance = (etat) => rang(etat) >= 4 ? .42 : .62;
 export const rythmeNeuf = () => ({ jour: 0, resa: 0, vus: {} });
 const n0 = (x) => Number.isFinite(x) && x > 0 ? Math.floor(x) : 0;
 export const lireRythme = (r) => ({ jour: n0(r?.jour), resa: n0(r?.resa), vus: Object.fromEntries(Object.keys(SORTES).filter((k) => n0(r?.vus?.[k])).map((k) => [k, n0(r.vus[k])])) });
