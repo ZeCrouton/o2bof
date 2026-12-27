@@ -40,6 +40,7 @@ import { SIGNATURE, MIN, MAX, LONG, TOUS, IDEES, accords, prixSignature, nettoye
 import { ouvrirReserveScene, montrerBoites, animerReserve, fermerReserveScene } from './scene/reserve.js';
 import { surveiller, appliquer, retour } from './ui/maj.js';
 import { VERSION } from './version.js';
+import { ICONES, ICONES_AIDES } from './ui/icones.js';
 import { suivre } from './ui/gestes.js';
 import { son, activer, reveiller, musique } from './ui/son.js';
 
@@ -446,30 +447,51 @@ function commencerSoir() { reprise = soirGarde(); commencer('bilan'); reprise = 
 
 // --- 6. La boutique ---
 const CACHES = new Set([...Object.values(SPECIALES).map((x) => `tablier.${x.tablier}`), ...RESERVES]);
-let onglet = 'atelier', rubrique = 'peinture', essai = null;
+let onglet = 'carte', rubrique = 'peinture', essai = null;
 const TOUTES = { ...Object.fromEntries(Object.entries(RUBRIQUES).map(([r, x]) => [r, x])), objets: { nom: 'Objets', modeles: OBJETS } };
-const onglets = () => `<div class="onglets" role="group" aria-label="Rayons"><button data-onglet="atelier" aria-pressed="${onglet === 'atelier'}">Améliorations</button><button data-onglet="deco" aria-pressed="${onglet === 'deco'}">Déco</button></div>`;
-function boutique() { A.montrer('rien'); onglet === 'deco' ? rayonDeco() : rayonAtelier(); }
+const RAYONS = { carte: 'Pizzas', aides: 'Aides', materiel: 'Matériel', camion: 'Camion', deco: 'Déco' };
+// Un point sur « Camion » : le prochain véhicule ou une embauche est à portée.
+const aSaisir = () => (suivant(etat) && conditions(etat).every((c) => c.ok)) || (etat.associe && Object.entries(LIVREURS).some(([id, l]) => !etat.livreurs.includes(id) && livreurOuvert(etat, id) && etat.argent >= l.prix));
+const onglets = () => { const point = aSaisir(); return `<div class="onglets" role="group" aria-label="Rayons">${Object.entries(RAYONS).map(([id, nom]) => `<button data-onglet="${id}" aria-pressed="${onglet === id}">${ICONES[id]}<span>${nom}</span>${id === 'camion' && point ? '<i class="point" role="img" aria-label="achat possible"></i>' : ''}</button>`).join('')}</div>`; };
+function boutique() { A.montrer('rien'); onglet === 'deco' ? rayonDeco() : rayonner(); }
 function changerOnglet(o) { if (essai) { essai = null; installer(); } onglet = o; $('#voile').innerHTML = ''; boutique(); }
 
-function rayonAtelier() {
-  M.vue('menu'); const prochain = suivant(etat), cond = conditions(etat);
-  const ligne = (acquis, html) => ({ acquis, html: `<li class="article">${html}</li>` }), bouton = (attr, eu, mot, ok, prix) => `<button ${attr} ${eu || !ok ? 'disabled' : ''}>${eu ? mot : prix}</button>`, trier = (l) => l.sort((a, b) => a.acquis - b.acquis).map((x) => x.html).join('');
-  const equipe = etat.associe ? `<h3>L’équipe</h3><ul>${trier(Object.entries(LIVREURS).filter(([id]) => etat.livreurs.includes(id) || livreurOuvert(etat, id)).map(([id, l]) => { const eu = etat.livreurs.includes(id); return ligne(eu, `<span class="moyen">${MOYENS[id]}</span><div><b>${l.nom}, ${l.moyen}</b><p>${l.effet}</p></div>${bouton(`data-embaucher="${id}"`, eu, 'Embauché', etat.argent >= l.prix, euros(l.prix))}`); }))}
-    <li class="article"><div><b>Mr.N, ton associé</b><p class="niveaux">${Object.entries(POSTES).map(([id, p]) => `<span>${p[0]} ${pastilles(niveau(etat.associe.xp[id]))}</span>`).join('')}</p></div></li></ul>` : '';
-  const tout = Object.entries(ARTICLES).filter(([id]) => visible(etat, id)).map(([id, a]) => { const eu = etat.ameliorations.includes(id); return { eu, html: `<li class="article"><div><b>${a.nom}</b><p>${a.effet.replace(/ ([:;!?])/g, '\u00a0$1').replace(/ €/g, '\u00a0€')}</p></div>${eu ? '' : bouton(`data-acheter="${id}"`, false, '', etat.argent >= a.prix, euros(a.prix))}</li>` }; });
-  const eus = tout.filter((x) => x.eu), materiel = tout.filter((x) => !x.eu).map((x) => x.html).join(''), fini = tout.length === Object.keys(ARTICLES).length;
-  const total = tauxTotal(etat.aides), mains = `<h3>Coups de main</h3><p class="note">${total ? `En ce moment, ils te coûtent ${total}\u00a0% de ta recette chaque soir.` : 'Ils facilitent le service, mais prennent une part de ta recette chaque soir. Tu peux les jeter, puis les racheter.'}</p><ul>${Object.entries(AIDES).map(([id, a]) => `<li class="article"><div><b>${a.nom}</b> <small>−${Math.round(a.taux * 100)}\u00a0% de recette</small><p>${a.effet.replace(/ %/g, '\u00a0%')}</p></div>${etat.aides.includes(id) ? `<button class="jeter" data-jeter="${id}">Jeter</button>` : bouton(`data-aide="${id}"`, false, '', etat.argent >= a.prix, euros(a.prix))}</li>`).join('')}</ul>`;
-  const vehicule = `<h3>Ton véhicule</h3><ul><li class="article"><div><b>${VEHICULES[etat.vehicule].nom}</b><p>Il est à toi.</p></div></li>${prochain ? `<li class="article"><div><b>${VEHICULES[prochain].nom}</b><p>${VEHICULES[prochain].effet}</p><ul class="cond">${cond.map((c) => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? '✓' : '○'} ${c.texte}</li>`).join('')}</ul></div>${bouton('data-a="vehicule"', false, '', cond.every((c) => c.ok), 'Acheter')}</li>` : ''}</ul>`;
-  const acces = Object.entries(LIEUX).filter(([id]) => lieuOuvert(etat, id));
-  const lieux = acces.length < 2 ? '' : `<h3>Où t’installer</h3><ul>${acces.map(([id, l]) => `<li class="article"><div><b>${l.nom}</b><p>${l.effet} Emplacement : ${euros(l.loyer)}.</p></div>${bouton(`data-lieu="${id}"`, etat.lieu === id, 'Tu y es', true, 'Y aller')}</li>`).join('')}</ul>`;
-  const icones = (r) => r.ingredients.map((i) => `<span title="${INGREDIENTS[i][0]}">${INGREDIENTS[i][1]}</span>`).join('');
-  const sues = Object.keys(RECETTES).filter((id) => connue(etat, id)), nouvelles = Object.entries(RECETTES).filter(([id]) => !connue(etat, id));
-  voile(`<div class="ligne"><h2>Boutique</h2><b class="bourse">${euros(etat.argent)}</b></div>${onglets()}
-    ${signatureOuverte(etat) ? carteSignature() : ''}<h3>Ta carte du jour <small>${etat.carte.length} sur ${CARTE_MAX}</small></h3><p class="note">Seules ces pizzas seront commandées. Touche pour en mettre ou en retirer (3 au moins).</p>
-    <div class="carte-jour">${sues.map((id) => `<button data-carte="${id}" aria-pressed="${etat.carte.includes(id)}"><b>${RECETTES[id].nom}</b><small>${RECETTES[id].prix} €</small></button>`).join('')}</div>
-    ${nouvelles.length ? `<h3>Recettes à apprendre</h3><ul>${nouvelles.map(([id, r]) => `<li class="article"><div><b>${r.nom}</b> <small>vendue ${r.prix} €</small><p class="ings">${icones(r)}</p></div><button data-recette="${id}" ${etat.argent < r.achat ? 'disabled' : ''}>${euros(r.achat)}</button></li>`).join('')}</ul>` : ''}
-    ${equipe}<h3>Le matériel</h3>${materiel ? `<ul>${materiel}</ul>` : `<p class="note">${fini ? 'Tu as tout.' : 'Tu as tout pour l’instant.'}</p>`}${eus.length ? `<details><summary>Déjà installé : ${eus.length}</summary><ul>${eus.map((x) => x.html).join('')}</ul></details>` : ''}${mains}${vehicule}${lieux}<button class="action large colle" data-a="jouer">Ouvrir le jour ${etat.jour}</button><button class="large" data-a="accueil">Accueil</button>`, true);
+const insecable = (x) => x.replace(/ ([:;!?%€])/g, '\u00a0$1');
+const achat = (attr, ok, mot) => `<button ${attr} ${ok ? '' : 'disabled'}>${mot}</button>`;
+const article = (nom, texte, bouton, { petit = '', image = '', classe = '' } = {}) => `<li class="article ${classe}">${image}<div><b>${nom}</b>${petit ? ` <small>${petit}</small>` : ''}${texte}</div>${bouton}</li>`;
+const rayons = {
+  carte() {
+    const icones = (r) => r.ingredients.map((i) => `<span title="${INGREDIENTS[i][0]}">${INGREDIENTS[i][1]}</span>`).join('');
+    const sues = Object.keys(RECETTES).filter((id) => connue(etat, id)), nouvelles = Object.entries(RECETTES).filter(([id]) => !connue(etat, id));
+    const lignes = nouvelles.map(([id, r]) => article(r.nom, `<p class="ings">${icones(r)}</p>`, achat(`data-recette="${id}"`, etat.argent >= r.achat, euros(r.achat)), { petit: `vendue ${r.prix}\u00a0€` })), reste = lignes.slice(3);
+    return `<h3>Ta carte du jour <small>${etat.carte.length} sur ${CARTE_MAX}</small></h3><p class="note">Touche une pizza pour la mettre ou la retirer. Garde-en au moins 3.</p>
+    <div class="carte-jour">${sues.map((id) => `<button data-carte="${id}" aria-pressed="${etat.carte.includes(id)}"><b>${RECETTES[id].nom}</b><small>${RECETTES[id].prix} €</small></button>`).join('')}</div>${signatureOuverte(etat) ? carteSignature() : ''}
+    ${lignes.length ? `<h3>Recettes à apprendre</h3><ul>${lignes.slice(0, 3).join('')}</ul>${reste.length ? `<details data-pli="recettes"><summary>${reste.length > 1 ? `Voir les ${reste.length} autres` : 'Voir la dernière'}</summary><ul>${reste.join('')}</ul></details>` : ''}` : ''}`;
+  },
+  aides() {
+    const total = tauxTotal(etat.aides);
+    return `<h3>Coups de main</h3><p class="note">${total ? `En ce moment, ils te coûtent <b>${total}\u00a0% de ta recette</b> chaque soir.` : 'Ils facilitent le service contre une part de ta recette du soir. Tu peux les jeter, puis les racheter.'}</p><ul class="aides">${Object.entries(AIDES).map(([id, a]) => { const eu = etat.aides.includes(id); return article(a.nom, `<p>${insecable(a.effet)}</p>`, eu ? `<button class="jeter" data-jeter="${id}">Jeter</button>` : achat(`data-aide="${id}"`, etat.argent >= a.prix, euros(a.prix)), { petit: `−${Math.round(a.taux * 100)}\u00a0%`, image: `<span class="moyen">${ICONES_AIDES[id]}</span>`, classe: eu ? 'actif' : '' }); }).join('')}</ul>`;
+  },
+  materiel() {
+    const tout = Object.entries(ARTICLES).filter(([id]) => visible(etat, id)), ligne = ([id, a], eu) => article(a.nom, `<p>${insecable(a.effet)}</p>`, eu ? '' : achat(`data-acheter="${id}"`, etat.argent >= a.prix, euros(a.prix)));
+    const eus = tout.filter(([id]) => etat.ameliorations.includes(id)), libres = tout.filter(([id]) => !etat.ameliorations.includes(id)), oui = libres.filter(([, a]) => etat.argent >= a.prix), non = libres.filter(([, a]) => etat.argent < a.prix);
+    const bloc = (nom, l) => l.length ? `<h3>${nom}</h3><ul>${l.map((x) => ligne(x)).join('')}</ul>` : '';
+    return `${bloc('Tu peux l’acheter', oui)}${bloc('Pour plus tard', non)}${libres.length ? '' : `<h3>Le matériel</h3><p class="note">${tout.length === Object.keys(ARTICLES).length ? 'Tu as tout.' : 'Tu as tout pour l’instant.'}</p>`}${eus.length ? `<details data-pli="installe"><summary>Déjà installé : ${eus.length}</summary><ul>${eus.map((x) => ligne(x, true)).join('')}</ul></details>` : ''}`;
+  },
+  camion() {
+    const prochain = suivant(etat), cond = conditions(etat), acces = Object.entries(LIEUX).filter(([id]) => lieuOuvert(etat, id));
+    const vehicule = `<h3>Ton véhicule</h3><ul>${article(VEHICULES[etat.vehicule].nom, '<p>Il est à toi.</p>', '')}${prochain ? article(VEHICULES[prochain].nom, `<p>${VEHICULES[prochain].effet}</p><ul class="cond">${cond.map((c) => `<li class="${c.ok ? 'ok' : ''}">${c.ok ? '✓' : '○'} ${c.texte}</li>`).join('')}</ul>`, achat('data-a="vehicule"', cond.every((c) => c.ok), 'Acheter')) : ''}</ul>`;
+    const lieux = acces.length < 2 ? '' : `<h3>Où t’installer</h3><ul>${acces.map(([id, l]) => article(l.nom, `<p>${l.effet} Emplacement : ${euros(l.loyer)}.</p>`, achat(`data-lieu="${id}"`, etat.lieu !== id, etat.lieu === id ? 'Tu y es' : 'Y aller'))).join('')}</ul>`;
+    const livreurs = Object.entries(LIVREURS).filter(([id]) => etat.livreurs.includes(id) || livreurOuvert(etat, id)).sort(([a], [b]) => etat.livreurs.includes(a) - etat.livreurs.includes(b));
+    const equipe = etat.associe ? `<h3>L’équipe</h3><ul>${livreurs.map(([id, l]) => { const eu = etat.livreurs.includes(id); return article(`${l.nom}, ${l.moyen}`, `<p>${l.effet}</p>`, achat(`data-embaucher="${id}"`, !eu && etat.argent >= l.prix, eu ? 'Embauché' : euros(l.prix)), { image: `<span class="moyen">${MOYENS[id]}</span>` }); }).join('')}${article('Mr.N, ton associé', `<p class="niveaux">${Object.entries(POSTES).map(([id, p]) => `<span>${p[0]} ${pastilles(niveau(etat.associe.xp[id]))}</span>`).join('')}</p>`, '')}</ul>` : '';
+    return vehicule + lieux + equipe;
+  },
+};
+// Un rayon à la fois. Après un achat, on garde sa place et ce qui était déplié.
+function rayonner() {
+  M.vue('menu'); const avant = $('#voile .rayon'), haut = avant?.scrollTop ?? 0, plis = [...document.querySelectorAll('#voile details[open]')].map((d) => d.dataset.pli);
+  voile(`<div class="ligne"><h2>Boutique</h2><b class="bourse">${euros(etat.argent)}</b></div>${onglets()}<div class="rayon">${rayons[onglet]()}</div><div class="duo"><button data-a="accueil">Accueil</button><button class="action" data-a="jouer">Ouvrir le jour ${etat.jour}</button></div>`, false, 'magasin');
+  for (const p of plis) { const d = $(`#voile [data-pli=${p}]`); if (d) d.open = true; } $('#voile .rayon').scrollTop = haut;
 }
 
 // --- La pizza signature ---
@@ -500,7 +522,7 @@ function rayonDeco() {
   vider(); M.vue(rubrique === 'tete' || rubrique === 'tablier' ? 'portrait' : rubrique === 'assoc' ? 'associe' : 'vitrine');
   const m = TOUTES[rubrique].modeles, pastille = (c) => { const t = [c].flat(); return `<i style="background:${t.length > 1 ? `linear-gradient(90deg,${t.map((k, i) => `${k} ${i / t.length * 100}% ${(i + 1) / t.length * 100}%`).join(',')})` : t[0]}"></i>`; };
   const choix = essai && essai.r === rubrique ? essai.id : null, x = choix && m[choix], manque = x ? x.prix - etat.argent : 0;
-  voile(`<div class="ligne">${onglets()}<b class="bourse">${euros(etat.argent)}</b></div><div class="rubriques">${Object.entries(TOUTES).filter(([r]) => r !== 'assoc' || etat.associe).map(([r, t]) => `<button data-rubrique="${r}" aria-pressed="${r === rubrique}">${t.nom}</button>`).join('')}</div>
+  voile(`${onglets()}<div class="rubriques">${Object.entries(TOUTES).filter(([r]) => r !== 'assoc' || etat.associe).map(([r, t]) => `<button data-rubrique="${r}" aria-pressed="${r === rubrique}">${t.nom}</button>`).join('')}</div>
     <div class="tuiles">${Object.entries(m).filter(([id]) => !CACHES.has(`${rubrique}.${id}`) || possede(etat, rubrique, id)).map(([id, t]) => { const eu = possede(etat, rubrique, id), mis = porte(etat.deco, rubrique, id); return `<button data-deco="${id}" class="${id === choix ? 'essai' : ''}${mis ? ' mis' : ''}" aria-pressed="${mis}">${pastille(t.c)}<b>${t.nom}</b><small>${mis ? 'En place' : eu ? 'À toi' : t.prix === Infinity ? 'À gagner' : euros(t.prix)}</small></button>`; }).join('')}</div>
     ${x && x.prix === Infinity ? `<p class="gagner">${gagnerPar(`${rubrique}.${choix}`)}</p>` : x ? `<button class="action large" data-a="payerDeco" ${manque > 0 ? 'disabled' : ''}>${manque > 0 ? `Il te manque ${euros(manque)}` : `Acheter : ${euros(x.prix)}`}</button>` : `<button class="action large" data-a="jouer">Ouvrir le jour ${etat.jour}</button>`}`, true, 'decor');
 }

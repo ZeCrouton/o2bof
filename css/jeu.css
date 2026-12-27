@@ -81,7 +81,7 @@ textarea{width:100%;margin-top:10px;padding:10px 12px;border:2px solid #cfc8e6;b
 body:not(.en-jeu) .barres,.en-jeu .roue{display:none}body[data-phase=bilan] #pause,body[data-phase=boutique] #pause{display:none}
 
 h3{font:400 19px/1.2 "Lilita One",Nunito,sans-serif;margin:20px 0 2px;color:var(--rouge2)}h3 small,.article small{font:800 13px Nunito,sans-serif;color:#5a4a9a}.note{font-size:14px}
-.onglets{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:17px;background:#e4dff4;margin-top:10px}.onglets button{box-shadow:none;background:none;border-radius:13px;min-height:44px;padding:4px 12px}.onglets [aria-pressed=true]{background:var(--encre);color:#fff}.decor .onglets{margin:0;flex:1}
+.onglets{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px;border-radius:17px;background:#e4dff4;margin-top:10px}.onglets button{box-shadow:none;background:none;border-radius:13px;min-height:52px;padding:5px 0 4px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:1.1;color:#5a4a9a}.onglets svg{width:23px;height:23px}.point{position:absolute;top:4px;right:10px;width:10px;height:10px;border-radius:50%;background:var(--rouge)}.onglets [aria-pressed=true]{background:var(--encre);color:#fff}.decor .onglets{margin:0}
 .carte-jour{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:9px}.carte-jour button{padding:5px 4px 6px;font-size:13px;line-height:1.15;background:#ece8f8}.carte-jour small{display:block;font-size:12px}.carte-jour [aria-pressed=true]{background:var(--balle);box-shadow:0 4px 0 var(--balle2)}
 .ings{display:flex;gap:3px;margin-top:4px}.ings svg{width:25px;height:25px}
 #voile.decor{background:none;place-items:end center;pointer-events:none}.decor .feuille{pointer-events:auto;max-height:54vh;display:flex;flex-direction:column;gap:10px;padding:12px;overflow:hidden;flex-shrink:0}.decor .large{margin-top:0;flex:none}
@@ -202,3 +202,10 @@ body:is([data-phase=terrasse],[data-phase=descente]) #note{display:none}#horloge
 .carte .garnitures button.voulu:not([aria-pressed=true]){background:#ffe9a8;outline:3px solid var(--encre);outline-offset:-3px}
 .article button.jeter:not(:disabled){background:#ece8f8;box-shadow:0 4px 0 var(--ombre)}.article button.jeter.sur:not(:disabled){background:var(--rouge);color:#fff;box-shadow:0 4px 0 var(--rouge2)}
 #petrir[hidden]{display:none}
+/* La boutique : un rayon à la fois, onglets et boutons toujours en vue */
+.magasin .feuille{height:100%;display:flex;flex-direction:column;overflow:hidden;padding:14px 16px 16px}
+.rayon{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -16px;padding:0 16px 14px}.rayon>h3:first-child{margin-top:14px}
+.magasin .feuille>.duo{flex:none;padding-top:12px;border-top:2px solid #e6e2f5;margin:0 -16px;padding-inline:16px}.magasin .duo button{min-height:52px}.magasin .duo button:not(.action){background:#ece8f8}
+.aides{margin-top:8px}.aides .article{border:0;border-radius:16px;padding:8px 10px;gap:10px;margin:0 -10px}.aides .actif{background:#f1f9c6}.aides .article+.article{margin-top:3px}
+.aides .article button{min-width:84px;padding-inline:8px}
+@media (max-height:599px){.magasin .feuille{padding:10px 14px}.magasin .feuille>.ligne{display:none}.magasin .onglets{margin:0}.magasin .feuille>.duo{padding-top:8px}.magasin .duo button,.magasin .onglets button{min-height:46px}}

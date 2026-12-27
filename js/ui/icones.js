@@ -24,3 +24,19 @@ export const INGREDIENTS = {
   patate: ['Patate', svg('<ellipse cx="20" cy="21" rx="16" ry="12" fill="#e2b45c" transform="rotate(-14 20 21)"/><g fill="#b98836"><circle cx="13" cy="19" r="1.7"/><circle cx="23" cy="25" r="1.7"/><circle cx="27" cy="16" r="1.7"/></g>')],
   truffe: ['Truffe', svg('<path d="M6 22c-1-9 7-16 15-15 9 0 15 8 13 16-2 9-9 12-16 11-6-1-11-5-12-12z" fill="#3a2a24"/><path d="M13 17c4 3 8-3 12 1M12 25c5-2 8 3 14 0" stroke="#7a6254" stroke-width="2.4" fill="none"/>')],
 };
+// Les rayons de la boutique et les coups de main.
+export const ICONES = {
+  carte: svg('<path d="M20 37L4 9c10-6 22-6 32 0z" fill="currentColor"/><g fill="#e8343f"><circle cx="15" cy="14" r="3.4"/><circle cx="25" cy="15" r="3.4"/><circle cx="20" cy="24" r="3.4"/></g>'),
+  aides: svg('<path d="M9 21V11a3 3 0 0 1 6 0V7a3 3 0 0 1 6 0v2a3 3 0 0 1 6 0v4a3 3 0 0 1 6 0v11c0 8-5 13-12 13-6 0-9-3-12-8l-4-6c-2-4 2-6 4-2z" fill="currentColor"/>'),
+  materiel: svg('<circle cx="14" cy="14" r="11" fill="currentColor"/><path d="M20 20l14 14" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>'),
+  camion: svg('<path d="M2 9h22v20H2zM26 15h7l5 7v7H26z" fill="currentColor"/><g fill="currentColor" stroke="#e4dff4" stroke-width="2.5"><circle cx="11" cy="30" r="5"/><circle cx="30" cy="30" r="5"/></g>'),
+  deco: svg('<path d="M20 4C10 4 3 11 3 20s7 16 16 16c4 0 4-3 3-5-2-4 0-6 4-6h4c5 0 7-3 7-7C37 10 30 4 20 4z" fill="currentColor"/><g fill="#e4dff4"><circle cx="11" cy="19" r="3"/><circle cx="17" cy="11" r="3"/><circle cx="27" cy="12" r="3"/></g>'),
+};
+export const ICONES_AIDES = {
+  antiseche: svg('<rect x="7" y="4" width="26" height="32" rx="3" fill="#ffc93a"/><path d="M12 13h16M12 20h16M12 27h10" stroke="#241a4d" stroke-width="3" stroke-linecap="round"/>'),
+  olives: svg('<path d="M4 20h32c0 9-7 15-16 15S4 29 4 20z" fill="#5fb0d0"/><g fill="#6f8f2e"><circle cx="13" cy="16" r="6"/><circle cx="26" cy="16" r="6"/><circle cx="20" cy="11" r="6"/></g><g fill="#e8343f"><circle cx="14" cy="15" r="2"/><circle cx="27" cy="15" r="2"/><circle cx="21" cy="9" r="2"/></g>'),
+  repondeur: svg('<rect x="4" y="12" width="32" height="22" rx="5" fill="#241a4d"/><path d="M8 9c6-5 18-5 24 0" stroke="#e8343f" stroke-width="6" stroke-linecap="round" fill="none"/><g fill="#d9f23c"><circle cx="13" cy="23" r="4"/><circle cx="27" cy="23" r="4"/></g>'),
+  minuteur: svg('<rect x="16" y="2" width="8" height="6" rx="2" fill="#a81d33"/><circle cx="20" cy="22" r="15" fill="#e8343f"/><circle cx="20" cy="22" r="10" fill="#fff"/><path d="M20 15v7l5 3" stroke="#241a4d" stroke-width="3" stroke-linecap="round" fill="none"/>'),
+  base: svg('<circle cx="20" cy="20" r="17" fill="#f0c070"/><circle cx="20" cy="20" r="13" fill="#e8343f"/><g fill="#fff"><circle cx="14" cy="16" r="4"/><circle cx="25" cy="15" r="4"/><circle cx="20" cy="26" r="4"/></g>'),
+  patons: svg('<g fill="#fbe6bd" stroke="#dcb977" stroke-width="2"><circle cx="20" cy="13" r="8"/><circle cx="11" cy="25" r="8"/><circle cx="29" cy="25" r="8"/></g>'),
+};
