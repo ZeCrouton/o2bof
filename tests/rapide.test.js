@@ -46,3 +46,10 @@ test('points : cinq « Pile ! » montent le multiplicateur, une perte le baisse 
 });
 test('points : il y a toujours un but devant soi, rang ou record', () => { assert.deepEqual(R.but(0, 0), { points: R.RANGS[1][0], nom: R.RANGS[1][1] }); assert.ok(R.but(0, 400).record); assert.equal(R.but(500, 400).points, R.RANGS[1][0]); assert.equal(R.but(1e6, 5), null); });
 test('points : une partie commencée avant les points se reprend, le record de clients reste', () => { const c = coffre(), s = jusqua(R.creerPartie(), (x) => x.clients.length); for (const k of ['points', 'multi', 'multiMax']) delete s[k]; R.garderPartie(c, s); assert.equal(R.lirePartie(c).multi, 1); c.setItem(R.CLE_RECORD, '23'); R.retenirRecord(c, 900); assert.equal(R.lireRecord(c, R.CLE_RECORD), 23); assert.equal(R.lireRecord(c), 900); });
+test('une place reste vide le temps que l’ancien client s’écarte', async () => {
+  const Q = await import('../js/regles/rapide.js'); const s = { ...Q.creerPartie(), t: 50, servis: 21, id: 3, prochaine: 0, prochainPigeon: 999, clients: [0, 1, 2].map((place) => ({ id: place + 1, nom: ['Josette', 'Fatou', 'Marcel'][place], place, recette: 'reine', attente: 1, patience: 99 })), fours: [{ recette: 'reine', t: 4, or: 4, brule: 9 }, null, null] };
+  const { client } = Q.sortir(s, 0); for (let i = 0; i < 20; i++) Q.avancer(s, .05, () => .5); assert.equal(s.clients.length, 2); for (let i = 0; i < 5; i++) Q.avancer(s, .05, () => .5); assert.equal(s.clients.length, 3); assert.equal(s.clients.at(-1).place, client.place);
+});
+test('une partie gardée avant la 1.26 se reprend', async () => {
+  const Q = await import('../js/regles/rapide.js'); const { quitte, ...vieux } = { ...Q.creerPartie(), t: 9, servis: 4 }, lu = (o) => Q.lirePartie({ getItem: () => JSON.stringify(o) }); assert.deepEqual(lu(vieux).quitte, [-9, -9, -9]); assert.equal(lu({ ...vieux, quitte: [1] }), null);
+});

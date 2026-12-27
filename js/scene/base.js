@@ -93,7 +93,8 @@ export function taille() {
   rendu.setSize(l, h); camera.aspect = l / h;
   camera.fov = Math.min(72, Math.max(38, 2 * Math.atan(Math.tan(20 * Math.PI / 180) / (l / h)) * 180 / Math.PI));
   if (large()) camera.fov = Math.max(camera.fov, 66);
-  if (but[3]) camera.fov = Math.max(camera.fov, but[3]);
+  // Écran très allongé : on ouvre davantage, sinon les commandes des bords sortent de l'écran.
+  if (but[3]) camera.fov = Math.max(but[3], Math.min(84, 2 * Math.atan(Math.tan(20 * Math.PI / 180) / (l / h)) * 180 / Math.PI));
   camera.updateProjectionMatrix();
 }
 // Palier de qualité en cours. Couper les ombres pour de bon oblige à recompiler les matériaux (un à-coup) :

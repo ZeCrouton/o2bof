@@ -8,6 +8,7 @@ import { INGREDIENTS } from './icones.js';
 import { son, reveiller, musique, activer } from './son.js';
 const $ = (q) => document.querySelector(q); let coffre; try { coffre = localStorage; } catch { coffre = { getItem: () => null, setItem() {}, removeItem() {} }; }
 const PART = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 9Q20 1 36 9L20 38Z" fill="#ffd45c"/><path d="M4 9Q20 1 36 9L34 13Q20 6 6 13Z" fill="#c9803a"/><circle cx="15" cy="17" r="3.4" fill="#d23a28"/><circle cx="24" cy="19" r="3.4" fill="#d23a28"/><circle cx="19" cy="27" r="3" fill="#d23a28"/></svg>';
+const CLE_SON = 'o2bof.rapide.son';
 let s = null, phase = 'accueil', pause = false, attendre = 0, garder = 0, motReste = 0, garnis = 0, dernierAvis = [];
 const nb = (n) => n.toLocaleString('fr-FR').replace(/\s/g, '\u00a0'), cartes = new Map(), pluriel = (n, m) => `${nb(n)} ${m}${n > 1 ? 's' : ''}`;
 let record = 0, depuis = 0, battu = false, rang = 0;
@@ -31,7 +32,7 @@ function uiCommandes() {
   const reste = R.aFaire(s), plafond = $('#score').getBoundingClientRect().bottom + 3;
   for (const [id, k] of [...cartes]) {
     const c = s.clients.find((x) => x.id === id); if (!c) { k.e.remove(); cartes.delete(id); continue; }
-    const [x, y] = V.tete(k.place), haut = k.e.offsetHeight + 10; k.e.style.left = `${x}px`; k.e.style.top = `${Math.max(plafond, y - haut)}px`; const u = R.urgence(c); V.humeur(id, u);
+    const [x, y] = V.tete(k.place), haut = k.e.offsetHeight + 10, demi = k.e.offsetWidth / 2 + 3; k.e.style.left = `${Math.max(demi, Math.min(M.dimensions.l - demi, x))}px`; k.e.style.top = `${Math.max(plafond, y - haut)}px`; const u = R.urgence(c); V.humeur(id, u);
     k.barre.style.transform = `scaleX(${Math.max(0, 1 - u)})`; k.barre.style.background = u > .7 ? '' : u > .45 ? '#f0a020' : '#6cc438'; k.e.classList.toggle('presse', u > .7);
     const faire = reste.includes(c), ok = faire && s.pizza.length && R.convient(s, c); k.e.classList.toggle('four', !faire); for (const i of k.ings) i.classList.toggle('fait', !!ok && s.pizza.includes(i.dataset.i));
   }
@@ -57,13 +58,14 @@ function guider() {
 const doigts = new Map();
 function appui(e) {
   if (phase !== 'jeu' || pause) return; const { clientX: x, clientY: y } = e, [px, py] = V.ecranPizza(), r = Math.abs(V.ecranBac(1)[0] - V.ecranBac(0)[0]);
-  if (s.pigeon && Math.hypot(px - x, py - y) < r * 1.8) { R.chasser(s); V.chasserPigeon(); son.boing(); bulle('Ouste !', [px, py - 60]); return; }
-  const f = [0, 1, 2].map((i) => { const [a, b] = V.ecranFour(i); return [Math.hypot(a - x, (b - y) * .9), i]; }).sort((a, b) => a[0] - b[0])[0];
-  if (Math.hypot(px - x, py - y) < r * 1.55 && f[0] > r * .85) { doigts.set(e.pointerId, { x, y, r }); try { e.target.setPointerCapture(e.pointerId); } catch { /* doigt déjà parti */ } return; }
+  // Seuls les fours occupés comptent : devant un four vide, le doigt vise la pizza.
+  const f = [0, 1, 2].map((i) => { const [a, b] = V.ecranFour(i); return [s.fours[i] ? Math.hypot(a - x, (b - y) * .9) : Infinity, i]; }).sort((a, b) => a[0] - b[0])[0], surFour = f[0] <= r * .85;
+  if (s.pigeon && !surFour && Math.hypot(px - x, py - y) < r * 1.8) { R.chasser(s); V.chasserPigeon(); son.boing(); bulle('Ouste !', [px, py - 60]); return; }
+  if (Math.hypot(px - x, py - y) < r * 1.55 && !surFour) { doigts.set(e.pointerId, { x, y, r }); try { e.target.setPointerCapture(e.pointerId); } catch { /* doigt déjà parti */ } return; }
   if (f[0] < r * 1.25) sortir(f[1]);
 }
 function glisse(e) { const d = doigts.get(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = d.y - e.clientY; V.suivreDoigt(dx / d.r * .8, dy / d.r * .8); if (dy > d.r * .55) { doigts.delete(e.pointerId); envoyer(dx / dy); } }
-function lache(e) { const d = doigts.get(e.pointerId); if (!d) return; doigts.delete(e.pointerId); V.suivreDoigt(0, 0); if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < d.r * .25) envoyer(0); }
+function lache(e) { const d = doigts.get(e.pointerId); if (!d) return; doigts.delete(e.pointerId); V.suivreDoigt(0, 0); const dx = e.clientX - d.x, dy = d.y - e.clientY; if (e.type === 'pointercancel') return; if (Math.hypot(dx, dy) < d.r * .25) envoyer(0); else if (dy > d.r * .2) envoyer(dx / dy); }
 function envoyer(pente) {
   V.suivreDoigt(0, 0); if (phase !== 'jeu' || pause) return; const voulu = pente < -.45 ? 0 : pente > .45 ? 2 : 1, i = R.enfourner(s, voulu), [x, y] = V.ecranPizza();
   if (i === 'plein') { V.refuser(); son.bof(); return bulle('Fours pleins !', [x, y - 40], 'mal'); }
@@ -93,7 +95,7 @@ function evenements() {
     else if (e.type === 'cramee') { V.cramer(e.four); son.plaf(); son.bof(); tete(); bulle('Cramée !', V.ecranFour(e.four), 'mal'); }
     else if (e.type === 'pigeon') { V.poserPigeon(); son.boing(); bulle('Un pigeon ! Chasse-le', [V.ecranPizza()[0], V.ecranPizza()[1] - 70], 'mal'); }
     else if (e.type === 'vole') { V.chasserPigeon(); son.bof(); if (e.ingredient) { V.degarnir(e.ingredient, true); bulle(`${INGREDIENTS[e.ingredient][0]} envolé${/^(tomate|mozza|olive)$/.test(e.ingredient) ? 'e' : ''} !`, V.ecranPizza(), 'mal'); } }
-    else if (e.type === 'fin') { aller('chute'); attendre = 1.5; }
+    else if (e.type === 'fin') { R.garderPartie(coffre, null); aller('chute'); attendre = 1.5; }
   }
 }
 // --- Accueil, pause, fin ---
@@ -113,7 +115,7 @@ function fin() {
   const g = R.rangDe(n), v = R.but(n, avant);
   carte(`<h2>${neuf && avant ? 'Nouveau record !' : 'On ferme !'}</h2><p class="total">${nb(n)}</p><p class="rang">${R.RANGS[g][1]}</p><p>${pluriel(s.servis, 'client')} servi${s.servis > 1 ? 's' : ''}, ${nb(s.piles)} « Pile ! »</p>${avant ? `<p class="record">${neuf ? `L’ancien record était de ${nb(avant)}.` : n === avant ? 'Tu égales ton record.' : `Ton record : ${nb(avant)}`}</p>` : ''}${v ? `<p class="suite">Il te manquait <b>${pluriel(v.points - n, 'point')}</b> pour ${v.record ? 'égaler ton record' : `passer ${v.nom}`}.</p>` : ''}<div class="dernier"><h3><span>Avis Glouglou de ${d.nom}</span><span class="et" role="img" aria-label="1 étoile sur 5">★<i>★★★★</i></span></h3><p>«&nbsp;${a.texte}&nbsp;»</p></div><button class="action large" id="jouer">Rejouer</button><button class="large" data-sortir>Retour à l’accueil</button>`);
 }
-function arreter() { if (pause || phase !== 'jeu') return; pause = true; doigts.clear(); V.suivreDoigt(0, 0); R.garderPartie(coffre, s); musique({ pause: true }); carte('<h2>Pause</h2><p>Tu peux quitter : ta partie t’attendra ici.</p><button class="action large" id="reprendre">Continuer</button><button class="large" data-sortir>Quitter</button>'); }
+function arreter() { if (pause || phase !== 'jeu') return; pause = true; doigts.clear(); V.suivreDoigt(0, 0); R.garderPartie(coffre, s); musique({ pause: true }); carte(`<h2>Pause</h2>${s.servis ? '<p>Tu peux quitter : ta partie t’attendra ici.</p>' : ''}<button class="action large" id="reprendre">Continuer</button><button class="large" data-sortir>Quitter</button>`); }
 // De la partie Histoire, on ne lit que les réglages du son.
 const histoire = () => { try { return JSON.parse(coffre.getItem('o2bof.v1')) ?? {}; } catch { return {}; } };
 export function demarrer(sortie = () => { location.href = './'; }) {
@@ -123,7 +125,7 @@ export function demarrer(sortie = () => { location.href = './'; }) {
   $('#carte').addEventListener('click', (e) => { const t = e.target; if (performance.now() < verrou) return; if (t.closest('#jouer')) lancer(); else if (t.closest('#reprise')) lancer(R.lirePartie(coffre)); else if (t.closest('#reprendre')) { pause = false; $('#carte').hidden = true; musique({ pause: false }); } else if (t.closest('[data-sortir]')) sortie(accueil); });
   $('#pause').onclick = arreter; addEventListener('resize', () => { cleBacs = ''; poserBacs(); if (M.dimensions.paysage && M.dimensions.h <= 480) arreter(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') arreter(); else if (phase === 'jeu' && !pause && ['1', '2', '3'].includes(e.key)) sortir(e.key - 1); else if (phase === 'jeu' && !pause && e.key === 'ArrowUp') envoyer(0); });
-  const h = histoire(); let actifSon = h.son !== false; activer(actifSon); musique({ musique: h.musique !== false }); const muet = () => { document.body.classList.toggle('muet', !actifSon); $('#muet').setAttribute('aria-label', actifSon ? 'Couper le son' : 'Remettre le son'); }; muet(); $('#muet').onclick = () => { actifSon = !actifSon; activer(actifSon); muet(); };
+  const h = histoire(); let actifSon = h.son !== false; try { const c = coffre.getItem(CLE_SON); if (c) actifSon = c === 'oui'; } catch { /* navigation privée */ } activer(actifSon); musique({ musique: h.musique !== false }); const muet = () => { document.body.classList.toggle('muet', !actifSon); $('#muet').setAttribute('aria-label', actifSon ? 'Couper le son' : 'Remettre le son'); }; muet(); $('#muet').onclick = () => { actifSon = !actifSon; activer(actifSon); muet(); try { coffre.setItem(CLE_SON, actifSon ? 'oui' : 'non'); } catch { /* navigation privée */ } };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { arreter(); musique({ pause: true }); } else if (!pause) musique({ pause: false }); }); addEventListener('pagehide', () => { if (phase === 'jeu') R.garderPartie(coffre, s); });
   M.boucle((dt, t) => pas(dt, t));
   if (location.hash === '#coulisses') globalThis.coulisses = { M, V, R, lancer, pas, toucher, envoyer, sortir, etat: () => ({ s, phase }) };

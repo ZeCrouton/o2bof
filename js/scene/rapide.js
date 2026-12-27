@@ -4,7 +4,7 @@ import { construireDecor } from './decor.js';
 import { poserLieu } from './lieux.js';
 import { pizzaiolo, client as creerClient } from './persos.js';
 import { pizzaVive } from './ateliers.js';
-import { BACS } from '../regles/rapide.js';
+import { BACS, PILE } from '../regles/rapide.js';
 import { RECETTES } from '../regles/recettes.js';
 const { THREE, groupe, cylindre, boite, boule, tore, piece, fondre, detruire } = M;
 export const X = [-1.95, 0, 1.95], XC = [-2.62, 0, 2.62]; // les trois fours, et les trois clients, plus loin donc plus écartés
@@ -152,7 +152,8 @@ export function animerRapide(dt, s, etat, prete) {
   flammes.forEach((l, i) => { braise[i] = Math.max(0, braise[i] - dt * 1.6); l.forEach((m, k) => { m.scale.y = (fours[i] ? 1.05 : .7) + braise[i] * .7 + Math.sin(s * 11 + k * 2 + i) * .2; m.scale.x = 1 + Math.sin(s * 8 + k) * .1; }); });
   fours.forEach((p, i) => {
     const f = etat?.fours[i], r = anneaux[i]; r.visible = !!(p?.pose && f); if (!p || !f) return; const u = f.t / f.or, b = (f.t - f.or) / (f.brule - f.or); p.cuire(u < 1 ? u ** 1.5 * .9 : f.t < f.brule ? 1 : 1 + (f.t - f.brule) * .55);
-    const n = u < 1 ? u : Math.max(.02, 1 - b); r.plein.geometry.setDrawRange(0, Math.floor(48 * Math.min(1, n)) * 6); r.plein.material.color.copy(u < 1 ? BLANC : b < .55 ? VERT : ROUGE);
+    const n = u < 1 ? u : Math.max(.02, 1 - b); r.plein.geometry.setDrawRange(0, Math.floor(48 * Math.min(1, n)) * 6); r.scale.setScalar(u >= 1 && f.t - f.or <= PILE ? 1.17 : 1); // plus grand tant que « Pile ! » est possible
+    r.plein.material.color.copy(u < 1 ? BLANC : b < .55 ? VERT : ROUGE);
     p.bosse = Math.max(0, (p.bosse ?? 0) - dt * 4); if (p.pose) { p.scale.setScalar(.7 * (1 + Math.sin(p.bosse * Math.PI) * .16)); p.position.y = SOLE + .05 + (u >= 1 ? Math.abs(Math.sin(s * 6)) * .07 : 0); }
     if (f.t >= f.brule - .5 && Math.random() < dt * 14) jet(1, X[i] + alea(-.4, .4), SOLE + .2, DEVANT, { c: f.t > f.brule ? '#3a3350' : '#8a84a0', v: .4, haut: 2, g: -.6, r: [.1, .18], vie: .9, grossit: 1 });
   });
