@@ -21,7 +21,7 @@ const LIEUX3D = {
     [[-7.6, -4.5, 1], [7.6, -5, 1.1], [-8.4, 4.5, .9], [8.6, 3.6, 1]].forEach(([x, z, s]) => { const a = groupe(x, 0, z, g); a.scale.setScalar(s); cylindre(.24, .36, 1.9, '#8a5a3b', 0, .95, 0, a, 10);
       for (const [bx, by, bz, r, c] of [[0, 2.6, 0, 1.25, '#4fa83d'], [.65, 3.25, .3, .85, '#63bd4a'], [-.7, 3, .1, .75, '#58b344'], [.1, 3.7, -.2, .7, '#72c957']]) boule(r, c, bx, by, bz, a); });
     // Fontaine et lampadaires
-    const f = groupe(-6.3, 0, -1.8, g); cylindre(1.05, 1.15, .5, '#c9c4bb', 0, .3, 0, f); cylindre(.9, .9, .06, '#5fc4ea', 0, .54, 0, f); cylindre(.14, .2, 1.2, '#c9c4bb', 0, .9, 0, f, 12); cylindre(.5, .18, .2, '#c9c4bb', 0, 1.5, 0, f); boule(.2, '#8fdcf5', 0, 1.68, 0, f);
+    const f = groupe(-7.35, 0, -1.8, g); cylindre(1.05, 1.15, .5, '#c9c4bb', 0, .3, 0, f); cylindre(.9, .9, .06, '#5fc4ea', 0, .54, 0, f); cylindre(.14, .2, 1.2, '#c9c4bb', 0, .9, 0, f, 12); cylindre(.5, .18, .2, '#c9c4bb', 0, 1.5, 0, f); boule(.2, '#8fdcf5', 0, 1.68, 0, f);
     for (const [x, z] of [[-5.2, -5.6], [6.3, -3.8]]) { cylindre(.07, .11, 3.4, '#33304a', x, 1.7, z, g, 10); boule(.26, '#fff2b8', x, 3.55, z, g); cylindre(.05, .3, .18, '#33304a', x, 3.8, z, g, 10); }
   },
   plage(g) {

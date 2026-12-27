@@ -6,7 +6,7 @@ export const TABLES = [
   { x: -1.35, z: 5.3, gain: 5 }, { x: 1.5, z: 4.5, gain: 5 }, { x: -3, z: 2.1, gain: 10 }, { x: .45, z: 1.9, gain: 10 }, { x: 2.75, z: .9, gain: 15 }, { x: -1.05, z: .8, gain: 15 },
 ];
 // Où se tient le client du toit, à côté de l'enseigne de chaque véhicule. y : hauteur du toit.
-export const TOITS = { roulotte: { x: 1, z: -2.8, y: 4 }, camion: { x: 1.4, z: -2.4, y: 3.89 }, gros: { x: 1.75, z: -2.3, y: 4.1 }, luxe: { x: 1.75, z: -2.3, y: 4.1 } };
+export const TOITS = { roulotte: { x: 1, z: -2.8, y: 4 }, camion: { x: 1.4, z: -2.4, y: 3.89 }, gros: { x: 1.75, z: -2.3, y: 4.1 }, luxe: { x: 1.4, z: -2.15, y: 4.12 } };
 export const GAIN_TOIT = 40, PARASOLS = [{ x: -3.2, z: 4.8 }, { x: 2.8, z: 4.2 }];
 // Le client se tient derrière sa table, sans la toucher.
 export const RECUL = 1.2, R_TABLE = .82, R_PARASOL = .8, H_PARASOL = 2.75;

@@ -15,7 +15,7 @@ import { decorer, animerSpeciale } from './scene/speciales.js';
 import { SPECIALES, suivi } from './regles/speciales.js';
 import { PARADE, glissade, AVANTAGES } from './regles/parade.js';
 import { ouvrirParade } from './ui/parade.js';
-import { glisser } from './scene/decor.js';
+import { glisser, arrivee, replier } from './scene/decor.js';
 import { ouvrirTerrasse, lancerTerrasse, fermerTerrasse, avancerTerrasse, coulisses } from './scene/terrasse.js';
 import { ouvrirShow, commencerShow, avancerShow, fermerShow, coulissesShow } from './scene/show.js';
 import { finirShow, POURBOIRE, PLEIN, promesse } from './regles/show.js';
@@ -401,7 +401,7 @@ function afficherSoir(jour, b, s) {
 const points = (n) => `${n.toLocaleString('fr-FR')} point${n > 1 ? 's' : ''}`;
 const choixGeste = () => `<div class="duo egal choix" role="group" aria-label="Façon de lancer"><button data-geste="doigt" aria-pressed="${etat.terrasse.geste === 'doigt'}">Coup de doigt</button><button data-geste="fronde" aria-pressed="${etat.terrasse.geste === 'fronde'}">Lance-pierre</button></div><p class="note">${etat.terrasse.geste === 'doigt' ? 'Glisse la pizza d’un coup sec vers une table.' : 'Tire la pizza vers le bas, vise, et lâche.'}</p>`;
 // Le véhicule seul, sans ses accessoires : tout le reste s'efface.
-function quitterPlace() { vider(); A.ranger(true); poserVehicule({ ...etat, ameliorations: etat.ameliorations.filter((x) => x !== 'parasol') }, { ...etat.deco, objets: [] }); montrerLivreurs(false); $('#bulle').hidden = $('#bulle-chef').hidden = true; }
+function quitterPlace() { vider(); A.ranger(true); poserVehicule({ ...etat, ameliorations: etat.ameliorations.filter((x) => x !== 'parasol') }, { ...etat.deco, objets: [] }); replier(['sol', 'tapis']); montrerLivreurs(false); $('#bulle').hidden = $('#bulle-chef').hidden = true; }
 const surPoints = (n) => { $('#argent').textContent = points(n); }, garnitures = () => etat.carte.map((r) => RECETTES[r].ingredients);
 function terrasse() {
   quitterPlace(); M.vue('terrasse');
@@ -623,7 +623,9 @@ function animerParade(dt) {
   const p = parade, t = p.t += dt, g = glissade(t), une = (cle, quand, f) => { if (t >= quand && !p.eu[cle]) { p.eu[cle] = true; f(); } };
   une('depart', .35, () => son.moteur());
   une('echange', PARADE.echange, () => { installer(); son.moteur(); });
-  glisser(g.x, g.pique);
+  glisser(g.x, g.pique); if (!g.ancien) arrivee(t - PARADE.stop);
+  // Le four du gros camion prend feu ; les sept fenêtres du palace s'allument.
+  if (etat.vehicule === 'gros') une('feu', PARADE.stop + .35, () => son.feu()); if (etat.vehicule === 'luxe') for (let i = 0; i < 7; i++) une(`vitre${i}`, PARADE.stop + 1.05 + i * .157, () => { if (t < PARADE.fin) son.touche(); });
   une('arrive', PARADE.stop, () => { p.ui.voir('arrive'); p.ui.exploser(); son.klaxon(); son.fanfare(); navigator.vibrate?.([60, 40, 60, 40, 220]); });
   p.ui.el.querySelectorAll('li').forEach((li, i) => une(`li${i}`, PARADE.stop + .8 + i * .5, () => { li.classList.add('la'); son.pose(); }));
   une('bouton', PARADE.bouton, () => p.ui.voir('fini'));

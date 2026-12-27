@@ -3,7 +3,7 @@ import * as M from './base.js';
 import { pizzaVolante } from './ateliers.js';
 import { client } from './persos.js';
 import { creerDoudou } from './doudou.js';
-import { leVehicule, rangerTapis } from './decor.js';
+import { leVehicule, rangerTapis, replier } from './decor.js';
 import { montrerLieu } from './lieux.js';
 import { CLIENTS } from '../regles/textes.js';
 import { son } from '../ui/son.js';
@@ -48,7 +48,7 @@ function gerbe(x, y, z, c, n, f) { for (let k = 0; k < n; k++) { const e = eclat
 // --- La partie ---
 let phase = 'ferme', S, T, choses, actives, volantes, epaves, el, ecoute, toile, chef, second, camion, profil, modeles = [], surPoints, surFin, doigts, attache;
 export function ouvrirDescente(o) {
-  if (!monte) monter(); ({ toile, chef, second, surPoints, surFin } = o); profil = PROFIL[o.vehicule]; camion = leVehicule(); attache = { p: camion.parent, pos: camion.position.clone(), rot: camion.rotation.clone() };
+  if (!monte) monter(); ({ toile, chef, second, surPoints, surFin } = o); profil = PROFIL[o.vehicule]; camion = leVehicule(); replier(); attache = { p: camion.parent, pos: camion.position.clone(), rot: camion.rotation.clone() };
   modeles.forEach((m) => m.geometry.dispose()); modeles = o.recettes.map((r) => pizzaVolante(r, new THREE.Group()).children[0]);
   montrerLieu(false); rangerTapis(); G.visible = true; G.add(camion, chef); if (second) { G.add(second); second.visible = true; Object.values(second.userData.outils ?? {}).forEach((x) => { x.visible = false; }); }
   el = document.createElement('div'); el.id = 'terrasse'; el.innerHTML = '<div class="envols" aria-live="polite"></div><b class="serie" hidden></b><div class="conseil"></div>'; $('#jeu').after(el);
