@@ -29,12 +29,11 @@ export const touche = (o, x, distance, hauteur = 0) => Math.abs(o.d - distance) 
 export const gainClient = (pile, serie) => (pile ? 20 : 10) * multiplicateur(serie);
 
 // --- Dans la partie : une surprise du soir, à la place de la terrasse ---
-const PREMIER = 8, ECART = 5, AU_PLUS = 8, CHANCE = .4;
 export const descenteNeuve = () => ({ jour: 0, record: 0 });
 export function lireDescente(d) { const n = (x) => Number.isFinite(x) && x > 0 ? Math.floor(x) : 0; return { jour: n(d?.jour), record: n(d?.record) }; }
-// special : une journée spéciale suffit à elle seule. jour : la dernière fois que le frein a lâché.
-export function tirerDescente(etat, jour, special = false, alea = Math.random) {
-  const ecart = jour - etat.descente.jour; if (special || jour < PREMIER || ecart < ECART || (ecart < AU_PLUS && alea() >= CHANCE)) return false;
+// Décidé le matin par le rythme des surprises. jour : la dernière fois que le frein a lâché.
+export function lacherFrein(etat, jour) {
+  if (etat.matin?.jour !== jour || etat.matin.soir !== 'descente' || etat.descente.jour === jour) return false;
   etat.descente.jour = jour; return true;
 }
 export const primeDescente = (points, mult) => Math.min(200, Math.round(points / 14)) * mult;

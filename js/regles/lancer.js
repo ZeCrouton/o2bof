@@ -50,9 +50,9 @@ export const terrasseNeuve = () => ({ jour: 0, record: 0, geste: 'doigt' });
 export function lireTerrasse(t) {
   const n = (x) => Number.isFinite(x) && x > 0 ? Math.floor(x) : 0; return { jour: n(t?.jour), record: n(t?.record), geste: GESTES.includes(t?.geste) ? t.geste : 'doigt' };
 }
-export const terrasseOuverte = (etat, jour) => jour >= 2 && etat.terrasse.jour < jour;
+export const terrasseOuverte = (etat, jour) => etat.matin?.jour === jour && etat.matin.soir === 'terrasse' && etat.terrasse.jour < jour;
 // Les points deviennent des pourboires, à la mesure du véhicule.
-export const pourboires = (points, mult) => Math.min(100, Math.round(points / 20)) * mult;
+export const pourboires = (points, mult) => Math.min(200, Math.round(points / 10)) * mult;
 // b : le bilan du soir, où les pourboires s'ajoutent.
 export function encaisserTerrasse(etat, b, jour, points) {
   if (!terrasseOuverte(etat, jour)) return null;

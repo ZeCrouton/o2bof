@@ -20,7 +20,7 @@ import { ouvrirTerrasse, lancerTerrasse, fermerTerrasse, avancerTerrasse, coulis
 import { ouvrirShow, commencerShow, avancerShow, fermerShow, coulissesShow } from './scene/show.js';
 import { finirShow, POURBOIRE, PLEIN, promesse } from './regles/show.js';
 import { ouvrirDescente, partir, avancerDescente, fermerDescente, coulissesDescente } from './scene/descente.js';
-import { tirerDescente, encaisserDescente } from './regles/descente.js';
+import { lacherFrein, encaisserDescente } from './regles/descente.js';
 import { terrasseOuverte, encaisserTerrasse } from './regles/lancer.js';
 import { etatPizza, conseil, peutRelayer, tourner, ajouterBuche, FEU } from './regles/four.js';
 import { niveau, doitArriver, engager, changerPoste, postes } from './regles/associe.js';
@@ -133,7 +133,7 @@ function carteDuMatin() {
   const m = duMatin(), q = m.imprevu && IMPREVUS[m.imprevu], sp = m.special && SPECIALES[m.special];
   voile(`<h2>Jour ${etat.jour}</h2><p>${LIEUX[etat.lieu].nom}</p>${etat.sale ? '<div class="encart sale"><h3>La table est restée sale</h3><p>Aujourd’hui, chaque client au comptoir te retire une étoile. Nettoie bien ce soir !</p></div>' : ''}${sp ? `<div class="encart special"><h3>${sp.nom} !</h3><p>${sp.annonce}</p><b>À gagner : ${euros(sp.prime * rang(etat))}</b></div>` : ''}${q ? `<div class="encart imprevu"><h3>${q.nom}</h3><p>${q.annonce}</p></div>` : ''}${m.show === 'pret' ? `<div class="encart terrasse"><h3>Le Bofs show</h3><p>${etat.show.vu ? 'Des passants te regardent. Fais voler la pâte pour les attirer.' : 'Des passants te regardent. Et si tu leur montrais ce que tu sais faire avec de la pâte ?'}</p>${etat.show.record ? `<b>Ton record : ${etat.show.record} « Pile ! » sur ${PLEIN}</b>` : ''}<button class="action large" data-a="show">Faire le show</button></div>` : m.curieux ? `<div class="encart trophee"><h3>${nbSpect(m.curieux)} du Bofs show</h3><p>${promesse(m.curieux, pourboireShow())}</p></div>` : ''}${coupDuJour(etat) ? `<div class="encart trophee"><h3>Merci la tombola !</h3><p>${COUPS[coupDuJour(etat)].matin}</p></div>` : ''}${encartResa(m.resa)}<div class="encart"><h3>Défi du jour</h3><p>${texteDefi(m.defi)}</p><b>Récompense : ${euros(m.defi.gain)}</b></div>${peutRelayer(etat) ? `<div class="encart"><h3>Qui prend le four ?</h3><div class="duo egal choix"><button data-a="roleLui" aria-pressed="${!m.relais}">Lui</button><button data-a="roleMoi" aria-pressed="${!!m.relais}">Moi</button></div><p>${m.relais ? '<ol class="emploi"><li><i class="demo"></i>Enfourne la pizza qu’il a garnie.</li><li><i class="demo tourne"></i>Le côté près des flammes dore : touche la pizza pour la retourner.</li><li><i class="demo cuite"></i>Les deux bords verts : touche « Sortir ».</li><li><i class="demo feu"></i>Ajoute une bûche quand le feu faiblit.</li></ol>+3 € par pizza cuite régulièrement.' : 'Il reste au four, comme d’habitude.'}</p></div>` : ''}<button class="action large" data-a="allumer">${etat.ameliorations.includes('bruleur') ? 'Au boulot !' : 'Allumer le four'}</button>`);
 }
-// --- Le Bofs show : facultatif, un matin sur deux ---
+// --- Le Bofs show : facultatif, certains matins seulement ---
 function show() {
   service = null; vider(); A.ranger(true); montrerLivreurs(false); $('#bulle').hidden = $('#bulle-chef').hidden = true; M.vue('show'); ouvrirShow({ toile, chef, second: etat.associe ? second : null, surFin: finShow });
   if (etat.show.vu) commencerShow(); else voile('<h2>Le Bofs show</h2><p><b>Rattrape la pâte 8 fois pour remplir la place.</b> Mr.B suit ton doigt.</p><p>À chaque rattrapage, un spectateur arrive. Ils seront tes premiers clients du jour, patients et généreux.</p><p>Si la pâte tombe, le show s’arrête, mais tu gardes les spectateurs déjà venus.</p><button class="action large" data-a="lancerShow">En piste</button>');
@@ -382,7 +382,7 @@ function nettoyage() {
 let duJour = [];
 function soir() {
   if (reprise) { const { jour, b, ventes, avis } = reprise; duJour = avis ? etat.avis.slice(-avis) : []; A.montrer('rien'); M.vue('menu'); return afficherSoir(jour, b, { ventes }); }
-  const s = service, jour = etat.jour, b = cloturer(etat, s, propre); if (tirerDescente(etat, jour, !!s.special)) b.descente = 'prete'; garder(); duJour = s.avis; service = null; A.montrer('rien'); M.vue('menu');
+  const s = service, jour = etat.jour, b = cloturer(etat, s, propre); if (lacherFrein(etat, jour)) b.descente = 'prete'; garder(); duJour = s.avis; service = null; A.montrer('rien'); M.vue('menu');
   afficherSoir(jour, b, s);
 }
 let dernierSoir;
@@ -397,7 +397,7 @@ function afficherSoir(jour, b, s) {
     <h2 class="glou">Avis Glouglou <span>${noteFr(m)} ${m === null ? '' : etoiles(Math.round(m))}</span></h2>${duJour.some((a) => a.note < 5) ? '<p class="note">Réponds aux avis pour remonter ta moyenne : elle attire les clients et débloque les camions.</p>' : ''}${enquete ? `<p class="note">Deux faux avis se cachent ici. Il te reste ${enquete} signalement${enquete > 1 ? 's' : ''}.</p>` : ''}${duJour.length ? `<ul>${duJour.map((a, i) => [a, i]).sort((x, y) => b.signalements === undefined ? 0 : x[0].note - y[0].note).map(([a, i]) => avisHtml(a, i, enquete)).join('')}</ul>` : '<p>Aucun avis aujourd’hui.</p>'}<button class="action large colle" data-a="suite">Aller à la boutique</button>`, true); hud();
 }
 
-// --- La terrasse du soir : facultative, une fois par jour ---
+// --- La terrasse du soir : facultative, certains soirs seulement ---
 const points = (n) => `${n.toLocaleString('fr-FR')} point${n > 1 ? 's' : ''}`;
 const choixGeste = () => `<div class="duo egal choix" role="group" aria-label="Façon de lancer"><button data-geste="doigt" aria-pressed="${etat.terrasse.geste === 'doigt'}">Coup de doigt</button><button data-geste="fronde" aria-pressed="${etat.terrasse.geste === 'fronde'}">Lance-pierre</button></div><p class="note">${etat.terrasse.geste === 'doigt' ? 'Glisse la pizza d’un coup sec vers une table.' : 'Tire la pizza vers le bas, vise, et lâche.'}</p>`;
 // Le véhicule seul, sans ses accessoires : tout le reste s'efface.

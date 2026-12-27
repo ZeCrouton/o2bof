@@ -3,7 +3,7 @@ import { progresser } from './associe.js';
 import { LIEUX, rang } from './vehicules.js';
 import { tirerImprevu, soiree } from './imprevus.js';
 import { tirerSpeciale, verdict } from './speciales.js';
-import { tirerShow } from './show.js';
+import { tirerSurprise, placeResa } from './rythme.js';
 import { tirerLot } from './tombola.js';
 import { tirerReservation, bilanReserve } from './reservation.js';
 import { retenues } from './aides.js';
@@ -18,15 +18,16 @@ export const INGREDIENTS = 2.5, EN_GROS = 1.5, EMPLACEMENT = 15, PROPRE = .8;
 
 // ratio : taille de la pâte par rapport au cercle visé.
 
-// Chaque matin, un défi et peut-être un imprévu. Rend false si c'est déjà fait.
+// Chaque matin, un défi et parfois une surprise. Rend false si c'est déjà fait.
 export function preparerMatin(etat, alea = Math.random) {
   if (etat.matin?.jour === etat.jour) return false;
-  const special = tirerSpeciale(etat, alea), imprevu = special ? null : tirerImprevu(etat, alea), defi = tirerDefi(etat, alea);
+  const sorte = tirerSurprise(etat, alea), special = sorte === 'special' ? tirerSpeciale(etat, alea) : null, imprevu = sorte === 'imprevu' ? tirerImprevu(etat, alea) : null, defi = tirerDefi(etat, alea);
   if (special) etat.speciale = { jour: etat.jour, id: special };
   if (imprevu) etat.derniers = [...etat.derniers, imprevu].slice(-3);
   etat.matin = { jour: etat.jour, imprevu, defi, ...(special && { special }) };
-  const resa = tirerReservation(etat, { special, imprevu }, alea); if (resa) etat.matin.resa = resa;
-  if (tirerShow(etat, { special, imprevu }, alea)) etat.matin.show = 'pret';
+  if (sorte === 'show') { etat.matin.show = 'pret'; etat.show.jour = etat.jour; }
+  if (sorte === 'terrasse' || sorte === 'descente') etat.matin.soir = sorte; // gardé secret jusqu'au soir
+  const resa = placeResa(etat, sorte) ? tirerReservation(etat, alea) : null; if (resa) { etat.matin.resa = resa; etat.rythme.resa = etat.jour; }
   return true;
 }
 

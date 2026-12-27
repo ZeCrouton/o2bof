@@ -5,13 +5,11 @@ export const SPECIALES = {
   concours: { nom: 'Le concours', annonce: 'Le jury de la plus belle pizza est là. Il commandera 3 fois dans le service. Vise une moyenne de 4,5 étoiles.', tablier: 'jury', prime: 70, titre: 'Coupe du jury' },
   tonio: { nom: 'Pizza Tonio débarque', annonce: 'Un camion vient de se garer en face : c’est Tonio. Un point pour toi à chaque client content. Il vend de son côté et ramasse tes clients perdus ou déçus.', tablier: 'vainqueur', prime: 60, titre: 'Duel gagné contre Tonio' },
 };
-const PREMIER = 6, ECART = 4, CHANCE = .4, PART_TONIO = .85;
+const PART_TONIO = .85;
 const HEURES = { noce: [18, 75], concours: [30, 65, 100] };
 
 export function tirerSpeciale(etat, alea = Math.random) {
-  const avant = etat.speciale;
-  if (etat.jour < PREMIER || (avant && etat.jour - avant.jour < ECART) || alea() >= CHANCE) return null;
-  const libres = Object.keys(SPECIALES).filter((id) => id !== avant?.id);
+  const libres = Object.keys(SPECIALES).filter((id) => id !== etat.speciale?.id);
   return libres[Math.min(libres.length - 1, Math.floor(alea() * libres.length))];
 }
 

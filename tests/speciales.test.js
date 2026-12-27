@@ -11,17 +11,11 @@ const passer = (s, t) => { for (let k = 0; k < Math.round(t / .05); k++) S.avanc
 const service = (id) => { const s = S.creerService(jeu(id), {}, () => .5); s.prochaine = s.prochainAppel = Infinity; return s; };
 const servir = (s, c) => { s.pates = 9; S.enfourner(s, c.id, S.RECETTES[c.recette].ingredients); const i = s.four.findIndex((p) => p?.id === c.id); s.four[i].temps = 8; return S.sortir(s, i); };
 
-test('rare et surprise : rien avant le jour 6, 3 journées normales entre deux, jamais deux fois de suite', () => {
-  assert.equal(tirerSpeciale(jeu(null, { jour: 5 }), () => 0), null);
-  assert.ok(tirerSpeciale(jeu(null, { jour: 6 }), () => 0));
-  assert.equal(tirerSpeciale(jeu(null, { speciale: { jour: 9, id: 'noce' } }), () => 0), null);
-  assert.notEqual(tirerSpeciale(jeu(null, { speciale: { jour: 8, id: 'noce' } }), () => 0), 'noce');
-  assert.equal(tirerSpeciale(jeu(null), () => .9), null);
-  let n = 9; const alea = () => (n = (n * 16807) % 2147483647) / 2147483647, e = jeu(null, { jour: 6 }); let total = 0; for (let i = 0; i < 2000; i++) { preparerMatin(e, alea); if (e.matin.special) total++; e.jour++; }
-  assert.ok(total > 2000 * .14 && total < 2000 * .22, String(total));
+test('jamais deux fois la même journée spéciale de suite', () => {
+  for (const x of [0, .3, .6, .99]) assert.notEqual(tirerSpeciale(jeu(null, { speciale: { jour: 8, id: 'noce' } }), () => x), 'noce');
 });
 test('une journée spéciale remplace l’imprévu et se garde dans la sauvegarde', () => {
-  const e = jeu(null); preparerMatin(e, () => 0); assert.ok(SPECIALES[e.matin.special]); assert.equal(e.matin.imprevu, null); assert.deepEqual(e.speciale, { jour: 12, id: e.matin.special });
+  const e = jeu(null); e.terrasse.jour = e.show.jour = 3; preparerMatin(e, () => 0); assert.ok(SPECIALES[e.matin.special]); assert.equal(e.matin.imprevu, null); assert.deepEqual(e.speciale, { jour: 12, id: e.matin.special });
   const r = charger({ getItem: () => JSON.stringify(e) }); assert.equal(r.matin.special, e.matin.special); assert.deepEqual(r.speciale, e.speciale);
 });
 test('la noce : deux commandes de trois, prime si 5 sont servies', () => {

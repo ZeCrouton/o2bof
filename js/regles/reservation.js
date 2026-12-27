@@ -1,7 +1,7 @@
 // Les grosses commandes, à partir du gros camion : acceptées le matin, à sortir ensemble à l'heure dite. Aucune dépendance à l'affichage.
 import { RECETTES } from './recettes.js';
 import { rang } from './vehicules.js';
-export const CHAUD = 50, CHANCE = .5, RANG = 4;
+export const CHAUD = 50, CHANCE = .3, RANG = 4;
 export const RESAS = [
   { nom: 'L’école', de: 'de l’école', mot: 'La maîtresse compte sur toi : vingt-six enfants affamés, une seule récréation.', bien: 'Vingt-six enfants, zéro miette. La cantine boude.', tiede: 'Un peu tiède, mais les enfants ont mangé les cartons aussi.', mal: 'Il manquait des pizzas. Vingt-six enfants en colère, je ne vous souhaite pas ça.' },
   { nom: 'La mairie', de: 'de la mairie', mot: 'Le conseil municipal s’éternise. Il lui faut des pizzas pour tomber d’accord.', bien: 'Premier vote à l’unanimité depuis douze ans.', tiede: 'Tièdes, mais adoptées à la majorité.', mal: 'Commande incomplète. L’opposition s’en est saisie.' },
@@ -13,11 +13,11 @@ export const RESAS = [
 const HEURES = [[70, 'au milieu du service'], [95, 'en plein coup de feu'], [118, 'juste après le coup de feu']];
 export const quand = (fin) => HEURES.find(([t]) => t === fin)?.[1] ?? 'pendant le service';
 const un = (l, alea) => Math.min(l.length - 1, Math.floor(alea() * l.length));
-export const prime = (n, mult) => 15 * n * mult;
+export const prime = (n, mult) => 20 * n * mult;
 
 // La toute première est garantie, pour que le joueur découvre ce que son camion change.
-export function tirerReservation(etat, { special = null, imprevu = null } = {}, alea = Math.random) {
-  if (rang(etat) < RANG || special || ['tablee', 'match'].includes(imprevu)) return null;
+export function tirerReservation(etat, alea = Math.random) {
+  if (rang(etat) < RANG) return null;
   if (etat.totaux.reservations && alea() >= CHANCE) return null;
   const n = (rang(etat) >= 7 ? 5 : 4) + (alea() < .5 ? 1 : 0), a = etat.carte[un(etat.carte, alea)], autres = etat.carte.filter((r) => r !== a), b = autres[un(autres, alea)], deA = Math.ceil(n / 2);
   return { qui: un(RESAS, alea), lots: Array.from({ length: n }, (_, i) => i < deA ? a : b), fin: HEURES[un(HEURES, alea)][0], etat: 'offre' };

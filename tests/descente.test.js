@@ -7,12 +7,9 @@ test('rien de lourd au départ, et de quoi réagir entre deux rangées', () => {
 test('des clients des deux côtés, jamais collés, tous avant l\'arrivée', () => { const c = tracer(tirage(5)).filter((o) => o.genre === 'client'); assert.ok(c.length > 22); assert.ok(c.some((o) => o.cote < 0) && c.some((o) => o.cote > 0)); assert.ok(c.at(-1).d < LONGUEUR); });
 test('plus on roule près du client, mieux il est servi', () => { assert.equal(service(1, 2.7), 'pile'); assert.equal(service(1, 0), 'servi'); assert.equal(service(1, -2.7), null); assert.equal(service(-1, -2.7), 'pile'); const c = { d: 100 }; assert.equal(aServir([c], 100 - portee(10) + .5, 10), c); assert.equal(aServir([c], 80, 10), undefined); });
 test('un saut passe au-dessus', () => { const o = { quoi: 'voiture', x: 0, d: 10 }; assert.equal(touche(o, 0, 10), true); assert.equal(touche(o, 0, 10, 2), false); });
-import { tirerDescente, encaisserDescente, avisDescente, lireDescente, descenteNeuve, primeDescente, AVIS_MAX } from '../js/regles/descente.js';
+import { lacherFrein, encaisserDescente, avisDescente, lireDescente, descenteNeuve, primeDescente, AVIS_MAX } from '../js/regles/descente.js';
 import { etatNeuf, charger } from '../js/regles/etat.js'; import { decerner, TROPHEES, RESERVES, secret } from '../js/regles/succes.js'; import { possede } from '../js/regles/deco.js';
-test('une surprise du jour 8, puis toutes les 5 à 8 journées, jamais un jour spécial', () => {
-  const e = etatNeuf(), a = tirage(77), l = []; assert.equal(tirerDescente(e, 8, true, a), false); for (let j = 1; j < 400; j++) if (tirerDescente(e, j, false, a)) l.push(j); assert.equal(l[0], 8);
-  l.slice(1).forEach((x, i) => assert.ok(x - l[i] >= 5 && x - l[i] <= 8)); assert.ok(l.length > 50 && l.length < 72);
-});
+test('le frein lâche le soir prévu, une seule fois', () => { const e = { ...etatNeuf(), jour: 9, matin: { jour: 9, soir: 'descente' } }; assert.equal(lacherFrein(e, 8), false); assert.equal(lacherFrein(e, 9), true); assert.equal(e.descente.jour, 9); assert.equal(lacherFrein(e, 9), false); e.matin = { jour: 10 }; assert.equal(lacherFrein(e, 10), false); });
 test('les gains : prime, avis 5 étoiles et record, une seule fois', () => {
   const e = { ...etatNeuf(), jour: 9, argent: 10 }, b = { extras: [], net: 0, descente: 'prete' }, g = encaisserDescente(e, b, 1400, 27, tirage(3)); assert.equal(g.montant, 100); assert.equal(g.avis.length, 5); assert.ok(g.avis.every((a) => a.note === 5)); assert.equal(e.argent, 110); assert.equal(e.totaux.avis, 5); assert.equal(e.descente.record, 1400); assert.equal(b.net, 100);
   assert.equal(encaisserDescente(e, b, 1400, 27), null); assert.equal(encaisserDescente(e, { extras: [], net: 0 }, 1400, 27), null); assert.equal(avisDescente(99).length, AVIS_MAX); assert.equal(avisDescente(3).length, 0); assert.equal(primeDescente(99999, 2), 400);

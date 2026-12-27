@@ -13,9 +13,9 @@ test('le but : ce qui manque est dit en clair, et avance', () => {
   e.argent = 5000; e.avis[0].note = 4; assert.deepEqual([V.avancee(e).manque, V.avancee(e).u], [[], 1]); assert.ok(V.changerVehicule(e)); e.vehicule = 'luxe'; assert.equal(V.avancee(e), null);
 });
 test('réservation : jamais avant le gros camion, toujours la première fois, sinon parfois', () => {
-  const e = etatNeuf(); for (let i = 1; i < 60; i++) assert.equal(Z.tirerReservation(e, {}, graine(i)), null);
-  const g = gros(); for (let i = 1; i < 40; i++) { const q = Z.tirerReservation(g, {}, graine(i * 977)); assert.ok(q.lots.length >= 4 && q.lots.length <= 5); assert.equal(new Set(q.lots).size, 2); assert.ok(q.lots.every((r) => g.carte.includes(r))); }
-  g.totaux.reservations = 1; const n = Array.from({ length: 400 }, (_, i) => Z.tirerReservation(g, {}, graine(i * 977 + 3))).filter(Boolean).length; assert.ok(n > 140 && n < 260, String(n)); assert.equal(Z.tirerReservation(g, { special: 'noce' }, graine(1)), null);
+  const e = etatNeuf(); for (let i = 1; i < 60; i++) assert.equal(Z.tirerReservation(e, graine(i)), null);
+  const g = gros(); for (let i = 1; i < 40; i++) { const q = Z.tirerReservation(g, graine(i * 977)); assert.ok(q.lots.length >= 4 && q.lots.length <= 5); assert.equal(new Set(q.lots).size, 2); assert.ok(q.lots.every((r) => g.carte.includes(r))); }
+  g.totaux.reservations = 1; const n = Array.from({ length: 400 }, (_, i) => Z.tirerReservation(g, graine(i * 977 + 3))).filter(Boolean).length; assert.ok(n > 80 && n < 160, String(n));
 });
 test('réservation honorée : ventes, prime, avis 5 étoiles et trophée qui avance', () => {
   const s = avecResa(['reine', 'reine', 'margherita', 'margherita']); aller(s, 50); for (const id of [-1, -2, -3, -4]) assert.ok(cuire(s, id).bonne); assert.equal(Z.comptees(s), 4); assert.equal(s.recette, 0); aller(s, 96);

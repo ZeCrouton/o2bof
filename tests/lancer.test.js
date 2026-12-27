@@ -9,12 +9,12 @@ test('une pizza qui touche le bord bascule et finit par terre, jamais à travers
 import { TOITS, terrasseOuverte, encaisserTerrasse, pourboires, lireTerrasse, terrasseNeuve } from '../js/regles/lancer.js';
 import { etatNeuf, charger } from '../js/regles/etat.js';
 const soir = () => ({ extras: [], net: 100 });
-test('une terrasse par soir, à partir du deuxième jour', () => {
-  const e = { ...etatNeuf(), argent: 50 }, b = soir(); assert.equal(terrasseOuverte(e, 1), false); assert.equal(terrasseOuverte(e, 2), true);
-  assert.deepEqual(encaisserTerrasse(e, b, 2, 800), { montant: 40, record: true }); assert.equal(e.argent, 90); assert.equal(b.net, 140); assert.equal(b.extras.length, 1);
-  assert.equal(encaisserTerrasse(e, b, 2, 800), null); assert.equal(e.argent, 90); assert.equal(encaisserTerrasse(e, soir(), 3, 500).record, false); assert.equal(e.terrasse.record, 800);
+test('une terrasse par soir, seulement les soirs prévus', () => {
+  const e = { ...etatNeuf(), argent: 50 }, b = soir(); assert.equal(terrasseOuverte(e, 2), false); e.matin = { jour: 2, soir: 'terrasse' }; assert.equal(terrasseOuverte(e, 1), false); assert.equal(terrasseOuverte(e, 2), true);
+  assert.deepEqual(encaisserTerrasse(e, b, 2, 400), { montant: 40, record: true }); assert.equal(e.argent, 90); assert.equal(b.net, 140); assert.equal(b.extras.length, 1);
+  assert.equal(encaisserTerrasse(e, b, 2, 800), null); assert.equal(e.argent, 90); e.matin = { jour: 3, soir: 'terrasse' }; assert.equal(encaisserTerrasse(e, soir(), 3, 300).record, false); assert.equal(e.terrasse.record, 400);
 });
-test('les pourboires suivent le véhicule et restent plafonnés', () => { assert.equal(pourboires(0, 7), 0); assert.equal(pourboires(800, 7), 280); assert.equal(pourboires(99999, 1), 100); });
+test('les pourboires suivent le véhicule et restent plafonnés', () => { assert.equal(pourboires(0, 7), 0); assert.equal(pourboires(400, 7), 280); assert.equal(pourboires(99999, 1), 200); });
 test('les parties d’avant la terrasse restent lisibles, une valeur abîmée est réparée', () => {
   const v = { ...etatNeuf(), jour: 40, argent: 900 }; delete v.terrasse; const e = charger({ getItem: () => JSON.stringify(v) }); assert.equal(e.argent, 900); assert.deepEqual(e.terrasse, terrasseNeuve());
   assert.deepEqual(lireTerrasse({ jour: 'x', record: -4, geste: 'pied' }), terrasseNeuve()); assert.deepEqual(lireTerrasse({ jour: 4, record: 90, geste: 'fronde' }), { jour: 4, record: 90, geste: 'fronde' });

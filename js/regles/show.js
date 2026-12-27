@@ -18,14 +18,9 @@ export const juger = (ecart, n) => { const e = Math.abs(ecart) / rayon(n); retur
 export const spectateurs = (n) => Math.min(PLEIN, n);
 
 // --- Dans la partie ---
-const PREMIER = 3, CHANCE = .5;
 export const showNeuf = () => ({ jour: 0, record: 0, vu: false });
 const n0 = (x) => Number.isFinite(x) && x > 0 ? Math.floor(x) : 0;
 export const lireShow = (d) => ({ jour: n0(d?.jour), record: Math.min(PLEIN, n0(d?.record)), vu: d?.vu === true });
-// À partir du jour 3, un matin sur deux environ ; jamais sous la pluie ni un jour spécial.
-export function tirerShow(etat, { special, imprevu }, alea = Math.random) {
-  if (special || imprevu === 'pluie' || etat.jour < PREMIER || (etat.show.jour && alea() >= CHANCE)) return false; etat.show.jour = etat.jour; return true;
-}
 export const lireShowDuMatin = (m) => ({ ...(['pret', 'fait'].includes(m?.show) && { show: m.show }), ...(n0(m?.curieux) && { curieux: Math.min(PLEIN, n0(m.curieux)) }) });
 // n : rattrapages, donc spectateurs. piles : ceux faits au centre ; c'est là qu'est le record.
 export function finirShow(etat, n, piles = 0) {

@@ -21,8 +21,8 @@ test('prix et loyer selon le véhicule et le lieu', () => {
   const x = e({ vehicule: 'luxe', lieu: 'ville', argent: 1000 }), b = cloturer(x, { ...S.creerService(x), recette: 500 }, 1); assert.equal(b.emplacement, LIEUX.ville.loyer); assert.ok(VEHICULES.luxe.places <= 4);
 });
 test('imprévus : jamais avant le jour 4, variés, sans répétition proche', () => {
-  const a = graine(3), x = e({ jour: 3, livreurs: ['velo'] }); for (let i = 0; i < 50; i++) assert.equal(tirerImprevu(x, a), null);
-  const vus = new Set(); let rien = 0; for (x.jour = 4; x.jour < 400; x.jour++) { const avant = [...x.derniers]; preparerMatin(x, a); const q = x.matin.imprevu; if (q) { assert.ok(!avant.includes(q)); vus.add(q); } else rien++; } assert.equal(vus.size, Object.keys(IMPREVUS).length); assert.ok(rien > 100 && rien < 230, String(rien)); assert.ok(x.derniers.length <= 3);
+  const a = graine(3), x = e({ jour: 3, livreurs: ['velo'] }); for (x.jour = 1; x.jour < 4; x.jour++) { preparerMatin(x, a); assert.equal(x.matin.imprevu, null); }
+  const vus = new Set(); let rien = 0; for (x.jour = 4; x.jour < 400; x.jour++) { const avant = [...x.derniers]; preparerMatin(x, a); const q = x.matin.imprevu; if (q) { assert.ok(!avant.includes(q)); vus.add(q); } else rien++; } assert.equal(vus.size, Object.keys(IMPREVUS).length); assert.ok(rien > 300 && rien < 370, String(rien)); assert.ok(x.derniers.length <= 3);
 });
 test('le matin n’est préparé qu’une fois par jour', () => { const x = e({ jour: 9 }); preparerMatin(x); const m = x.matin; assert.equal(preparerMatin(x), false); assert.equal(x.matin, m); x.jour++; assert.equal(preparerMatin(x), true); });
 test('critique : une seule fois, avis compté cinq fois', () => {

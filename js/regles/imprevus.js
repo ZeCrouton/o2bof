@@ -15,7 +15,6 @@ export const FAUX = [
 const prendre = (t, alea) => t[Math.min(t.length - 1, Math.floor(alea() * t.length))];
 
 export function tirerImprevu(etat, alea = Math.random) {
-  if (etat.jour < 4 || alea() > .6) return null;
   const libres = Object.keys(IMPREVUS).filter((i) => !etat.derniers.includes(i) && !(i === 'pluie' && !etat.livreurs.length));
   return prendre(libres, alea);
 }
