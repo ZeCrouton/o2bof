@@ -12,3 +12,7 @@ test('le rythme et le secret du soir passent la sauvegarde ; une vieille partie 
   const e = { ...etatNeuf(), jour: 2 }; preparerMatin(e, graine(5)); const lu = (o) => charger({ getItem: () => JSON.stringify(o) }); assert.equal(lu(e).matin.soir, 'terrasse'); assert.deepEqual(lu(e).rythme, { jour: 2, resa: 0, vus: { terrasse: 2 } });
   const { rythme, ...vieux } = e; assert.deepEqual(lu(vieux).rythme, { jour: 0, resa: 0, vus: {} });
 });
+for (const v of ['roulotte', 'camion', 'luxe']) test(`${v} : le Bofs show revient régulièrement, sans étouffer les imprévus`, () => {
+  const l = vivre(v), j = l.flatMap((x, i) => x.s[0] === 'show' ? [i] : []), ecarts = j.slice(1).map((x, i) => x - j[i]).sort((a, b) => a - b);
+  assert.ok(l.length / j.length < 15, String(l.length / j.length)); assert.ok(ecarts[Math.floor(ecarts.length * .9)] <= 21); assert.ok(l.filter((x) => x.s[0] === 'imprevu').length > l.length / 18);
+});
