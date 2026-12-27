@@ -26,7 +26,7 @@ function tete() {
 // --- Les commandes, au-dessus des clients ---
 function commander(c) {
   const e = document.createElement('div'); e.className = 'commande'; e.setAttribute('aria-label', `${c.nom} : ${RECETTES[c.recette].nom}`);
-  e.innerHTML = `<b>${RECETTES[c.recette].nom}</b><div>${RECETTES[c.recette].ingredients.map((i) => `<i data-i="${i}">${INGREDIENTS[i][1]}</i>`).join('')}</div><span><i></i></span>`; $('#commandes').append(e); cartes.set(c.id, { e, place: c.place, barre: e.querySelector('span i'), ings: [...e.querySelectorAll('div i')] });
+  e.innerHTML = `<b>${RECETTES[c.recette].nom}</b><div>${RECETTES[c.recette].ingredients.map((i) => `<i data-i="${i}"><img src="${V.photos[i]}" alt=""></i>`).join('')}</div><span><i></i></span>`; $('#commandes').append(e); cartes.set(c.id, { e, place: c.place, barre: e.querySelector('span i'), ings: [...e.querySelectorAll('div i')] });
 }
 function uiCommandes() {
   const reste = R.aFaire(s), plafond = $('#score').getBoundingClientRect().bottom + 3;

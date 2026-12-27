@@ -147,10 +147,10 @@ export function viser(px, py, y, cible = new THREE.Vector3()) {
   return rayon.ray.intersectPlane(plan.set(new THREE.Vector3(0, 1, 0), -y), cible);
 }
 
-// Photo d'un objet vu de dessus, avec la même lumière que la scène : ce que montre le panneau du four.
-export function photographier(objet, demi, taille = 128) {
+// Photo d'un objet, avec la même lumière que la scène. Vu de dessus, ou penché de « angle » (en radians) vers le joueur.
+export function photographier(objet, demi, taille = 128, angle = 0) {
   const s = new THREE.Scene(), cam = new THREE.OrthographicCamera(-demi, demi, demi, -demi, .1, 10), h = new THREE.HemisphereLight(0xffffff, 0x9ab07a, 1.9), l = new THREE.DirectionalLight(0xfff3dc, 1.6);
-  l.position.set(-2, 4, 1.5); cam.position.set(0, 4, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); s.add(h, l, objet);
+  l.position.set(-2, 4, 1.5); cam.position.set(0, 4 * Math.cos(angle), 4 * Math.sin(angle)); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); s.add(h, l, objet);
   const cible = new THREE.WebGLRenderTarget(taille, taille, { samples: 4 }), px = new Uint8Array(taille * taille * 4), avant = rendu.getRenderTarget(), fond = rendu.getClearColor(new THREE.Color()), alpha = rendu.getClearAlpha();
   rendu.setRenderTarget(cible); rendu.setClearColor(0, 0); rendu.clear(); rendu.render(s, cam); rendu.readRenderTargetPixels(cible, 0, 0, taille, taille, px); rendu.setRenderTarget(avant); rendu.setClearColor(fond, alpha); cible.dispose();
   const v = document.createElement('canvas'); v.width = v.height = taille; const c = v.getContext('2d'), img = c.createImageData(taille, taille);

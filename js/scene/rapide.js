@@ -41,23 +41,27 @@ const TAS = {
   mozza: (g) => { for (let i = 0; i < 7; i++) boule(.12, i % 2 ? '#fffaf0' : '#f3ecdc', Math.cos(i * 1.05) * (i ? .16 : 0), .24 + (i ? 0 : .08), Math.sin(i * 1.05) * (i ? .16 : 0), g); },
   basilic: (g) => { for (let i = 0; i < 12; i++) { const b = boule(.1, i % 2 ? '#3f9a34' : '#57b548', Math.cos(i * 2.4) * .045 * i ** .55 * 1.4, .24 + (i % 3) * .05, Math.sin(i * 2.4) * .045 * i ** .55 * 1.4, g); b.scale.set(.15, .035, .085); b.rotation.set(.4, i * 1.3, .3); } },
   jambon: (g) => { for (let i = 0; i < 8; i++) { const b = boite(.27, .05, .23, i % 2 ? '#f29a9a' : '#f7b3b0', Math.cos(i * 2.2) * .11, .2 + i * .022, Math.sin(i * 2.2) * .1, g, .02); b.rotation.y = i; } },
-  champignon: (g) => { for (let i = 0; i < 7; i++) { const x = Math.cos(i * 1.05) * (i ? .16 : 0), z = Math.sin(i * 1.05) * (i ? .15 : 0), y = .24 + (i ? 0 : .08); boule(.1, i % 2 ? '#cfae86' : '#e0c39c', x, y, z, g).scale.set(.12, .08, .12); cylindre(.04, .05, .1, '#f6ecdb', x, y - .05, z + .06, g, 8); } },
+  // Couchés, le pied vers le joueur : leur silhouette ne se confond pas avec la mozza.
+  champignon: (g) => { for (const [x, z, y, a] of [[-.15, -.14, .22, .25], [.15, -.13, .22, -.3], [-.14, .13, .26, -.2], [.15, .14, .26, .3]]) { const c = groupe(x, y, z, g); c.rotation.y = a; boule(.1, '#b98a5c', 0, 0, -.05, c).scale.set(.15, .08, .1); boite(.27, .07, .04, '#8f6540', 0, .01, .025, c, .02); const t = cylindre(.05, .06, .17, '#fbf3e4', 0, .02, .1, c, 10); t.rotation.x = Math.PI / 2; } },
   olive: (g) => { for (let i = 0; i < 12; i++) boule(.085, i % 3 ? '#39402c' : '#4c5638', Math.cos(i * 2.4) * .058 * i ** .6, .24 + (i < 4 ? .06 : 0), Math.sin(i * 2.4) * .058 * i ** .6, g); },
   ananas: (g) => { for (let i = 0; i < 9; i++) { const b = boite(.17, .13, .15, i % 2 ? '#ffd23f' : '#ffc21f', Math.cos(i * 2.4) * .065 * i ** .55, .22 + (i < 3 ? .08 : 0), Math.sin(i * 2.4) * .065 * i ** .55, g, .03); b.rotation.y = i; } },
-  chorizo: (g) => { for (let i = 0; i < 8; i++) { const b = cylindre(.13, .13, .05, i % 2 ? '#c0301f' : '#d8452f', Math.cos(i * 2.4) * .06 * i ** .6, .2 + i * .018, Math.sin(i * 2.4) * .06 * i ** .6, g, 16); b.rotation.set(.2, 0, i % 2 ? .2 : -.2); } },
+  chorizo: (g) => { for (let i = 0; i < 8; i++) { const b = cylindre(.13, .13, .05, i % 2 ? '#c0301f' : '#d8452f', Math.cos(i * 2.4) * .06 * i ** .6, .2 + i * .018, Math.sin(i * 2.4) * .06 * i ** .6, g, 16); b.rotation.set(.2, 0, i % 2 ? .2 : -.2); for (const [u, v] of [[-.06, -.04], [.05, -.06], [0, .05], [.07, .04], [-.07, .05]]) boule(.02, '#ffd0b8', u, .025, v, b).scale.set(.021, .01, .021); } },
   poivron: (g) => { for (let i = 0; i < 9; i++) { const t = tore(.11, .035, ['#f0a020', '#5fae2e', '#e8442f'][i % 3], Math.cos(i * 2.4) * .06 * i ** .6, .22 + i * .012, Math.sin(i * 2.4) * .06 * i ** .6, g, 4.2); t.rotation.set(1.3, 0, i); } },
   anchois: (g) => { for (let i = 0; i < 8; i++) { const b = boule(.1, i % 2 ? '#7f93a8' : '#a3b4c5', (i % 2 - .5) * .1, .2 + i * .016, -.17 + (i % 4) * .11, g); b.scale.set(.24, .045, .055); b.rotation.y = i * .2 - .4; } },
 };
 function construireBacs() {
   bacs = BACS.map(([id], i) => { const [x, y, z] = posBac(i), g = groupe(x, y, z); boite(.76, .2, .76, '#c9cdd8', 0, .1, 0, g, .07); boite(.64, .02, .64, '#8a93a8', 0, .195, 0, g, .01); TAS[id](g); fondre(g); g.visible = false; return { id, g, vu: false }; });
 }
+// La photo du contenu de chaque bac : c'est elle que montrent les commandes, pour qu'on reconnaisse l'ingrédient au premier coup d'œil.
+export const photos = {};
+function photographierBacs() { for (const [id] of BACS) { const g = groupe(0, -.24, 0); TAS[id](g); fondre(g); photos[id] = M.photographier(g, .33, 128, .5); detruire(g); } }
 function construirePigeon() {
   const g = groupe(0, -9, 0), c = groupe(0, 0, 0, g); boule(.42, '#8d97ab', 0, 0, 0, c).scale.set(.56, .4, .4); boule(.25, '#5f7a8f', .46, .38, 0, c); for (const q of [-1, 1]) { boule(.08, '#fffaf0', .58, .46, q * .15, c); boule(.045, '#17131f', .64, .47, q * .17, c); } cylindre(0, .08, .26, '#ffab1a', .78, .36, 0, c, 8).rotation.z = -Math.PI / 2; boite(.5, .08, .4, '#6d778c', -.62, .08, 0, c, .03); fondre(c);
   const ailes = [-1, 1].map((q) => { const a = groupe(0, .15, q * .3, g); boite(.5, .07, .8, '#6d778c', 0, 0, q * .4, a, .03); return a; }); g.visible = false; return { g, corps: c, ailes, etat: 'loin' };
 }
 export function ouvrirRapide() {
   animerDecor = construireDecor(); poserLieu('village'); M.cadre([0, 6.7, 9.35], [0, 1.16, 1.2], 62);
-  construire(); construireBacs(); pigeon = construirePigeon();
+  construire(); construireBacs(); photographierBacs(); pigeon = construirePigeon();
   chef = pizzaiolo({}); chef.position.set(0, CLIENT_Y - .1, -1.75); chef.visible = false;
   particules = Array.from({ length: 90 }, () => { const m = piece(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshLambertMaterial({ transparent: true }), 0, -9, 0); m.castShadow = m.receiveShadow = false; m.visible = false; return { m, t: 0 }; });
   neuve(false);
