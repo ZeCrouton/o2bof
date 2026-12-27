@@ -6,6 +6,7 @@ import { tirerSpeciale, verdict } from './speciales.js';
 import { tirerShow } from './show.js';
 import { tirerLot } from './tombola.js';
 import { tirerReservation, bilanReserve } from './reservation.js';
+import { retenues } from './aides.js';
 import { possede } from './deco.js';
 import { tirerDefi, valeurDefi, texteDefi, decerner, donnerDeco } from './succes.js';
 const PHASES = ['four', 'pate', 'service', 'nettoyage', 'bilan', 'boutique'];
@@ -45,6 +46,7 @@ export function cloturer(etat, s, proprete) {
   if (s.imprevu?.id === 'critique') b.critique = s.imprevu.note ?? null;
   if (etat.ameliorations.includes('tombola')) b.tombola = tirerLot(etat, s.alea);
   if (etat.ameliorations.includes('fidelite') && Number.isFinite(s.tampons)) etat.tampons = b.tampons = s.tampons;
+  b.extras.push(...retenues(s));
   b.net += b.extras.reduce((x, y) => x + y.montant, 0);
   etat.argent = Math.max(0, etat.argent + b.net);
   etat.avis = [...etat.avis, ...s.avis].slice(-100);

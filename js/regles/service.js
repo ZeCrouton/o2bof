@@ -12,6 +12,7 @@ import { ouvrirSpeciale, effetsSpeciale, vivreSpeciale, arrivee, parti, servie }
 import { coupDuJour } from './tombola.js';
 import { equiper, travailler, lenteur, pateFraiche } from './associe.js';
 import { ouvrirReserve, vivreReserve, reservee, rangerReservee } from './reservation.js';
+import { aidesDuJour, PATONS, REPONSE, OLIVES, SURSIS } from './aides.js';
 import { etatPizza, FEU, peutRelayer, garnirPourToi, cuireAuFeu, figure, regulier } from './four.js';
 
 export { RECETTES, carte };
@@ -39,18 +40,20 @@ export function creerService(etat, { pates = 9, chaleur = 1 } = {}, alea = Math.
   const v = VEHICULES[etat.vehicule], l = LIEUX[etat.lieu], x = effets(etat.matin?.jour === etat.jour ? etat.matin.imprevu : null);
   const a = etat.ameliorations.includes.bind(etat.ameliorations);
   const sp = etat.matin?.jour === etat.jour ? etat.matin.special : null, f = effetsSpeciale(sp);
-  const coup = coupDuJour(etat);
+  const coup = coupDuJour(etat), relais = peutRelayer(etat) && etat.matin?.jour === etat.jour && !!etat.matin.relais, aides = aidesDuJour(etat, relais);
   const s = {
+    aides,
     curieux: etat.matin?.jour === etat.jour ? etat.matin.curieux ?? 0 : 0,
     special: ouvrirSpeciale(sp, carte(etat), alea),
-    cramee: CRAMEE + (a('isolation') ? 1.5 : 0) + (a('etages') ? 3 : 0), sonnerie: SONNERIE + (a('combine') ? 5 : 0), charge: CHARGE + (a('sacs') ? 1 : 0),
+    cramee: CRAMEE + (a('isolation') ? 1.5 : 0) + (a('etages') ? 3 : 0) + (aides.includes('minuteur') ? SURSIS : 0), sonnerie: SONNERIE + (a('combine') ? 5 : 0), charge: CHARGE + (a('sacs') ? 1 : 0),
     t: 0, etat, alea, pates: pates + (a('petrin') ? 3 : 0) + (a('chefpetrin') ? 10 : 0) + (coup === 'patons' ? 4 : 0), chaleur: chaleur * (a('rotatif') ? 1.2 : 1), sale: etat.sale, max: Math.min(7, v.max + (moyenne(etat.avis) >= 4.5 ? 1 : 0) + (etat.livreurs.length ? 1 : 0)) + (a('borne') ? 1 : 0), foule: affluence(etat.avis) * (etat.associe ? .85 : 1) * l.foule * x.foule * f.foule, calme: l.patience * x.patience * f.patience * (coup === 'patience' ? 1.2 : 1), trajet: a('gps') ? .75 : 1, appels: l.appels * x.appels, prix: v.prix * l.prix, panne: 0, stats: statsNeuves(), associe: equiper(etat), boites: [], livreurs: garage(etat), evenements: [],
     commandes: [], venus: [], four: Array(v.places + (a('grandfour') ? 1 : 0) + (a('etages') ? 1 : 0)).fill(null), avis: [], appel: null, petrin: 0,
-    relais: peutRelayer(etat) && etat.matin?.jour === etat.jour && !!etat.matin.relais, feu: FEU.depart, pretes: [], prepa: 0,
+    relais, feu: FEU.depart, pretes: [], prepa: 0,
     tampons: etat.tampons, pelle: a('pelle'), bacs: a('bacs'),
     recette: 0, ventes: 0, partis: 0, enfournees: 0, id: 0, fini: false,
     prochaine: 2, prochainAppel: etat.jour >= 2 ? (etat.livreurs.length ? 12 : 40) + 10 * alea() : Infinity,
   };
+  if (aides.includes('patons')) s.pates = Math.max(s.pates, PATONS);
   s.imprevu = preparer(s); s.reserve = ouvrirReserve(etat.matin?.jour === etat.jour ? etat.matin.resa : null);
   return s;
 }
@@ -63,7 +66,7 @@ function nouvelle(s, canal, livraison = false, voulu = marquer(s, canal)) {
   const choix = s.special?.carte ?? carte(s.etat), prendre = (t) => t[Math.min(t.length - 1, Math.floor(s.alea() * t.length))];
   const absents = CLIENTS.filter((n) => !s.commandes.some((c) => c.client === n)), nouveaux = absents.filter((n) => !s.venus.includes(n)), libres = nouveaux.length ? nouveaux : absents;
   const c = { id: ++s.id, recette: voulu.recette ?? prendre(choix), client: voulu.client ?? prendre(libres), ...(voulu.special && { special: voulu.special }), canal, livraison, attente: 0, auFour: false,
-    patience: patience(s.etat.jour, livraison ? 'livraison' : canal) * (s.etat.ameliorations.includes('parasol') ? 1.2 : 1) * (livraison && s.etat.ameliorations.includes('chauffe') ? 1.5 : 1) * (canal === 'comptoir' && s.etat.ameliorations.includes('radio') ? 1.15 : 1) * (canal === 'comptoir' && s.etat.ameliorations.includes('borne') ? 1.1 : 1) * s.calme * (voulu.patience ?? 1) };
+    patience: patience(s.etat.jour, livraison ? 'livraison' : canal) * (s.etat.ameliorations.includes('parasol') ? 1.2 : 1) * (livraison && s.etat.ameliorations.includes('chauffe') ? 1.5 : 1) * (canal === 'comptoir' && s.etat.ameliorations.includes('radio') ? 1.15 : 1) * (canal === 'comptoir' && s.etat.ameliorations.includes('borne') ? 1.1 : 1) * (canal === 'comptoir' && s.aides.includes('olives') ? OLIVES : 1) * s.calme * (voulu.patience ?? 1) };
   if (s.curieux > 0 && canal === 'comptoir' && !c.special) { s.curieux--; c.curieux = true; c.patience *= PATIENCE; }
   s.commandes.push(c); s.venus.push(c.client); arrivee(s);
   return c;
@@ -90,6 +93,7 @@ export function avancer(s, dt) {
     s.appel = { reste: s.sonnerie, livraison: equipe > 0 && s.alea() < .8 };
     s.prochainAppel = s.t + APPELS[equipe] * s.appels * (1 + .5 * s.alea());
   }
+  if (s.appel && s.aides.includes('repondeur') && s.sonnerie - s.appel.reste >= REPONSE) { decrocher(s); s.evenements.push({ type: 'repondeur' }); }
   if (s.appel && (s.appel.reste -= dt) <= 0) { s.appel = null; s.stats.rates++; s.stats.serie = 0; s.avis.push(composerAvis({ telephone: true }, s.alea, undefined, recents(s))); }
   vivre(s, dt, { nouvelle });
   vivreSpeciale(s, nouvelle); vivreReserve(s);
@@ -106,6 +110,7 @@ export function avancer(s, dt) {
   }
   if (s.relais) { cuireAuFeu(s, dt); garnirPourToi(s, dt); }
   else { if (!s.panne) for (const p of s.four) if (p) p.temps += dt * s.chaleur; travailler(s, dt, { sortir, decrocher }); }
+  if (s.aides.includes('minuteur')) for (const p of s.four) if (p && !p.sonne && (p.faces ? etatPizza(p, s.cramee) : etatCuisson(p.temps, s.cramee)) === 'parfaite') { p.sonne = true; s.evenements.push({ type: 'cuite' }); }
   rouler(s, dt, (b, id) => { const c = s.commandes.find((x) => x.id === b.id); return c ? encaisser(s, c, b, { livreur: id, secouee: b.secouee }) : null; });
   if (s.petrin > 0 && (s.petrin -= dt) <= 0) { s.petrin = 0; s.pates += s.etat.ameliorations.includes('petrin') ? 4 : 3; }
   if (!ouvert && !s.commandes.length && !s.appel) { s.four.fill(null); s.fini = true; }
@@ -139,7 +144,8 @@ export function etapeDe(s, c, choisie = false) {
 export function enfourner(s, idCommande, ingredients) {
   const c = trouver(s, idCommande), place = s.four.indexOf(null);
   if (!c || c.auFour || place < 0 || s.pates < 1) return -1;
-  s.pates--; s.enfournees++; c.auFour = true;
+  if (!s.aides.includes('patons')) s.pates--;
+  s.enfournees++; c.auFour = true;
   s.four[place] = { id: c.id, recette: c.recette, ingredients: [...ingredients], temps: 0, ...(s.relais && { faces: [0, 0], devant: 0 }) };
   return place;
 }

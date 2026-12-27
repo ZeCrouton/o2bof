@@ -25,6 +25,7 @@ export const son = {
   touche: () => note(520, 0, .07, .08), pose: () => note(260, 0, .1, .14, 'sine', 150), four: () => souffle(.35, 700, .3), feu: () => souffle(.22, 420, .4),
   frotte: () => souffle(.09, 2400, .06), client: () => { note(880, 0, .12, .07); note(1175, .1, .22, .07); },
   super: () => { zik?.baisser(.5); [659, 784, 988, 1319].forEach((f, i) => note(f, i * .07, .18, .1)); }, bof: () => { note(440, 0, .14, .1); note(392, .12, .2, .1); },
+  minuteur: () => { for (let i = 0; i < 3; i++) note(2349, i * .09, .08, .07); },
   cafe: () => { note(1319, 0, .1, .06); note(1760, .09, .25, .06); }, rate: () => { zik?.baisser(.7); note(233, 0, .2, .1, 'sawtooth', 196); note(175, .18, .35, .1, 'sawtooth', 130); }, sonnerie: () => { zik?.baisser(1.1); for (let i = 0; i < 6; i++) note(i % 2 ? 1250 : 1000, i * .06, .07, .07, 'square'); },
   roulement: () => { zik?.baisser(3); for (let i = 0; i < 26; i++) note(110 + (i % 2) * 14, i * .05, .06, .03 + i * .004, 'square', 80); },
   moteur: () => { note(55, 0, 1.3, .12, 'sawtooth', 150); souffle(1.2, 160, .25); },

@@ -11,9 +11,10 @@ import { SPECIALES } from './speciales.js';
 import { terrasseNeuve, lireTerrasse } from './lancer.js';
 import { showNeuf, lireShow, lireShowDuMatin } from './show.js';
 import { lireReservation } from './reservation.js';
+import { lireAides } from './aides.js';
 import { lireSignature } from './signature.js';
 import { descenteNeuve, lireDescente } from './descente.js';
-export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], avis: [], sale: false, son: true, musique: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null, speciale: null, tampons: 0, tombola: tombolaNeuve(), signature: null, terrasse: terrasseNeuve(), descente: descenteNeuve(), show: showNeuf() });
+export const etatNeuf = () => ({ v: 1, argent: 0, jour: 1, vehicule: 'roulotte', ameliorations: [], aides: [], avis: [], sale: false, son: true, musique: true, associe: null, livreurs: [], recettes: [], carte: [...DE_BASE], deco: decoNeuve(), lieu: 'village', totaux: totauxNeufs(), trophees: [], cadeau: { date: '', n: 0 }, derniers: [], matin: null, speciale: null, tampons: 0, tombola: tombolaNeuve(), signature: null, terrasse: terrasseNeuve(), descente: descenteNeuve(), show: showNeuf() });
 
 const nombre = (x, defaut, min) => Number.isFinite(x) && x >= min ? x : defaut;
 const liste = (x, garde) => Array.isArray(x) ? x.filter(garde) : [];
@@ -53,6 +54,7 @@ function analyser(texte) {
       jour: Math.floor(nombre(e.jour, 1, 1)),
       vehicule: typeof e.vehicule === 'string' && Object.hasOwn(VEHICULES, e.vehicule) ? e.vehicule : n.vehicule,
       ameliorations: [...new Set(liste(e.ameliorations, (x) => typeof x === 'string' && x !== 'fromages').map((x) => ECHANGES[x] ?? x))],
+      aides: lireAides(e.aides),
       avis: liste(e.avis, (a) => a && Number.isFinite(a.note) && typeof a.texte === 'string').map((a) => ({ ...a, note: Math.max(1, Math.min(5, Math.round(a.note))), ...('poids' in a && { poids: a.poids === 5 ? 5 : 1 }) })),
       sale: e.sale === true,
       son: e.son !== false,
