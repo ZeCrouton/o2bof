@@ -699,4 +699,4 @@ if (location.hash === '#coulisses') window.coulisses = { ...coulisses, scene: M.
 const revenu = retour(); commencer(revenu === 'boutique' ? 'boutique' : 'menu');
 if (revenu) toast(`Jeu mis à jour : version ${VERSION}`, 'bien');
 // Jamais pendant une journée ni devant la caisse du soir : la version attend le prochain passage à l'accueil ou à la boutique.
-surveiller(() => { if ((phase === 'menu' || phase === 'boutique') && $('#voile').hidden === (phase === 'menu')) appliquer(phase); });
+surveiller(() => phase === 'menu' ? $('#voile').hidden : phase === 'boutique' && !essai && !$('#voile').hidden && !$('#voile input, #voile textarea'), () => phase);

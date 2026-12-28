@@ -1,20 +1,114 @@
-// Chaque livraison est téléchargée en entier, puis remplace l'ancienne d'un coup : jamais de mélange, et le jeu marche hors ligne.
-const EMPREINTE = '35c5a8107331';
-const CACHE = `o2bof-${EMPREINTE}`;
-const FICHIERS = ['index.html', 'rapide.html', 'css/rapide.css', 'js/regles/rapide.js', 'js/regles/surprises.js', 'js/scene/surprises.js', 'js/scene/rapide.js', 'js/ui/rapide.js', 'manifest.webmanifest', 'css/polices.css', 'css/jeu.css', 'vendor/three.module.min.js', 'vendor/RoundedBoxGeometry.js',
-  'js/jeu.js', 'js/version.js', 'js/regles/etat.js', 'js/regles/service.js', 'js/regles/avis.js', 'js/regles/textes.js', 'js/regles/cuisson.js', 'js/regles/boutique.js', 'js/regles/aides.js', 'js/regles/rythme.js', 'js/regles/associe.js', 'js/regles/four.js', 'js/regles/speciales.js', 'js/regles/livraison.js', 'js/regles/recettes.js', 'js/regles/deco.js', 'js/regles/voix.js', 'js/regles/pate.js', 'js/regles/vehicules.js', 'js/regles/imprevus.js', 'js/regles/succes.js', 'js/regles/tombola.js', 'js/regles/journee.js',
-  'js/regles/foule.js', 'js/regles/reservation.js', 'js/regles/signature.js', 'js/scene/reserve.js', 'js/scene/base.js', 'js/scene/persos.js', 'js/scene/decor.js', 'js/scene/camions.js', 'js/scene/ateliers.js', 'js/scene/livreurs.js', 'js/scene/objets.js', 'js/scene/lieux.js', 'js/scene/mimes.js', 'js/scene/speciales.js', 'js/regles/parade.js', 'js/regles/lancer.js', 'js/regles/ronde.js', 'js/scene/doudou.js', 'js/scene/terrasse.js', 'js/regles/descente.js', 'js/scene/descente.js', 'js/regles/show.js', 'js/regles/fluidite.js', 'js/scene/show.js', 'js/ui/parade.js', 'js/ui/ecrans.js', 'js/ui/icones.js', 'js/ui/gestes.js', 'js/ui/son.js', 'js/ui/musique.js', 'js/ui/maj.js', 'js/ui/retour.js',
-  'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];
+// Chaque version est téléchargée en entier, puis remplace l'ancienne d'un coup : jamais de mélange, et le jeu marche hors ligne.
+// Un fichier inchangé n'est pas téléchargé à nouveau, et un téléchargement coupé reprend où il en était.
+// EMPREINTE et FICHIERS sont remplis par « npm run version » : chemin -> empreinte du contenu.
+const EMPREINTE = '5d1f2e22d8c3';
+const FICHIERS = {
+ "./": "5d1f2e22d8c3",
+ "rapide.html": "5d1f2e22d8c3",
+ "css/rapide.css": "8a25663f062e",
+ "js/regles/rapide.js": "9769e0cd02d5",
+ "js/regles/surprises.js": "adaad8f63354",
+ "js/scene/surprises.js": "912fc6981863",
+ "js/scene/rapide.js": "231368fed2ae",
+ "js/ui/rapide.js": "62bd1816db24",
+ "manifest.webmanifest": "56f4257c92f2",
+ "css/polices.css": "fb3ce216d1b9",
+ "css/jeu.css": "95e56d905471",
+ "vendor/three.module.min.js": "3e690ac7d180",
+ "vendor/RoundedBoxGeometry.js": "f0cb82abfa30",
+ "js/jeu.js": "7175d8b4da0d",
+ "js/version.js": "f8fe51fd9785",
+ "js/regles/etat.js": "ec078ee3ac44",
+ "js/regles/service.js": "5729f2945e79",
+ "js/regles/avis.js": "e8d2cf5af59a",
+ "js/regles/textes.js": "d8a0fdb5faa3",
+ "js/regles/cuisson.js": "83b7625aba39",
+ "js/regles/boutique.js": "f598c26e6f12",
+ "js/regles/aides.js": "fd6a96186d93",
+ "js/regles/rythme.js": "abd00756fcbf",
+ "js/regles/associe.js": "c5e7a8961591",
+ "js/regles/four.js": "d92def5721dc",
+ "js/regles/speciales.js": "fa12f0fbfeeb",
+ "js/regles/livraison.js": "3b6ed127fda8",
+ "js/regles/recettes.js": "165c98ecf7d0",
+ "js/regles/deco.js": "7a26d2d1993e",
+ "js/regles/voix.js": "79b14374fb8e",
+ "js/regles/pate.js": "bdc3ba6abcd1",
+ "js/regles/vehicules.js": "bf573aa299c3",
+ "js/regles/imprevus.js": "c34084218047",
+ "js/regles/succes.js": "28bf103c9612",
+ "js/regles/tombola.js": "dc90bfe6bf04",
+ "js/regles/journee.js": "60b387885eb3",
+ "js/regles/foule.js": "97c1c5aacbcd",
+ "js/regles/reservation.js": "2a8ae77b00c8",
+ "js/regles/signature.js": "59249848a780",
+ "js/scene/reserve.js": "9604b4c6fc4e",
+ "js/scene/base.js": "8c02d9eea842",
+ "js/scene/persos.js": "2196aeed54e1",
+ "js/scene/decor.js": "0e804e8c98f6",
+ "js/scene/camions.js": "526f01d38a2a",
+ "js/scene/ateliers.js": "7c5c68e4b8c4",
+ "js/scene/livreurs.js": "a4e16f12fe62",
+ "js/scene/objets.js": "518e1cdfdc13",
+ "js/scene/lieux.js": "84a1c01f3b41",
+ "js/scene/mimes.js": "686dee85c9b7",
+ "js/scene/speciales.js": "419486a2eb5a",
+ "js/regles/parade.js": "2ac8a5dcd430",
+ "js/regles/lancer.js": "05722f8decae",
+ "js/regles/ronde.js": "be2b0dcc5e13",
+ "js/scene/doudou.js": "1293cdf583e6",
+ "js/scene/terrasse.js": "3b9d1cfc2f85",
+ "js/regles/descente.js": "5a4608e7ffdc",
+ "js/scene/descente.js": "99477c360056",
+ "js/regles/show.js": "eebbd40faaec",
+ "js/regles/fluidite.js": "1a2a7e9e7ef2",
+ "js/scene/show.js": "045c95783dee",
+ "js/ui/parade.js": "134e044f1fcd",
+ "js/ui/ecrans.js": "85607781eeab",
+ "js/ui/icones.js": "837d25ba1e24",
+ "js/ui/gestes.js": "46ebc2d7488f",
+ "js/ui/son.js": "5dcba09b9da1",
+ "js/ui/musique.js": "45f83dc143a9",
+ "js/ui/maj.js": "9ae30b910821",
+ "js/ui/retour.js": "613cb8047208",
+ "icones/icone-180.png": "ff245a1c5b44",
+ "icones/icone-192.png": "60f1bdfa0d50",
+ "icones/icone-512.png": "443e0470bd67"
+};
+const CACHE = 'o2bof';
+const cle = f => new URL(`${f}?v=${FICHIERS[f]}`, self.registration.scope).href;
 
+// Juste après une mise en ligne, l'hébergeur peut encore servir un ancien fichier : on contrôle le contenu avant de le garder.
+async function conforme(r, f) {
+  const o = await r.clone().arrayBuffer();
+  if (FICHIERS[f] === EMPREINTE) return new TextDecoder().decode(o).includes(`name="empreinte" content="${EMPREINTE}"`);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', o))].map(x => x.toString(16).padStart(2, '0')).join('').startsWith(FICHIERS[f]);
+}
 async function telecharger() {
   const c = await caches.open(CACHE);
-  // « ?v= » évite les copies périmées gardées en route par l'hébergeur ou le navigateur.
-  await Promise.all(FICHIERS.map(async (f) => { const r = await fetch(`${f}?v=${EMPREINTE}`, { cache: 'reload' }); if (!r.ok) throw new Error(f); await c.put(f, r); }));
+  await Promise.all(Object.keys(FICHIERS).map(async f => {
+    const la = await c.match(cle(f)); if (la && await conforme(la, f)) return;
+    for (let n = 1; ; n++) {
+      const r = await fetch(`${cle(f)}&n=${n}-${Date.now()}`, { cache: 'reload' }).catch(() => null);
+      if (r?.ok && !r.redirected && await conforme(r, f)) return c.put(cle(f), r);
+      if (n === 4) throw new Error(f); // l'ancienne version reste en place, la page relancera
+      await new Promise(ok => setTimeout(ok, 1500 * n));
+    }
+  }));
 }
-self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(telecharger()); });
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('o2bof-') && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  const cle = e.request.mode === 'navigate' ? (new URL(e.request.url).pathname.endsWith('/rapide.html') ? 'rapide.html' : 'index.html') : e.request;
-  e.respondWith(caches.open(CACHE).then((c) => c.match(cle, { ignoreSearch: true })).then((r) => r ?? fetch(e.request)));
+async function nettoyer() {
+  const c = await caches.open(CACHE), bons = new Set(Object.keys(FICHIERS).map(cle));
+  await Promise.all((await c.keys()).filter(r => !bons.has(r.url)).map(r => c.delete(r)));
+  for (const n of await caches.keys()) if (n.startsWith('o2bof-')) await caches.delete(n); // avant la version 1.30, un cache par version
+}
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(telecharger()); });
+self.addEventListener('activate', e => e.waitUntil(nettoyer().then(() => self.clients.claim())));
+// La page demande quelle version est en place, et la compare à la sienne
+self.addEventListener('message', e => { if (e.data === 'version') e.ports[0]?.postMessage(EMPREINTE); });
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url), base = new URL(self.registration.scope).pathname;
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const g = u.pathname.slice(base.length), f = !g || g === 'index.html' ? './' : g;
+  if (!FICHIERS[f]) return;
+  e.respondWith(caches.open(CACHE).then(c => c.match(cle(f))).then(r => r ?? fetch(e.request)));
 });

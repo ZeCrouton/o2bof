@@ -9,6 +9,7 @@ import { composerAvis } from '../regles/avis.js';
 import { INGREDIENTS } from './icones.js';
 import { son, reveiller, musique, activer } from './son.js';
 import { surRetour, partir } from './retour.js';
+import { surveiller, appliquer, retour } from './maj.js';
 const $ = (q) => document.querySelector(q); let coffre; try { coffre = localStorage; } catch { coffre = { getItem: () => null, setItem() {}, removeItem() {} }; }
 const PART = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 9Q20 1 36 9L20 38Z" fill="#ffd45c"/><path d="M4 9Q20 1 36 9L34 13Q20 6 6 13Z" fill="#c9803a"/><circle cx="15" cy="17" r="3.4" fill="#d23a28"/><circle cx="24" cy="19" r="3.4" fill="#d23a28"/><circle cx="19" cy="27" r="3" fill="#d23a28"/></svg>';
 const CLE_SON = 'o2bof.rapide.son';
@@ -159,7 +160,7 @@ export function demarrer(sortie = () => partir('./')) {
   const toile = M.init($('#jeu')); V.ouvrirRapide(); accueil();
   toile.addEventListener('pointerdown', appui); toile.addEventListener('pointermove', glisse); for (const n of ['pointerup', 'pointercancel']) toile.addEventListener(n, lache);
   $('#bacs').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-bac]'); if (b) { e.preventDefault(); toucher(b.dataset.bac); } }); $('#bacs').addEventListener('click', (e) => { const b = e.target.closest('[data-bac]'); if (b && !e.detail) toucher(b.dataset.bac); });
-  $('#carte').addEventListener('click', (e) => { const t = e.target; if (performance.now() < verrou) return; if (t.closest('#jouer')) lancer(); else if (t.closest('#reprise')) lancer(R.lirePartie(coffre)); else if (t.closest('#reprendre')) reprendre(); else if (t.closest('[data-sortir]')) sortie(accueil); });
+  $('#carte').addEventListener('click', (e) => { const t = e.target; if (performance.now() < verrou) return; if (t.closest('#jouer')) { if (!appliquer('rejouer')) lancer(); } else if (t.closest('#reprise')) lancer(R.lirePartie(coffre)); else if (t.closest('#reprendre')) reprendre(); else if (t.closest('[data-sortir]')) sortie(accueil); });
   // Le bouton retour du téléphone : pause pendant la partie, sinon retour à l'accueil du jeu.
   surRetour(() => { if (performance.now() < verrou) return true; if (pause) reprendre(); else if (['accueil', 'fin'].includes(phase)) sortie(accueil); else arreter(); return true; }, () => {});
   $('#pause').onclick = arreter; addEventListener('resize', () => { cleBacs = ''; poserBacs(); if (M.dimensions.paysage && M.dimensions.h <= 480) arreter(); });
@@ -167,6 +168,8 @@ export function demarrer(sortie = () => partir('./')) {
   const h = histoire(); let actifSon = h.son !== false; try { const c = coffre.getItem(CLE_SON); if (c) actifSon = c === 'oui'; } catch { /* navigation privée */ } activer(actifSon); musique({ musique: h.musique !== false }); const muet = () => { document.body.classList.toggle('muet', !actifSon); $('#muet').setAttribute('aria-label', actifSon ? 'Couper le son' : 'Remettre le son'); }; muet(); $('#muet').onclick = () => { actifSon = !actifSon; activer(actifSon); muet(); try { coffre.setItem(CLE_SON, actifSon ? 'oui' : 'non'); } catch { /* navigation privée */ } };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { arreter(); musique({ pause: true }); } else if (!pause) musique({ pause: false }); }); addEventListener('pagehide', () => { if (phase === 'jeu' || phase === 'bonus') R.garderPartie(coffre, s); });
   M.boucle((dt, t) => pas(dt, t));
+  // Une nouvelle version s'applique sur l'accueil, ou en touchant « Jouer » : la partie démarre alors toute seule après le rechargement.
+  if (retour() === 'rejouer') lancer(); surveiller(() => phase === 'accueil', () => 'accueil');
   if (location.hash === '#coulisses') globalThis.coulisses = { M, V, R, B, bonus: () => bonus, lancer, pas, toucher, envoyer, sortir, etat: () => ({ s, phase }) };
 }
 function pas(dt, t) {
