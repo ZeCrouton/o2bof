@@ -8,13 +8,14 @@ import { BACS, PILE } from '../regles/rapide.js';
 import { RECETTES } from '../regles/recettes.js';
 const { THREE, groupe, cylindre, boite, boule, tore, piece, fondre, detruire } = M;
 export const X = [-1.95, 0, 1.95], XC = [-2.62, 0, 2.62]; // les trois fours, et les trois clients, plus loin donc plus écartés
-const DEVANT = 1.42, SOLE = .62, TABLE = .5, PIZZA = [0, TABLE + .02, 3.42], ECH = .98, CLIENT_Y = .52, CLIENT_Z = -1.6, CLIENT_E = 1.22;
+export const DEVANT = 1.42, SOLE = .62, TABLE = .5;
+const PIZZA = [0, TABLE + .02, 3.42], ECH = .98, CLIENT_Y = .52, CLIENT_Z = -1.6, CLIENT_E = 1.22;
 const lisse = (u) => u * u * (3 - 2 * u), alea = (a, b) => a + Math.random() * (b - a), borne = (x) => Math.max(0, Math.min(1, x));
 export const posBac = (i) => [(i % 5 - 2) * .82, TABLE, i < 5 ? 6 : 5.1];
 
 let animerDecor, chef, flammes, anneaux, bacs, pizza, fours = [null, null, null], clients = new Map(), pigeon, particules, ip = 0, anims = [], braise = [0, 0, 0], secousse = 0;
 // Une animation : f reçoit l'avancement de 0 à 1.
-const animer = (duree, f, fin, retard = 0) => { anims.push({ t: -retard, duree, f, fin }); };
+export const animer = (duree, f, fin, retard = 0) => { anims.push({ t: -retard, duree, f, fin }); };
 
 function construire() {
   // Le comptoir et ses trois fours en brique, dos aux clients.
@@ -67,7 +68,7 @@ export function ouvrirRapide() {
   neuve(false);
 }
 // --- Particules : farine, étincelles, fumée, confettis ---
-function jet(n, x, y, z, { c, v = 3, haut = 4, g = 12, r = [.05, .11], vie = .7, grossit = 0 }) {
+export function jet(n, x, y, z, { c, v = 3, haut = 4, g = 12, r = [.05, .11], vie = .7, grossit = 0 }) {
   for (let i = 0; i < n; i++) { const p = particules[ip = (ip + 1) % particules.length], a = alea(0, 6.3), k = alea(.3, 1) * v; p.m.position.set(x, y, z); p.m.material.color.set(Array.isArray(c) ? c[i % c.length] : c); p.v = [Math.cos(a) * k, alea(.4, 1) * haut, Math.sin(a) * k]; p.g = g; p.r = alea(...r); p.vie = p.t = vie * alea(.7, 1.2); p.grossit = grossit; p.m.visible = true; }
 }
 const FETE = ['#ffc93a', '#e8343f', '#d9f23c', '#5cc8ff', '#f57fae'];
@@ -104,7 +105,7 @@ export function replacer(i, recette) { const p = pizzaVive(RECETTES[recette].ing
 export function servir(i, id, fin) {
   const p = fours[i]; fours[i] = null; anneaux[i].visible = false; const c = clients.get(id), a = p.position.clone(); braise[i] = 1;
   if (!c) return animer(.55, (u) => { p.position.set(a.x * (1 - u), a.y + u * 4.6, a.z + u * 5.6); p.rotation.x = u * 1.1; p.scale.setScalar(.7 + u * .5); }, () => { detruire(p); fin?.(); });
-  c.etat = 'attrape'; const bx = XC[c.place], by = CLIENT_Y + 3.35, bz = CLIENT_Z + .35;
+  c.etat = 'attrape'; if (c.objet) c.objet.visible = false; const bx = XC[c.place], by = CLIENT_Y + 3.35, bz = CLIENT_Z + .35;
   animer(.36, (u) => { const k = lisse(u); p.position.set(a.x + (bx - a.x) * k, a.y + (by - a.y) * k + Math.sin(u * Math.PI) * 1.5, a.z + (bz - a.z) * k); p.rotation.y = u * 12.5; p.rotation.x = Math.sin(u * Math.PI) * .7; p.scale.setScalar(.7 + .1 * k); }, () => { p.rotation.set(.75, 0, 0); c.pizza = p; c.etat = 'content'; c.t = 0; fin?.(); });
 }
 export function cramer(i) { const p = fours[i]; if (!p) return; fours[i] = null; anneaux[i].visible = false; secousse = 1; p.cuire(2); const x = X[i], s = i < 1 ? -1 : 1; jet(16, x, SOLE + .3, DEVANT, { c: ['#2b2640', '#4a4460', '#6d6690'], v: 1.6, haut: 3.4, g: -1, r: [.07, .15], vie: .9, grossit: .8 }); animer(.7, (u) => { p.position.set(x + s * u * 5, SOLE + Math.sin(u * 2.4) * 2.4, DEVANT + u * 1.2); p.rotation.set(u * 7, 0, u * 9); }, () => detruire(p)); }
@@ -112,7 +113,12 @@ export const doree = (i) => { const p = fours[i]; if (p) p.bosse = 1; jet(6, X[i
 export const secouer = () => { secousse = 1; };
 
 // --- Les clients ---
-export function arriver(id, nom, place, tout = false) { const g = creerClient(nom); g.scale.setScalar(CLIENT_E); const cote = place ? 1 : -1, c = { g, place, cote, etat: tout ? 'la' : 'vient', t: 0, humeur: 0 }; g.position.set(XC[place] + (tout ? 0 : cote * 6), CLIENT_Y, CLIENT_Z); clients.set(id, c); }
+// Le journal de celui qui n'est pas pressé, le billet de celui qui paie double.
+function accessoire(g, sorte) {
+  if (sorte === 'journal') { const j = groupe(0, 1.22, .74, g); j.rotation.x = -.3; for (const q of [-1, 1]) { const f = groupe(q * .29, 0, 0, j); f.rotation.y = q * .3; boite(.6, .74, .03, '#f6f1e4', 0, 0, 0, f, .01); boite(.46, .1, .01, '#241a4d', 0, .26, .02, f, .004); boite(.22, .2, .01, '#b9b2cc', -.11, .06, .02, f, .004); for (let i = 0; i < 5; i++) boite(i < 2 ? .18 : .46, .025, .01, '#8a84a0', i < 2 ? .14 : 0, .12 - i * .09, .02, f, .004); } fondre(j); return j; }
+  const b = groupe(0, -.72, .05, g.userData.bras[1]); for (let i = 0; i < 3; i++) { const x = boite(.62, .34, .02, i % 2 ? '#8fdc6a' : '#6cc438', (i - 1) * .1, -.06, i * .03, b, .01); x.rotation.z = (i - 1) * .22; } cylindre(.1, .1, .02, '#e6ffd6', 0, -.06, .085, b, 14).rotation.x = Math.PI / 2; b.rotation.z = Math.PI; fondre(b); return b;
+}
+export function arriver(id, nom, place, tout = false, sorte = null) { const g = creerClient(nom); g.scale.setScalar(CLIENT_E); const cote = place ? 1 : -1, c = { g, place, cote, etat: tout ? 'la' : 'vient', t: 0, humeur: 0, sorte }; if (sorte) c.objet = accessoire(g, sorte); g.position.set(XC[place] + (tout ? 0 : cote * 6), CLIENT_Y, CLIENT_Z); clients.set(id, c); }
 export function partir(id) { const c = clients.get(id); if (c) { c.etat = 'fache'; c.t = 0; } }
 export const humeur = (id, u) => { const c = clients.get(id); if (c) c.humeur = u; };
 export const calmer = () => jet(18, 0, CLIENT_Y + 2.4, CLIENT_Z + .6, { c: ['#fff6ea', '#e9dccb'], v: 5, haut: 2, g: -1, r: [.08, .16], vie: 1, grossit: .8 });
@@ -124,7 +130,7 @@ function animerClient(id, c, dt, s) {
   const g = c.g, bras = g.userData.bras, leve = (a, x = 0) => bras.forEach((b, i) => { b.rotation.set(x, 0, i ? a : -a); }); c.t += dt;
   if (c.etat === 'vient') { const d = XC[c.place] - g.position.x, v = Math.sign(d) * Math.min(Math.abs(d), dt * (4 + Math.abs(d) * 2.4)); g.position.x += v; g.position.z = CLIENT_Z - 1.5 * borne(Math.abs(d) - .15); g.position.y = CLIENT_Y + Math.abs(Math.sin(s * 13)) * .14; g.rotation.y = Math.sign(d) * .9 * borne(Math.abs(d)); leve(.4, Math.sin(s * 13) * .6); if (Math.abs(d) < .02) c.etat = 'la'; return; }
   if (c.etat === 'la' || c.etat === 'attrape') { // De plus en plus penché sur le comptoir, les bras qui montent.
-    const u = c.etat === 'attrape' ? 0 : borne((c.humeur - .55) / .45); g.position.x += (XC[c.place] - g.position.x) * Math.min(1, dt * 8); g.position.z = CLIENT_Z; g.position.y = CLIENT_Y + Math.abs(Math.sin(s * (2 + u * 3) + c.place)) * (.03 + u * .07); g.rotation.y = Math.sin(s * 1.3 + c.place * 2) * .12; g.rotation.x += (u * .22 - g.rotation.x) * Math.min(1, dt * 5); c.etat === 'attrape' ? leve(2.75, -.15) : leve(.4 + u * 1.5 + Math.sin(s * 4 + c.place) * u * .2, -u * .5); return; }
+    const u = c.etat === 'attrape' ? 0 : borne((c.humeur - .55) / .45); g.position.x += (XC[c.place] - g.position.x) * Math.min(1, dt * 8); g.position.z = CLIENT_Z; g.position.y = CLIENT_Y + Math.abs(Math.sin(s * (2 + u * 3) + c.place)) * (.03 + u * .07); g.rotation.y = Math.sin(s * 1.3 + c.place * 2) * .12; g.rotation.x += (u * .22 - g.rotation.x) * Math.min(1, dt * 5); c.etat === 'attrape' ? leve(2.75, -.15) : leve(.4 + u * 1.5 + Math.sin(s * 4 + c.place) * u * .2, -u * .5); if (c.etat === 'la' && c.sorte === 'journal') bras.forEach((b, i) => b.rotation.set(-1, 0, i ? .12 : -.12)); if (c.etat === 'la' && c.sorte === 'genereux') bras[1].rotation.set(-.35, 0, 2.5 + Math.sin(s * 7) * .28); return; }
   if (c.etat === 'content') { g.rotation.x = 0; const u = c.t; if (u < .5) { g.position.y = CLIENT_Y + Math.abs(Math.sin(u * 12.6)) * .42; leve(2.75, -.15); } else { g.position.x += c.cote * dt * (3 + (u - .5) * 9); g.position.z = CLIENT_Z - 1.5 * borne((u - .5) * 3); g.position.y = CLIENT_Y + Math.abs(Math.sin(s * 14)) * .16; g.rotation.y = c.cote * 1.1; leve(2.75, -.15); } c.pizza.position.set(g.position.x, g.position.y + 3.35, g.position.z + .35); c.pizza.rotation.z = Math.sin(u * 8) * .1; }
   if (c.etat === 'fache') { const u = c.t; g.rotation.x = 0; if (u < .55) { g.rotation.y = Math.sin(u * 22) * .3; leve(2.6 + Math.sin(u * 30) * .2); } else { g.position.x += c.cote * dt * (2.4 + u * 4); g.position.z = CLIENT_Z - 1.5 * borne((u - .55) * 3); g.position.y = CLIENT_Y + Math.abs(Math.sin(s * 11)) * .2; g.rotation.y = c.cote * 1.2; leve(.3, Math.sin(s * 11) * .9); } }
   if (Math.abs(g.position.x) > 8.5) { if (c.pizza) detruire(c.pizza); detruire(g); clients.delete(id); }
@@ -139,6 +145,8 @@ function animerPigeon(dt, s) {
   else if (pigeon.etat === 'mange') { vole(-.5); corps.rotation.z = -.35 - Math.abs(Math.sin(s * 9)) * .55; g.position.y = SUR[1] + Math.abs(Math.sin(s * 9)) * .06; }
   else { corps.rotation.z = 0; const u = pigeon.t; g.position.set(pigeon.de.x + u * 6, pigeon.de.y + u * 7, pigeon.de.z - u * 5); g.rotation.z = .5; vole(.2 + Math.sin(s * 34) * .9); if (u > 1.1) { pigeon.etat = 'loin'; g.visible = false; } }
 }
+// Pendant un bonus, la table et les fours sont libres ; tout revient à sa place après.
+export function cacherService(oui) { bacs.forEach((b) => { b.g.visible = b.vu && !oui; }); pizza.visible = !oui; fours.forEach((p) => { if (p) p.visible = !oui; }); }
 export const pigeonLa = () => pigeon.etat === 'arrive' || pigeon.etat === 'mange';
 
 // --- Accueil et fin : Mr.B tient le comptoir ---
