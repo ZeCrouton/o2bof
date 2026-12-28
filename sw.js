@@ -1,23 +1,23 @@
 // Chaque version est téléchargée en entier, puis remplace l'ancienne d'un coup : jamais de mélange, et le jeu marche hors ligne.
 // Un fichier inchangé n'est pas téléchargé à nouveau, et un téléchargement coupé reprend où il en était.
 // EMPREINTE et FICHIERS sont remplis par « npm run version » : chemin -> empreinte du contenu.
-const EMPREINTE = '5d1f2e22d8c3';
+const EMPREINTE = '4ab96665de0b';
 const FICHIERS = {
- "./": "5d1f2e22d8c3",
- "rapide.html": "5d1f2e22d8c3",
- "css/rapide.css": "8a25663f062e",
+ "./": "4ab96665de0b",
+ "rapide.html": "4ab96665de0b",
+ "css/rapide.css": "8f9a624f89c4",
  "js/regles/rapide.js": "9769e0cd02d5",
  "js/regles/surprises.js": "adaad8f63354",
  "js/scene/surprises.js": "912fc6981863",
  "js/scene/rapide.js": "231368fed2ae",
- "js/ui/rapide.js": "62bd1816db24",
+ "js/ui/rapide.js": "fa1e86001d54",
  "manifest.webmanifest": "56f4257c92f2",
  "css/polices.css": "fb3ce216d1b9",
  "css/jeu.css": "95e56d905471",
  "vendor/three.module.min.js": "3e690ac7d180",
  "vendor/RoundedBoxGeometry.js": "f0cb82abfa30",
  "js/jeu.js": "7175d8b4da0d",
- "js/version.js": "f8fe51fd9785",
+ "js/version.js": "d2da958b0af8",
  "js/regles/etat.js": "ec078ee3ac44",
  "js/regles/service.js": "5729f2945e79",
  "js/regles/avis.js": "e8d2cf5af59a",
@@ -66,6 +66,7 @@ const FICHIERS = {
  "js/ui/parade.js": "134e044f1fcd",
  "js/ui/ecrans.js": "85607781eeab",
  "js/ui/icones.js": "837d25ba1e24",
+ "js/ui/demos.js": "16cd75f678e4",
  "js/ui/gestes.js": "46ebc2d7488f",
  "js/ui/son.js": "5dcba09b9da1",
  "js/ui/musique.js": "45f83dc143a9",
