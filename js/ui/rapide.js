@@ -8,6 +8,7 @@ import { RECETTES } from '../regles/recettes.js';
 import { composerAvis } from '../regles/avis.js';
 import { INGREDIENTS } from './icones.js';
 import { son, reveiller, musique, activer } from './son.js';
+import { surRetour, partir } from './retour.js';
 const $ = (q) => document.querySelector(q); let coffre; try { coffre = localStorage; } catch { coffre = { getItem: () => null, setItem() {}, removeItem() {} }; }
 const PART = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 9Q20 1 36 9L20 38Z" fill="#ffd45c"/><path d="M4 9Q20 1 36 9L34 13Q20 6 6 13Z" fill="#c9803a"/><circle cx="15" cy="17" r="3.4" fill="#d23a28"/><circle cx="24" cy="19" r="3.4" fill="#d23a28"/><circle cx="19" cy="27" r="3" fill="#d23a28"/></svg>';
 const CLE_SON = 'o2bof.rapide.son';
@@ -151,13 +152,16 @@ function fin() {
   carte(`<h2>${neuf && avant ? 'Nouveau record !' : 'On ferme !'}</h2><p class="total">${nb(n)}</p><p class="rang">${R.RANGS[g][1]}</p><p>${pluriel(s.servis, 'client')} servi${s.servis > 1 ? 's' : ''}, ${nb(s.piles)} « Pile ! »</p>${avant ? `<p class="record">${neuf ? `L’ancien record était de ${nb(avant)}.` : n === avant ? 'Tu égales ton record.' : `Ton record : ${nb(avant)}`}</p>` : ''}${v ? `<p class="suite">Il te manquait <b>${pluriel(v.points - n, 'point')}</b> pour ${v.record ? 'égaler ton record' : `passer ${v.nom}`}.</p>` : ''}<div class="dernier"><h3><span>Avis Glouglou de ${d.nom}</span><span class="et" role="img" aria-label="1 étoile sur 5">★<i>★★★★</i></span></h3><p>«&nbsp;${a.texte}&nbsp;»</p></div><button class="action large" id="jouer">Rejouer</button><button class="large" data-sortir>Retour à l’accueil</button>`);
 }
 function arreter() { if (pause || !['jeu', 'bonus'].includes(phase)) return; pause = true; doigts.clear(); V.suivreDoigt(0, 0); R.garderPartie(coffre, s); musique({ pause: true }); carte(`<h2>Pause</h2>${s.servis ? '<p>Tu peux quitter : ta partie t’attendra ici.</p>' : ''}<button class="action large" id="reprendre">Continuer</button><button class="large" data-sortir>Quitter</button>`); }
+function reprendre() { pause = false; $('#carte').hidden = true; musique({ pause: false }); }
 // De la partie Histoire, on ne lit que les réglages du son.
 const histoire = () => { try { return JSON.parse(coffre.getItem('o2bof.v1')) ?? {}; } catch { return {}; } };
-export function demarrer(sortie = () => { location.href = './'; }) {
+export function demarrer(sortie = () => partir('./')) {
   const toile = M.init($('#jeu')); V.ouvrirRapide(); accueil();
   toile.addEventListener('pointerdown', appui); toile.addEventListener('pointermove', glisse); for (const n of ['pointerup', 'pointercancel']) toile.addEventListener(n, lache);
   $('#bacs').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-bac]'); if (b) { e.preventDefault(); toucher(b.dataset.bac); } }); $('#bacs').addEventListener('click', (e) => { const b = e.target.closest('[data-bac]'); if (b && !e.detail) toucher(b.dataset.bac); });
-  $('#carte').addEventListener('click', (e) => { const t = e.target; if (performance.now() < verrou) return; if (t.closest('#jouer')) lancer(); else if (t.closest('#reprise')) lancer(R.lirePartie(coffre)); else if (t.closest('#reprendre')) { pause = false; $('#carte').hidden = true; musique({ pause: false }); } else if (t.closest('[data-sortir]')) sortie(accueil); });
+  $('#carte').addEventListener('click', (e) => { const t = e.target; if (performance.now() < verrou) return; if (t.closest('#jouer')) lancer(); else if (t.closest('#reprise')) lancer(R.lirePartie(coffre)); else if (t.closest('#reprendre')) reprendre(); else if (t.closest('[data-sortir]')) sortie(accueil); });
+  // Le bouton retour du téléphone : pause pendant la partie, sinon retour à l'accueil du jeu.
+  surRetour(() => { if (performance.now() < verrou) return true; if (pause) reprendre(); else if (['accueil', 'fin'].includes(phase)) sortie(accueil); else arreter(); return true; }, () => {});
   $('#pause').onclick = arreter; addEventListener('resize', () => { cleBacs = ''; poserBacs(); if (M.dimensions.paysage && M.dimensions.h <= 480) arreter(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') arreter(); else if (phase === 'jeu' && !pause && ['1', '2', '3'].includes(e.key)) sortir(e.key - 1); else if (phase === 'jeu' && !pause && e.key === 'ArrowUp') envoyer(0); });
   const h = histoire(); let actifSon = h.son !== false; try { const c = coffre.getItem(CLE_SON); if (c) actifSon = c === 'oui'; } catch { /* navigation privée */ } activer(actifSon); musique({ musique: h.musique !== false }); const muet = () => { document.body.classList.toggle('muet', !actifSon); $('#muet').setAttribute('aria-label', actifSon ? 'Couper le son' : 'Remettre le son'); }; muet(); $('#muet').onclick = () => { actifSon = !actifSon; activer(actifSon); muet(); try { coffre.setItem(CLE_SON, actifSon ? 'oui' : 'non'); } catch { /* navigation privée */ } };

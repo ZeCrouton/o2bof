@@ -39,6 +39,7 @@ import { RESAS, CHAUD, quand, contenu, prime, enAttente, comptees, chaud } from 
 import { SIGNATURE, MIN, MAX, LONG, TOUS, IDEES, accords, prixSignature, nettoyerNom, signatureOuverte, creerSignature, installerSignature } from './regles/signature.js';
 import { ouvrirReserveScene, montrerBoites, animerReserve, fermerReserveScene } from './scene/reserve.js';
 import { surveiller, appliquer, retour } from './ui/maj.js';
+import { surRetour, partir as changerPage } from './ui/retour.js';
 import { VERSION } from './version.js';
 import { ICONES, ICONES_AIDES } from './ui/icones.js';
 import { suivre } from './ui/gestes.js';
@@ -554,7 +555,7 @@ const actions = {
   signature: () => ouvrirSignature(), idee: () => { brouillon.nom = IDEES[(IDEES.indexOf(brouillon.nom) + 1 + Math.floor(Math.random() * (IDEES.length - 1))) % IDEES.length]; editerSignature(); }, signer,
   roleLui: () => { delete etat.matin.relais; garder(); carteDuMatin(); }, roleMoi: () => { etat.matin.relais = true; garder(); carteDuMatin(); }, buche: () => { if (ajouterBuche(service)) son.feu(); },
   show: () => commencer('show'), lancerShow: () => { voile(''); commencerShow(); }, finShow: () => { commencer('menu'); carteDuMatin(); }, terrasse: () => commencer('terrasse'), descente: () => commencer('descente'), lacher: () => { voile(''); partir(); }, lancer: () => { voile(''); lancerTerrasse(etat.terrasse.geste); }, finTerrasse: commencerSoir, tombola, ouvrirLot,
-  rapide: () => { garder(); location.href = 'rapide.html'; },
+  rapide: () => { garder(); changerPage('rapide.html'); },
   jouer: () => { if (doitArriver(etat)) { verrou(); rencontre(); } else if (etat.jour === 1) commencer('four'); else { if (essai) { essai = null; installer(); } verrou(); carteDuMatin(); } }, allumer: () => { const p = premierePhase(etat.ameliorations); if (p === 'pate') { service = null; matin = { pates: 0, chaleur: 1 }; vider(); A.reglerFeu(.85); } commencer(p); }, trophees, cadeau,
   rallumer: () => { son.feu(); raviver(service); }, boutique: () => commencer('boutique'), accueil: () => commencer('menu'), suite, reglages, fermer: () => { voile(''); }, reprendre: () => { pause = false; musique({ pause: false }); voile(''); },
   quitter: () => { photo(); pause = false; musique({ pause: false }); commencer('menu'); }, continuer, sauvegardes: () => sauvegardes(),
@@ -603,6 +604,17 @@ $('#pause').onclick = () => { if (enCours()) mettreEnPause(); else if (phase ===
 let titrePause = 'Pause';
 function menuPause() { voile(`<h2>${titrePause}</h2><p>Les clients aussi font une pause.</p>${HORS_PLACE.includes(phase) || phase === 'show' ? '' : ligneDefi(service ?? { stats: { recettes: {} }, ventes: 0 })}<button class="action large" data-a="reprendre">Reprendre</button><button class="large" data-a="son">Son : ${etat.son ? 'activé' : 'coupé'}</button><button class="large" data-a="musique" ${etat.son ? '' : 'disabled'}>Musique : ${etat.musique ? 'activée' : 'coupée'}</button><button class="large" data-a="quitter">Quitter, je reprendrai plus tard</button>`); }
 function mettreEnPause(titre = 'Pause') { if (pause || !enCours() || ((HORS_PLACE.includes(phase) || phase === 'show') && !$('#voile').hidden)) return; pause = true; titrePause = titre; musique({ pause: true }); menuPause(); }
+// Le bouton retour du téléphone : pause en pleine partie, sinon on revient d'un écran. Rien n'est jamais perdu.
+function revenir() {
+  const v = $('#voile'), a = (n) => v.querySelector(`[data-a=${n}]`);
+  if (performance.now() < change || parade) return true;
+  if (pause) actions.reprendre();
+  else if (enCours()) mettreEnPause();
+  else if (phase === 'boutique') { if (a('signer')) toast('Touche « Annuler » pour laisser ta pizza'); else if (a('allumer')) boutique(); else commencer('menu'); }
+  else if (phase === 'menu') { if (v.hidden) return false; if (a('copier')) reglages(); else if (a('fermer') || a('allumer')) voile(''); }
+  return true;
+}
+surRetour(revenir, () => toast('Encore une fois pour quitter'));
 $('#muet').onclick = () => { etat.son = !etat.son; reglerSon(); garder(); if (etat.son) son.pose(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { photo(); mettreEnPause(); musique({ pause: true }); } else if (!pause) musique({ pause: false }); });
 addEventListener('pagehide', photo);
